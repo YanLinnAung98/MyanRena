@@ -316,7 +316,7 @@ jobs:
           touch "$DIST_DIR/.nojekyll"
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: vanguard-arena/dist
 
