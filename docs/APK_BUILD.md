@@ -133,6 +133,9 @@ jobs:
       - name: Build web assets
         run: npm run build
 
+      - name: Install pinned Capacitor 6 toolchain
+        run: npm install --no-save --legacy-peer-deps @capacitor/core@6.2.1 @capacitor/cli@6.2.1 @capacitor/android@6.2.1 @capacitor/splash-screen@6.0.3
+
       - name: Generate Android project from committed Capacitor configuration
         run: |
           npx cap add android
