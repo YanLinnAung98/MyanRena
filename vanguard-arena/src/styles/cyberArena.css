@@ -3290,3 +3290,43 @@ p { text-wrap: pretty; }
   .mr-game-card::after, .aaa-mode-card::after { display: none !important; }
 }
 .mr-match-scoreboard { position: relative; }
+
+/* ==== Design B: No-Scroll Scene Game Hall ==== */
+.hall-scene{position:relative;height:100%;min-height:0;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 70% 60% at 50% 30%,#16305a 0%,#0b1a33 62%,#060f1f 100%)}
+.hall-scene-bg{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,calc((100dvh - 4.25rem)*0.66));height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.hall-scene-inner{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;min-height:0;max-width:72rem;margin-inline:auto;padding:.55rem .7rem .7rem}
+.hall-titlebar{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;flex-shrink:0}
+.hall-title{font-size:clamp(1.55rem,6.2vw,2.4rem);font-weight:900;line-height:1.12;letter-spacing:0;filter:drop-shadow(0 3px 10px rgba(0,0,0,.65))}
+.hall-subtitle{font-size:.8125rem;line-height:1.3;color:#e2e8f0;text-shadow:0 2px 6px rgba(0,0,0,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.hall-chips{display:flex;flex-direction:column;align-items:flex-end;gap:.35rem;flex-shrink:0}
+.hall-chip{font-size:.75rem!important;padding:.28rem .6rem!important;background:rgba(7,13,26,.72)!important;backdrop-filter:blur(8px)}
+.hall-zones{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:.35rem .7rem;margin-top:.3rem}
+.hall-zone{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:0;min-width:0;padding:.15rem .1rem .3rem;border-radius:1.2rem;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s ease,background .16s ease}
+.hall-zone:hover:not(:disabled){background:radial-gradient(ellipse 75% 60% at 50% 62%,rgba(242,200,120,.16),transparent 70%)}
+.hall-zone:active:not(:disabled){transform:scale(.975)}
+.hall-zone:focus-visible{outline:2px solid #f2c878;outline-offset:-2px}
+.hall-zone:disabled{cursor:not-allowed;filter:saturate(.55)}
+.hall-zone-char{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;width:100%;pointer-events:none}
+.hall-char-svg{height:100%;max-height:100%;width:auto;max-width:96%;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
+.hall-nameplate{min-height:3.45rem;display:flex;align-items:center;gap:.45rem;width:100%;max-width:17rem;margin-top:.15rem;padding:.34rem .6rem;border-radius:.8rem;border:1px solid rgba(242,200,120,.55);background:linear-gradient(180deg,rgba(36,24,8,.88),rgba(13,18,34,.9));box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,233,184,.35);text-align:left}
+.hall-nameplate-icon{width:1.7rem;height:1.7rem;flex-shrink:0}
+.hall-game-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:clamp(.8rem,3.55vw,1.05rem);font-weight:900;line-height:1.25;color:#fff;letter-spacing:0;overflow:hidden}
+.hall-char-name{display:block;font-size:.75rem;line-height:1.3;color:#f2c878;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hall-play{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;max-width:17rem;min-height:2.65rem;margin-top:.4rem;border-radius:.85rem;font-size:1rem;font-weight:900;letter-spacing:0}
+@media (max-height:700px){
+  .hall-title{font-size:1.35rem}.hall-subtitle{display:none}
+  .hall-chips{flex-direction:row}.hall-play{min-height:2.35rem;font-size:.92rem}
+  .hall-nameplate{padding:.24rem .5rem}.hall-nameplate-icon{width:1.35rem;height:1.35rem}
+}
+@media (min-width:1024px){
+  .hall-scene{height:calc(100dvh - 4.25rem - 1px);min-height:36rem;border-radius:0}
+  .hall-scene-inner{max-width:min(62rem,calc((100dvh - 4.25rem)*0.86))}
+  .hall-scene-inner{padding:1rem 1.5rem 1.2rem}
+  .hall-subtitle{font-size:.95rem;max-width:none}
+  .hall-chips{flex-direction:row}
+  .hall-zones{gap:.6rem 2.2rem}
+  .hall-game-title{font-size:1.18rem}
+  .hall-char-name{font-size:.85rem}
+  .hall-play{min-height:3rem;font-size:1.08rem}
+}
+@media (prefers-reduced-motion:reduce){.hall-zone{transition:none}.hall-zone:active{transform:none}}
