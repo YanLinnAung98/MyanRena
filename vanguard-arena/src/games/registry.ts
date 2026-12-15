@@ -4,6 +4,7 @@ import { Connect4Board } from '../components/games/Connect4Board.tsx';
 import { TTTBoard } from '../components/games/TTTBoard.tsx';
 import { RPSBoard } from '../components/games/RPSBoard.tsx';
 import { SakarHtarStage } from '../components/games/SakarHtarStage.tsx';
+import { GAME_ARTWORKS } from '../utils/gameArtworks.ts';
 
 export interface GamePlugin {
   id: GameType;
@@ -46,7 +47,7 @@ const BASE_GAME_REGISTRY: Record<'connect4' | 'ttt' | 'rps' | 'sakar_htar', Game
       'အလျားလိုက်၊ ဒေါင်လိုက် သို့မဟုတ် ထောင့်ဖြတ် ၄ လုံးတန်းအောင် ဆက်နိုင်သူ အနိုင်ရမည်။',
       '၁၀-၃၀ စက္ကန့် အချိန်ကန့်သတ်ချက်ဖြင့် ဆာဗာမှ စစ်ဆေးပေးပါသည်။',
     ],
-    artwork: '/src/assets/images/game_connect4_art_1794716178929.jpg',
+    artwork: GAME_ARTWORKS.connect4,
     renderBoard: ({ state, myPlayerNum, isMyTurn, disabled, onMove }) => {
       if (state.gameType !== 'connect4') return null;
       return React.createElement(Connect4Board, {
@@ -75,7 +76,7 @@ const BASE_GAME_REGISTRY: Record<'connect4' | 'ttt' | 'rps' | 'sakar_htar', Game
       'အတန်း၊ ကော်လံ သို့မဟုတ် ထောင့်ဖြတ် ၃ ခုတန်းအောင် ဆက်နိုင်သူ အနိုင်ရမည်။',
       'အလှည့်အချိန်ကန့်သတ်ချက်နှင့် Minimax AI ပါဝင်သည်။',
     ],
-    artwork: '/src/assets/images/game_ttt_art_1794716179615.jpg',
+    artwork: GAME_ARTWORKS.tictactoe,
     renderBoard: ({ state, myPlayerNum, isMyTurn, disabled, onMove }) => {
       if (state.gameType !== 'ttt') return null;
       return React.createElement(TTTBoard, {
@@ -104,7 +105,7 @@ const BASE_GAME_REGISTRY: Record<'connect4' | 'ttt' | 'rps' | 'sakar_htar', Game
       'နှစ်ဦးစလုံး ရွေးချယ်ပြီးပါက ဆာဗာမှ တပြိုင်နက် ဖွင့်ပြပေးမည်။',
       'Bo3 တွင် ၂ ပွဲ သို့မဟုတ် Bo5 တွင် ၃ ပွဲ အရင်နိုင်သူ အနိုင်ရမည်။',
     ],
-    artwork: '/src/assets/images/game_rps_art_1794716179553.jpg',
+    artwork: GAME_ARTWORKS.rps,
     supportsBestOf: true,
     renderBoard: ({ state, myPlayerNum, disabled, lang, onMove }) => {
       if (state.gameType !== 'rps') return null;
@@ -134,7 +135,7 @@ const BASE_GAME_REGISTRY: Record<'connect4' | 'ttt' | 'rps' | 'sakar_htar', Game
       'မြန်မြန်မှန်ကန်စွာ ဖြေနိုင်လေ နှင့် ဆက်တိုက်မှန်လေ ရမှတ်ပိုမိုရရှိမည်။',
       'တစ်ဦးတည်း (Solo)၊ Quick Match (၁–၆ ဦး) သို့မဟုတ် Custom Room (၈ ဦးအထိ) ကစားနိုင်သည်။',
     ],
-    artwork: '/src/assets/images/game_sakar_htar_art_1794723795339.jpg',
+    artwork: GAME_ARTWORKS.sakarhtar,
     renderBoard: ({ state, currentUserId, lang, frames, disabled, onMove }) => {
       if (state.gameType !== 'sakar_htar') return null;
       return React.createElement(SakarHtarStage, {

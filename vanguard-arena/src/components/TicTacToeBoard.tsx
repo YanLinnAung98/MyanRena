@@ -62,7 +62,10 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
       : (lang === 'my' ? 'ပြိုင်ဘက် အနိုင်ရသွားပါပြီ' : 'Opponent won!')
     : isMyTurn ? (lang === 'my' ? 'သင့်အလှည့် — အကွက်တစ်ခု ရွေးပါ' : 'Your turn — choose a tile')
     : (lang === 'my' ? 'ပြိုင်ဘက် ကစားနေပါသည်' : "Opponent's turn");
-  const mood = isFinished ? isDraw ? 'idle' : didWin ? 'win' : 'lose' : 'idle';
+  // Mood is Ma Pu Tu's (the opponent), i.e. opposite the player's result:
+  // player wins -> she cries ('lose'); player loses -> she dances ('win');
+  // draw -> idle. (Previously inverted: she danced when beaten.)
+  const mood = isFinished ? isDraw ? 'idle' : didWin ? 'lose' : 'win' : 'idle';
   const handlePress = (index:number) => {
     if (!isMyTurn || board[index] !== null) return;
     if (onSelectCell) onSelectCell(index);
@@ -76,7 +79,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
       <div className="ttt-world-vignette" />
       <header className="ttt-world-header">
         <div className="ttt-world-brand"><span>✦</span><div><b>TIC TAC TOE</b><small>{lang === 'my' ? 'မပုတုနှင့် ကစားမည်' : 'VILLAGE DUEL'}</small></div></div>
-        <div className={`ttt-turn-tag ${isFinished?'finished':isMyTurn?'active':'waiting'}`}><i />{isFinished ? (isDraw?'DRAW':didWin?'VICTORY':'FINISHED') : isMyTurn?'YOUR TURN':'RIVAL TURN'}</div>
+        <div className={`ttt-turn-tag ${isFinished?'finished':isMyTurn?'active':'waiting'}`}><i />{isFinished ? (isDraw ? (lang==='my'?'သရေ':'DRAW') : didWin ? (lang==='my'?'အနိုင်ရပြီ':'VICTORY') : (lang==='my'?'ပြီးဆုံးပြီ':'FINISHED')) : isMyTurn ? (lang==='my'?'သင့်အလှည့်':'YOUR TURN') : (lang==='my'?'ပြိုင်ဘက်အလှည့်':'RIVAL TURN')}</div>
       </header>
 
       {/* Player identities are shown once in the persistent match scoreboard. */}
@@ -98,16 +101,16 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
                 return <motion.button key={idx} type="button" disabled={!isMyTurn || cell !== null} onClick={() => handlePress(idx)} whileTap={isMyTurn && !cell ? { scale:.94 } : undefined} className={`ttt-wood-cell ${cell?'occupied':''} ${won?'winning':''}`} aria-label={`Cell ${idx+1}`}>
                   <span className="ttt-cell-number">{idx+1}</span>
                   <AnimatePresence mode="wait">
-                    {cell === 'X' && <motion.span key="x" className="ttt-piece piece-x" initial={{scale:.3,opacity:0,rotate:-30}} animate={{scale:1,opacity:1,rotate:0}} exit={{scale:.7,opacity:0}}>✕</motion.span>}
-                    {cell === 'O' && <motion.span key="o" className="ttt-piece piece-o" initial={{scale:.3,opacity:0}} animate={{scale:1,opacity:1}} exit={{scale:.7,opacity:0}}>●</motion.span>}
-                    {!cell && <motion.span key="empty" className="ttt-empty-mark" initial={{opacity:0}} whileHover={{opacity:1}}>＋</motion.span>}
+                    {cell === 'X' && <motion.span key="x" className="ttt-piece piece-x" initial={{scale:.3,opacity:0,rotate:-30}} animate={{scale:1,opacity:1,rotate:0}} exit={{scale:.7,opacity:0}}><svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true"><path d="M10 10 L38 38 M38 10 L10 38" stroke="currentColor" strokeWidth="8" strokeLinecap="round" fill="none"/></svg></motion.span>}
+                    {cell === 'O' && <motion.span key="o" className="ttt-piece piece-o" initial={{scale:.3,opacity:0}} animate={{scale:1,opacity:1}} exit={{scale:.7,opacity:0}}><svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" strokeWidth="8"/></svg></motion.span>}
+                    {!cell && <motion.span key="empty" className="ttt-empty-mark" initial={{opacity:0}} whileHover={{opacity:1}}><svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true"><path d="M24 12 V36 M12 24 H36" stroke="currentColor" strokeWidth="5" strokeLinecap="round" fill="none"/></svg></motion.span>}
                   </AnimatePresence>
                   {won && <span className="ttt-win-star">✦</span>}
                 </motion.button>;
               })}
             </div>
           </div>
-          <div className={`ttt-game-status ${isFinished?'done':isMyTurn?'my-turn':'their-turn'}`}><span className="ttt-status-medal">{isFinished ? (isDraw?'＝':didWin?'★':'◇') : '✦'}</span><b>{status}</b><i /></div>
+          <div className={`ttt-game-status ${isFinished?'done':isMyTurn?'my-turn':'their-turn'}`}><span className="ttt-status-medal">{isFinished ? (isDraw?'=':didWin?'★':'✦') : '✦'}</span><b>{status}</b><i /></div>
         </div>
         <div className="ttt-scene-character"><CharacterMedia asset={kid} fallback={TTT_KID_BOT_AVATAR_DATA_URI} mood={mood as any} /><span>{opponentName}</span></div>
       </main>

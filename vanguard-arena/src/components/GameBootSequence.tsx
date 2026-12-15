@@ -192,7 +192,7 @@ export const GameBootSequence: React.FC<GameBootSequenceProps> = ({ lang, onComp
                 </div>
 
                 {/* Top Version Badge */}
-                <div className="relative z-10 flex items-center justify-between px-5 pt-6 text-[11px] font-mono text-slate-300/90">
+                <div className="relative z-10 flex items-center justify-between px-5 pt-[max(24px,env(safe-area-inset-top))] text-xs font-mono text-slate-300/90">
                   <span className="px-2.5 py-1 rounded-full bg-black/50 border border-white/10 backdrop-blur-sm">
                     {versionInfo}
                   </span>
@@ -203,8 +203,8 @@ export const GameBootSequence: React.FC<GameBootSequenceProps> = ({ lang, onComp
                 </div>
 
                 {/* Bottom MLBB-Style Loading Bar */}
-                <div className="relative z-10 w-full max-w-md mx-auto px-6 pb-10 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
+                <div className="relative z-10 w-full max-w-md mx-auto px-6 pb-[max(40px,env(safe-area-inset-bottom))] space-y-3">
+                  <div className="flex items-center justify-between text-[13px]">
                     <div className="flex items-center gap-2 text-amber-200 font-medium truncate pr-2">
                       {downloadBadge && <CloudDownload className="w-4 h-4 text-amber-400 animate-bounce shrink-0" />}
                       <span className="truncate">{statusText}</span>
@@ -222,7 +222,7 @@ export const GameBootSequence: React.FC<GameBootSequenceProps> = ({ lang, onComp
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-slate-400">
+                  <div className="flex items-center justify-between gap-3 text-xs leading-relaxed text-slate-300">
                     <span>
                       {lang === 'my'
                         ? 'အကြံပြုချက် — Wi-Fi သို့မဟုတ် 4G ဖြင့် ကစားပါက ပိုမိုမြန်ဆန်ပါသည်။'

@@ -21,6 +21,7 @@ import {
   EyeOff,
   KeyRound,
   Lock,
+  Play,
   Volume2,
   VolumeX,
   X,
@@ -29,7 +30,15 @@ import {
 import { GAME_LIST } from '../games/registry.ts';
 import { TRANSLATIONS } from '../i18n/translations.ts';
 import { auth, db, isFirebaseConfigured, stripUndefined } from '../lib/firebase.ts';
-import { normalizeGameId, saveActiveSessionUser } from '../lib/serverlessApi.ts';
+import {
+  getOrCreateGuestUser,
+  markGuestClaimed,
+  normalizeGameId,
+  peekGuestProgress,
+  readGuestUser,
+  saveActiveSessionUser,
+} from '../lib/serverlessApi.ts';
+import owlArt from '../assets/images/game_sakar_htar_art_1794723795339.jpg';
 import type { LandingContent, Language, UserProfile } from '../types.ts';
 import { detectClientDevice } from '../utils/deviceDetector.ts';
 import { createAvatarSvg, GAME_ARTWORKS } from '../utils/gameArtworks.ts';
@@ -41,6 +50,10 @@ interface LandingViewProps {
   onlineCount: number;
   landingContent: LandingContent;
   onAuthenticated: (token: string, user: UserProfile, rememberMe: boolean) => void;
+  /** App owns the language state; when wired, the landing MY/EN toggle
+   *  switches the whole app instantly. Without it the toggle still works
+   *  on the landing and persists `vanguard_lang` for the next app load. */
+  onChangeLang?: (lang: Language) => void;
 }
 
 const USE_SERVER_API = import.meta.env.VITE_USE_SERVER_API === 'true';
@@ -95,12 +108,179 @@ function makeSafePlayerId(rawUsername: string): string {
   return `player_u_${hex.slice(0, 48)}`;
 }
 
+
+/** Myanmar village-at-night backdrop: pagoda silhouette, lantern strings,
+ *  moon, lit houses and a river sheen — pure inline SVG, navy/antique-gold. */
+const VillageNightScene: React.FC = () => {
+  const stars = [
+    [4, 6], [11, 14], [18, 4], [26, 10], [34, 5], [43, 13], [52, 6], [61, 11],
+    [69, 4], [77, 9], [85, 5], [92, 13], [97, 7], [15, 22], [47, 20], [73, 19], [88, 24],
+  ] as const;
+  const lanternRows = [
+    { y: 58, sag: 26, count: 9, r: 7, delay: '0s' },
+    { y: 118, sag: 34, count: 7, r: 9, delay: '-2.4s' },
+  ];
+  return (
+    <svg
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox="0 0 1440 900"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="mr-night-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0a1428" />
+          <stop offset=".55" stopColor="#071020" />
+          <stop offset="1" stopColor="#04080f" />
+        </linearGradient>
+        <radialGradient id="mr-moon-glow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#ffeec2" stopOpacity=".9" />
+          <stop offset=".35" stopColor="#f5d78a" stopOpacity=".35" />
+          <stop offset="1" stopColor="#f5d78a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="mr-lantern-glow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#ffd98a" stopOpacity=".95" />
+          <stop offset=".55" stopColor="#e9a84c" stopOpacity=".45" />
+          <stop offset="1" stopColor="#e9a84c" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="mr-river" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#12263f" />
+          <stop offset="1" stopColor="#050b16" />
+        </linearGradient>
+      </defs>
+
+      <rect width="1440" height="900" fill="url(#mr-night-sky)" />
+      {stars.map(([x, y], i) => (
+        <circle
+          key={i}
+          cx={x * 14.4}
+          cy={y * 6}
+          r={i % 3 === 0 ? 2 : 1.3}
+          fill="#ffeec2"
+          className="mr-star"
+          style={{ animationDelay: `${(i % 7) * 0.55}s` }}
+        />
+      ))}
+
+      <circle cx="1215" cy="128" r="150" fill="url(#mr-moon-glow)" />
+      <circle cx="1215" cy="128" r="46" fill="#f7e3ae" />
+      <circle cx="1198" cy="114" r="9" fill="#ecd29a" opacity=".7" />
+      <circle cx="1232" cy="142" r="6" fill="#ecd29a" opacity=".6" />
+
+      {/* distant hills */}
+      <path d="M0 560 Q 240 470 480 540 T 980 520 T 1440 555 V900 H0 Z" fill="#0a1830" opacity=".85" />
+
+      {/* pagoda silhouette on the hill (right) */}
+      <g fill="#050d1c">
+        <path d="M1085 560 L1112 430 L1122 372 L1132 430 L1159 560 Z" />
+        <path d="M1062 560 h120 l-10 -26 h-100 Z" />
+        <path d="M1076 534 h92 l-8 -22 h-76 Z" />
+        <rect x="1119" y="318" width="6" height="58" />
+        <path d="M1106 330 q16 -22 32 0 q-16 8 -32 0Z" />
+        <circle cx="1122" cy="310" r="5" />
+        {/* small stupas */}
+        <path d="M1008 560 l14 -64 6 -26 6 26 14 64 Z" />
+        <path d="M1196 560 l12 -54 5 -22 5 22 12 54 Z" />
+      </g>
+      <g fill="#f5c96b">
+        <circle cx="1122" cy="310" r="3" />
+        <circle cx="1028" cy="466" r="2.4" />
+        <circle cx="1218" cy="480" r="2.4" />
+      </g>
+
+      {/* village houses with lit windows (left + centre) */}
+      <g>
+        {[
+          { x: 60, y: 618, w: 150, h: 86 },
+          { x: 250, y: 646, w: 118, h: 70 },
+          { x: 420, y: 612, w: 168, h: 96 },
+          { x: 640, y: 650, w: 124, h: 68 },
+          { x: 820, y: 624, w: 146, h: 82 },
+        ].map((house, i) => (
+          <g key={i}>
+            <rect x={house.x} y={house.y} width={house.w} height={house.h} fill="#081426" />
+            <path
+              d={`M${house.x - 14} ${house.y + 4} L${house.x + house.w / 2} ${house.y - 44} L${house.x + house.w + 14} ${house.y + 4} L${house.x + house.w - 8} ${house.y + 4} L${house.x + house.w / 2} ${house.y - 30} L${house.x + 8} ${house.y + 4} Z`}
+              fill="#0d1f3a"
+            />
+            {[0.22, 0.5, 0.78].map((fx, j) => (
+              <rect
+                key={j}
+                x={house.x + house.w * fx - 9}
+                y={house.y + house.h * 0.34}
+                width="18"
+                height="24"
+                rx="3"
+                fill="#f5c96b"
+                opacity={j === 1 ? 0.95 : 0.65}
+              />
+            ))}
+          </g>
+        ))}
+      </g>
+
+      {/* ground + river sheen */}
+      <path d="M0 706 Q 360 678 720 700 T 1440 694 V900 H0 Z" fill="#060f1f" />
+      <path d="M0 792 Q 480 764 960 788 T 1440 784 V900 H0 Z" fill="url(#mr-river)" opacity=".9" />
+      {[180, 420, 690, 950, 1215].map((x, i) => (
+        <ellipse key={i} cx={x} cy={828 + (i % 3) * 16} rx={70 - i * 6} ry="4" fill="#e9bd68" opacity=".14" />
+      ))}
+
+      {/* lantern strings */}
+      {lanternRows.map((row, rowIndex) => (
+        <g key={rowIndex} className="mr-lantern-string" style={{ animationDelay: row.delay }}>
+          <path
+            d={`M-20 ${row.y} Q 720 ${row.y + row.sag * 2} 1460 ${row.y - 8}`}
+            fill="none"
+            stroke="#3d2c14"
+            strokeWidth="2.5"
+          />
+          {Array.from({ length: row.count }).map((_, i) => {
+            const tPos = (i + 0.5) / row.count;
+            const x = -20 + tPos * 1480;
+            const y = row.y + Math.sin(tPos * Math.PI) * row.sag - tPos * 8;
+            const warm = i % 3 !== 1;
+            return (
+              <g key={i}>
+                <line x1={x} y1={y} x2={x} y2={y + 12} stroke="#3d2c14" strokeWidth="2" />
+                <circle cx={x} cy={y + 12 + row.r} r={row.r * 2.6} fill="url(#mr-lantern-glow)" />
+                <ellipse
+                  cx={x}
+                  cy={y + 12 + row.r}
+                  rx={row.r}
+                  ry={row.r * 1.25}
+                  fill={warm ? '#f7b955' : '#e2724f'}
+                  stroke="#8a5a1d"
+                  strokeWidth="1.4"
+                />
+                <path
+                  d={`M${x - row.r} ${y + 12 + row.r} q${row.r} ${row.r * 0.7} ${row.r * 2} 0`}
+                  fill="none"
+                  stroke="#8a5a1d"
+                  strokeWidth="1.2"
+                  opacity=".7"
+                />
+              </g>
+            );
+          })}
+        </g>
+      ))}
+
+      {/* vignette */}
+      <rect width="1440" height="900" fill="none" stroke="#02050b" strokeWidth="120" opacity=".35" />
+    </svg>
+  );
+};
+
 export const LandingView: React.FC<LandingViewProps> = ({
-  lang,
+  lang: propLang,
   onlineCount,
   landingContent,
   onAuthenticated,
+  onChangeLang,
 }) => {
+  const [langOverride, setLangOverride] = React.useState<Language | null>(null);
+  const lang = langOverride ?? propLang;
   const t = TRANSLATIONS[lang];
   const [authMode, setAuthMode] = React.useState<'signin' | 'signup'>('signin');
   const [username, setUsername] = React.useState('');
@@ -136,6 +316,37 @@ export const LandingView: React.FC<LandingViewProps> = ({
     const next = !muted;
     soundEngine.setMuted(next);
     setMuted(next);
+  };
+
+  const buzz = () => {
+    try { navigator.vibrate?.(10); } catch {}
+  };
+
+  const handleChangeLang = (next: Language) => {
+    buzz();
+    setLangOverride(next);
+    try { localStorage.setItem('vanguard_lang', next); } catch {}
+    onChangeLang?.(next);
+  };
+
+  const [returningGuest] = React.useState<any | null>(() => readGuestUser());
+
+  /** Guest play: reuse the persisted local guest identity (progress kept in
+   *  localStorage, see serverlessApi guest helpers) or create one, then enter
+   *  through the same onAuthenticated path as a real sign-in. */
+  const handleGuestPlay = () => {
+    buzz();
+    const guest = getOrCreateGuestUser();
+    const profile = buildPlayerProfile({ ...guest, id: guest.id, username: guest.username });
+    saveActiveSessionUser(profile);
+    soundEngine.playNotify();
+    onAuthenticated(`token_${guest.id}`, profile, true);
+  };
+
+  const scrollToAuth = () => {
+    buzz();
+    document.getElementById('auth-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => document.getElementById('mr-auth-username')?.focus({ preventScroll: true }), 450);
   };
 
   const buildPlayerProfile = (base: Partial<UserProfile> & { id: string; username: string }): UserProfile => {
@@ -234,12 +445,16 @@ export const LandingView: React.FC<LandingViewProps> = ({
         const credential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPass);
         try {
           const uid = credential.user.uid;
+          const guestProgress = peekGuestProgress();
           const newUser = buildPlayerProfile({
             id: uid,
             username: cleanUser,
             displayName: cleanDisplayName,
             gameId: `MR-${Math.floor(100000 + Math.random() * 900000)}`,
-            xp: 1000,
+            xp: guestProgress ? Math.max(1000, guestProgress.xp) : 1000,
+            wins: guestProgress?.wins || 0,
+            losses: guestProgress?.losses || 0,
+            draws: guestProgress?.draws || 0,
             rank: 'Silver',
           });
           const usernameRef = doc(db, 'usernames', cleanUser);
@@ -268,6 +483,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               updatedAt: serverTimestamp(),
             });
           });
+          if (guestProgress) markGuestClaimed(uid);
           await updateProfile(credential.user, { displayName: newUser.displayName }).catch((profileError) => {
             console.warn('Firebase Auth display name could not be updated:', profileError);
           });
@@ -426,12 +642,16 @@ export const LandingView: React.FC<LandingViewProps> = ({
         }
 
         const recoveryPin = String(Math.floor(100000 + Math.random() * 900000));
+        const guestProgress = peekGuestProgress();
         const newUser = buildPlayerProfile({
           id: playerId,
           username: cleanUser,
           displayName: displayName.trim() || username.trim(),
           gameId: `MR-${Math.floor(100000 + Math.random() * 900000)}`,
-          xp: 1000,
+          xp: guestProgress ? Math.max(1000, guestProgress.xp) : 1000,
+          wins: guestProgress?.wins || 0,
+          losses: guestProgress?.losses || 0,
+          draws: guestProgress?.draws || 0,
           rank: 'Silver',
         });
 
@@ -445,6 +665,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
 
         // Offline/demo accounts remain on this browser; production accounts use the authenticated backend.
         localStorage.setItem(`myanrena_acc_${playerId}`, JSON.stringify(recordToSave));
+        if (guestProgress) markGuestClaimed(playerId);
         saveActiveSessionUser(newUser);
 
         soundEngine.playNotify();
@@ -543,26 +764,57 @@ export const LandingView: React.FC<LandingViewProps> = ({
 
   const heroTitle = lang === 'my' ? landingContent.heroTitleMy : landingContent.heroTitleEn;
   const heroSubtitle = lang === 'my' ? landingContent.heroSubtitleMy : landingContent.heroSubtitleEn;
+  const playLabel = returningGuest
+    ? (lang === 'my' ? 'ဆက်ကစားမည်' : 'CONTINUE PLAYING')
+    : (lang === 'my' ? 'ကစားမည်' : 'PLAY NOW');
+  const playSubLabel = returningGuest
+    ? `${returningGuest.displayName} · ${Number(returningGuest.xp || 1000).toLocaleString()} XP`
+    : (lang === 'my' ? 'အကောင့်ဖွင့်စရာမလိုဘဲ ချက်ချင်းဝင်ကစားပါ' : 'Jump in instantly — no account needed');
 
   return (
-    <div className="min-h-dvh overflow-x-hidden cyber-bg text-slate-100 flex flex-col">
-      <header className="mr-app-header sticky top-0 z-30 border-b border-white/10 bg-[#080c15]/90 backdrop-blur-md shrink-0">
+    <div className="relative min-h-dvh overflow-x-hidden bg-[#060b16] text-slate-100 flex flex-col">
+      <VillageNightScene />
+
+      <header
+        className="relative z-20 shrink-0 border-b border-amber-200/10 bg-[#060b16]/70 backdrop-blur-md"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="vanguard-brand-box inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm sm:text-base font-display font-extrabold text-amber-100 tracking-wide">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-amber-300/25 bg-[#0a1322]/80 text-sm sm:text-base font-display font-extrabold text-amber-100 tracking-wide">
               <MyanRenaCrestIcon className="w-7 h-7 shrink-0" />
               <span>MYANRENA</span>
             </span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold shrink-0">
+            <span className="text-xs px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold shrink-0">
               ● {onlineCount}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <div
+              className="flex items-center gap-0.5 p-1 rounded-xl bg-[#070b14]/90 border border-white/10"
+              role="group"
+              aria-label={lang === 'my' ? 'ဘာသာစကား ရွေးချယ်ရန်' : 'Choose language'}
+            >
+              {(['my', 'en'] as Language[]).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => handleChangeLang(code)}
+                  aria-pressed={lang === code}
+                  className={`min-w-11 h-9 px-2.5 rounded-lg text-xs font-extrabold cursor-pointer transition active:scale-95 ${
+                    lang === code ? 'bg-amber-500 text-slate-950' : 'text-slate-300'
+                  }`}
+                >
+                  {code === 'my' ? 'မြန်မာ' : 'EN'}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={toggleMute}
-              className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 text-slate-300 cursor-pointer"
+              aria-label={muted ? 'Unmute' : 'Mute'}
+              className="w-11 h-11 flex items-center justify-center rounded-xl border border-white/10 bg-[#070b14]/80 text-slate-300 cursor-pointer transition active:scale-95"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -570,82 +822,117 @@ export const LandingView: React.FC<LandingViewProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col justify-center lg:block relative overflow-hidden">
-        <div className="relative max-w-7xl mx-auto w-full px-3 sm:px-6 py-5 sm:py-8 lg:py-14 grid lg:grid-cols-12 gap-5 lg:gap-12 items-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
+      <main className="relative z-10 flex-1 w-full">
+        <div
+          className="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-4 sm:pt-8 lg:pt-12 grid lg:grid-cols-12 gap-5 lg:gap-10 items-start lg:items-center"
+          style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
+        >
+          {/* ── Cinematic hero ─────────────────────────────────────────── */}
+          <motion.section
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            className="hidden lg:block lg:col-span-7 space-y-6 rounded-[1.75rem] border border-white/[0.08] bg-[radial-gradient(ellipse_at_80%_0%,rgba(232,185,92,.15),transparent_42%),linear-gradient(145deg,rgba(19,32,51,.8),rgba(8,14,24,.3))] p-7 xl:p-9"
+            transition={{ duration: 0.45 }}
+            className="relative lg:col-span-7 overflow-hidden rounded-[1.75rem] border border-amber-200/20 shadow-[0_30px_80px_rgba(0,0,0,.5)]"
           >
-            <h1 className="fluid-hero font-display font-bold tracking-tight text-white">{heroTitle}</h1>
-            <p className="text-base text-slate-300 max-w-2xl leading-relaxed">{heroSubtitle}</p>
-            <div className="grid grid-cols-4 gap-3 pt-2">
-              {GAME_LIST.map((g) => {
-                const nid = normalizeGameId(g.id);
-                const title = nid === 'sakarhtar' ? 'ဉာဏ်စမ်းပဟေဠိ' : lang === 'my' ? g.nameMy : g.name;
-                return (
-                  <div key={g.id} className="cyber-panel rounded-2xl p-2 text-center">
-                    <img src={GAME_ARTWORKS[nid]} alt={title} className="w-full h-20 object-cover rounded-xl mb-1.5" />
-                    <div className="text-xs font-bold text-white truncate">{title}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
+            <img
+              src={owlArt}
+              alt={lang === 'my' ? 'ပညာရှိ ဇီးကွက်နှင့် မြန်မာရွာည' : 'The Wise Owl over a Myanmar village at night'}
+              className="absolute inset-0 h-full w-full object-cover object-[72%_center] opacity-55"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(5,10,20,.96)_30%,rgba(5,10,20,.72)_58%,rgba(5,10,20,.25)_100%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_18%_0%,rgba(232,185,92,.22),transparent_45%)]" />
 
-          <section className="mr-landing-mobile-hero lg:hidden p-4 sm:p-5 space-y-3">
-            <div className="flex items-center gap-2 text-[9px] font-black tracking-[.22em] text-amber-200/85 uppercase">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,.8)]" />
-              MYANRENA • PLAY TOGETHER
-            </div>
-            <h1 className="fluid-title font-display font-black tracking-tight text-white leading-tight">{heroTitle}</h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-6 max-w-xl">{heroSubtitle}</p>
-            <div className="grid grid-cols-4 gap-2 pt-1">
-              {GAME_LIST.map((g) => {
-                const nid = normalizeGameId(g.id);
-                const title = nid === 'sakarhtar' ? 'ဉာဏ်စမ်း' : lang === 'my' ? g.nameMy : g.name;
-                return (
-                  <div key={g.id} className="rounded-xl border border-white/10 bg-black/20 p-1.5 text-center min-w-0">
-                    <img src={GAME_ARTWORKS[nid]} alt={title} className="w-full aspect-square object-cover rounded-lg" />
-                    <div className="mt-1 text-[9px] font-bold text-slate-200 truncate">{title}</div>
+            <div className="relative p-5 sm:p-8 xl:p-10 space-y-4 sm:space-y-5">
+              <div className="flex items-center gap-3">
+                <MyanRenaCrestIcon className="w-14 h-14 sm:w-20 sm:h-20 shrink-0 drop-shadow-[0_6px_18px_rgba(232,185,92,.45)]" />
+                <div className="min-w-0">
+                  <div className="font-display text-3xl sm:text-5xl font-black tracking-wide text-transparent bg-clip-text bg-[linear-gradient(180deg,#fff3cf,#e9bd68_55%,#b57e35)] leading-none">
+                    MYANRENA
                   </div>
-                );
-              })}
-            </div>
-          </section>
+                  <div className="mt-1.5 text-xs sm:text-sm font-bold tracking-[.18em] text-amber-200/90 uppercase">
+                    {lang === 'my' ? 'မြန်မာ့ရိုးရာ ဂိမ်းကွင်း' : 'Myanmar Village Arena'}
+                  </div>
+                </div>
+              </div>
 
-          <div id="auth-card" className="lg:col-span-5 w-full max-w-md mx-auto">
-            <div className="p-5 sm:p-7 rounded-[1.5rem] cyber-panel border border-amber-300/25 shadow-[0_24px_65px_rgba(0,0,0,.38)] space-y-5">
-              <div className="flex items-center justify-between gap-2">
+              <h1 className="fluid-hero font-display font-bold tracking-tight text-white max-w-xl">{heroTitle}</h1>
+              <p className="text-sm sm:text-base text-slate-200/90 max-w-xl leading-relaxed">{heroSubtitle}</p>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={handleGuestPlay}
+                  className="mr-play-shine relative overflow-hidden min-h-16 sm:min-w-72 px-8 py-3 rounded-2xl bg-[linear-gradient(180deg,#ffe9ae,#e9bd68_45%,#c98f3d)] border border-amber-100/70 shadow-[0_14px_36px_rgba(201,143,61,.45),inset_0_1px_0_rgba(255,255,255,.8),inset_0_-3px_0_rgba(120,72,20,.55)] text-slate-950 cursor-pointer transition active:scale-[.97]"
+                >
+                  <span className="flex items-center justify-center gap-2.5 font-display text-2xl font-black tracking-wide leading-none">
+                    <Play className="w-7 h-7 fill-slate-950" />
+                    {playLabel}
+                  </span>
+                  <span className="mt-1 block text-xs font-bold text-slate-900/75">{playSubLabel}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={scrollToAuth}
+                  className="min-h-12 px-6 py-2.5 rounded-2xl border border-amber-200/35 bg-[#0a1322]/75 backdrop-blur text-amber-100 text-sm font-bold cursor-pointer transition active:scale-95"
+                >
+                  {lang === 'my' ? 'အကောင့်ဖြင့် ဝင်မည်' : 'Sign in with account'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                {GAME_LIST.map((g, index) => {
+                  const nid = normalizeGameId(g.id);
+                  const title = nid === 'sakarhtar'
+                    ? (lang === 'my' ? 'ဉာဏ်စမ်းပဟေဠိ' : 'Wise Owl Quiz')
+                    : lang === 'my' ? g.nameMy : g.name;
+                  return (
+                    <motion.div
+                      key={g.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.12 + index * 0.07 }}
+                      className="rounded-2xl border border-white/12 bg-[#070d1a]/72 backdrop-blur p-2 text-center"
+                    >
+                      <img src={GAME_ARTWORKS[nid]} alt={title} className="w-full h-16 sm:h-20 object-cover rounded-xl mb-1.5" />
+                      <div className="text-xs font-bold text-white leading-snug min-h-8 flex items-center justify-center">{title}</div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          </motion.section>
+
+          {/* ── Auth sheet (secondary) ─────────────────────────────────── */}
+          <section id="auth-card" className="lg:col-span-5 w-full max-w-md mx-auto scroll-mt-20">
+            <div className="p-5 sm:p-7 rounded-[1.5rem] border border-amber-200/25 bg-[linear-gradient(165deg,rgba(16,27,45,.94),rgba(7,12,22,.96))] shadow-[0_24px_65px_rgba(0,0,0,.45)] space-y-5">
+              <div className="space-y-3">
                 <div>
-                  <h2 className="text-lg sm:text-xl font-display font-bold text-white">
+                  <h2 className="text-xl sm:text-2xl font-display font-bold text-white leading-snug">
                     {authMode === 'signin' ? t.auth.signInTitle : t.auth.signUpTitle}
                   </h2>
-                  <p className="text-[11px] text-amber-300/80 lg:hidden">
-                    ၄ လုံးတန်း · Tic-Tac-Toe · RPS · ဉာဏ်စမ်းပဟေဠိ
+                  <p className="mt-1 text-xs sm:text-sm text-amber-200/85 leading-relaxed">
+                    {lang === 'my'
+                      ? '၄ လုံးတန်း · Tic-Tac-Toe · ကျောက်တုံး စက္ကူ ကတ်ကြေး · ဉာဏ်စမ်းပဟေဠိ'
+                      : '4 in a Row · Tic-Tac-Toe · Rock Paper Scissors · Wise Owl Quiz'}
                   </p>
                 </div>
-                <div className="flex items-center gap-1 p-1 rounded-xl bg-[#070b14] border border-white/10 shrink-0">
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#070b14] border border-white/10">
                   <button
                     type="button"
-                    onClick={() => {
-                      setAuthMode('signin');
-                      setError('');
-                    }}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                      authMode === 'signin' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                    onClick={() => { buzz(); setAuthMode('signin'); setError(''); }}
+                    aria-pressed={authMode === 'signin'}
+                    className={`min-h-11 px-3 py-2 text-sm font-bold rounded-lg cursor-pointer transition active:scale-95 ${
+                      authMode === 'signin' ? 'bg-amber-500 text-slate-950' : 'text-slate-300'
                     }`}
                   >
                     {t.auth.signIn}
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setAuthMode('signup');
-                      setError('');
-                    }}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                      authMode === 'signup' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                    onClick={() => { buzz(); setAuthMode('signup'); setError(''); }}
+                    aria-pressed={authMode === 'signup'}
+                    className={`min-h-11 px-3 py-2 text-sm font-bold rounded-lg cursor-pointer transition active:scale-95 ${
+                      authMode === 'signup' ? 'bg-amber-500 text-slate-950' : 'text-slate-300'
                     }`}
                   >
                     {t.auth.signUp}
@@ -653,62 +940,66 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-3">
+              <form onSubmit={handleSubmit} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                  <label htmlFor="mr-auth-username" className="block text-xs font-semibold text-slate-200 mb-1.5">
                     {authMode === 'signin' && !USE_SERVER_API && isFirebaseConfigured
                       ? (lang === 'my' ? 'Email (သို့) Browser Username' : 'Email or local username')
                       : t.auth.username}
                   </label>
                   <input
+                    id="mr-auth-username"
                     type="text"
                     required
                     autoComplete="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder={t.auth.usernamePlaceholder}
-                    className="w-full h-11 px-3.5 rounded-xl bg-[#070b14] border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400"
+                    className="w-full h-12 px-3.5 rounded-xl bg-[#070b14] border border-white/15 text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
                   />
                 </div>
 
                 {authMode === 'signup' && (
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">{t.auth.displayName}</label>
+                    <label htmlFor="mr-auth-display-name" className="block text-xs font-semibold text-slate-200 mb-1.5">{t.auth.displayName}</label>
                     <input
+                      id="mr-auth-display-name"
                       type="text"
                       value={displayName}
                       maxLength={32}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder={t.auth.displayNamePlaceholder}
-                      className="w-full h-11 px-3.5 rounded-xl bg-[#070b14] border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400"
+                      className="w-full h-12 px-3.5 rounded-xl bg-[#070b14] border border-white/15 text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
                     />
                   </div>
                 )}
 
                 {authMode === 'signup' && !USE_SERVER_API && isFirebaseConfigured && (
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">
+                    <label htmlFor="mr-auth-email" className="block text-xs font-semibold text-slate-200 mb-1.5">
                       {lang === 'my' ? 'Email လိပ်စာ' : 'Email address'}
                     </label>
                     <input
+                      id="mr-auth-email"
                       type="email"
                       required
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full h-11 px-3.5 rounded-xl bg-[#070b14] border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400"
+                      className="w-full h-12 px-3.5 rounded-xl bg-[#070b14] border border-white/15 text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
                     />
-                    <p className="mt-1 text-[10px] text-slate-500">
+                    <p className="mt-1.5 text-xs text-slate-400 leading-relaxed">
                       {lang === 'my' ? 'အခြားဖုန်း/ကွန်ပျူတာမှလည်း ဝင်နိုင်ရန် Email အမှန်ကို အသုံးပြုပါ။' : 'Use a real email so you can sign in on other devices and reset your password.'}
                     </p>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">{t.auth.password}</label>
+                  <label htmlFor="mr-auth-password" className="block text-xs font-semibold text-slate-200 mb-1.5">{t.auth.password}</label>
                   <div className="relative">
                     <input
+                      id="mr-auth-password"
                       type={showPass ? 'text' : 'password'}
                       required
                       minLength={8}
@@ -716,12 +1007,13 @@ export const LandingView: React.FC<LandingViewProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t.auth.passwordPlaceholder}
-                      className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-[#070b14] border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400"
+                      className="w-full h-12 pl-3.5 pr-12 rounded-xl bg-[#070b14] border border-white/15 text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPass((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                      aria-label={showPass ? 'Hide password' : 'Show password'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-slate-400 cursor-pointer transition active:scale-95"
                     >
                       {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -729,8 +1021,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 </div>
 
                 {authMode === 'signin' && (
-                  <div className="flex items-center justify-between text-xs">
-                    <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <label className="inline-flex items-center gap-2 text-slate-200 cursor-pointer min-h-10">
                       <input
                         type="checkbox"
                         checked={rememberMe}
@@ -742,7 +1034,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setRecoveryOpen(true)}
-                      className="text-amber-400 font-medium cursor-pointer"
+                      className="text-amber-300 font-semibold cursor-pointer min-h-10 px-1 transition active:scale-95"
                     >
                       {t.auth.forgotPassword}
                     </button>
@@ -750,7 +1042,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 )}
 
                 {verificationMessage && (
-                  <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs text-amber-100 leading-relaxed">
+                  <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs text-amber-100 leading-relaxed">
                     {verificationMessage}
                   </div>
                 )}
@@ -759,7 +1051,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                     type="button"
                     onClick={handleResendVerification}
                     disabled={verificationLoading}
-                    className="w-full min-h-10 rounded-xl border border-amber-400/40 bg-amber-400/10 text-amber-200 text-xs font-bold disabled:opacity-60"
+                    className="w-full min-h-11 rounded-xl border border-amber-400/40 bg-amber-400/10 text-amber-200 text-xs font-bold disabled:opacity-60 cursor-pointer transition active:scale-95"
                   >
                     {verificationLoading
                       ? (lang === 'my' ? 'ပို့နေသည်…' : 'Sending…')
@@ -767,7 +1059,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   </button>
                 )}
                 {error && (
-                  <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-200 leading-relaxed">
+                  <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-200 leading-relaxed">
                     {error}
                   </div>
                 )}
@@ -775,7 +1067,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-12 rounded-xl cyber-cta-gold disabled:opacity-60 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                  onClick={buzz}
+                  className="w-full min-h-13 h-13 rounded-xl bg-[linear-gradient(180deg,#ffe9ae,#e9bd68_50%,#c98f3d)] border border-amber-100/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),inset_0_-3px_0_rgba(120,72,20,.5)] disabled:opacity-60 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-[.98]"
                 >
                   <span>
                     {loading
@@ -788,8 +1081,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 </button>
               </form>
 
-              <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-                <Lock className="w-3 h-3 text-amber-400" />
+              <div className="flex items-start justify-center gap-1.5 text-xs text-slate-400 leading-relaxed text-center">
+                <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-400" />
                 <span>{USE_SERVER_API
                   ? (lang === 'my' ? 'လုံခြုံသော Hosted Backend ဖြင့် ချိတ်ဆက်ထားပါသည်' : 'Connected to secured hosted backend')
                   : isFirebaseConfigured
@@ -797,7 +1090,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                     : (lang === 'my' ? 'အကောင့်ကို ဒီ Browser ထဲတွင်သာ သိမ်းဆည်းထားသည်' : 'Account is stored in this browser only')}</span>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </main>
 
@@ -808,8 +1101,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
           >
-            <div className="w-full max-w-md rounded-2xl cyber-panel border border-amber-400/50 p-6 space-y-4 shadow-2xl">
+            <div className="w-full max-w-md rounded-2xl border border-amber-400/50 bg-[linear-gradient(165deg,#101b2d,#070c16)] p-6 space-y-4 shadow-2xl">
               <div className="flex items-center gap-3">
                 <KeyRound className="w-6 h-6 text-amber-400 shrink-0" />
                 <div>
@@ -817,7 +1111,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   <p className="text-xs font-mono text-amber-300">{signupPinModal.user.gameId}</p>
                 </div>
               </div>
-              <p className="text-xs text-slate-300">{t.auth.pinModalDesc}</p>
+              <p className="text-xs text-slate-300 leading-relaxed">{t.auth.pinModalDesc}</p>
               {!USE_SERVER_API && (
                 <p className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-100">
                   {lang === 'my'
@@ -825,7 +1119,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                     : 'This account is stored only in this browser. It cannot be used on another device, and clearing browser data will permanently remove the account and its Recovery PIN.'}
                 </p>
               )}
-              <div className="p-3.5 rounded-xl bg-[#070b14] border border-white/10 flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#070b14] border border-white/10 flex items-center justify-between gap-3">
                 <span className="text-2xl font-mono font-bold tracking-[0.25em] text-amber-400">
                   {signupPinModal.pin}
                 </span>
@@ -836,7 +1130,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                     setPinCopied(true);
                     setTimeout(() => setPinCopied(false), 2000);
                   }}
-                  className="px-3 py-2 rounded-xl bg-white/10 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-11 px-3 py-2 rounded-xl bg-white/10 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer transition active:scale-95"
                 >
                   {pinCopied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                   <span>{pinCopied ? t.auth.copied : t.auth.copyPin}</span>
@@ -845,11 +1139,12 @@ export const LandingView: React.FC<LandingViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  buzz();
                   const payload = signupPinModal;
                   setSignupPinModal(null);
                   onAuthenticated(payload.token, payload.user, payload.rememberMe);
                 }}
-                className="w-full h-11 rounded-xl cyber-cta-gold text-slate-950 font-bold text-sm cursor-pointer"
+                className="w-full min-h-12 rounded-xl bg-[linear-gradient(180deg,#ffe9ae,#e9bd68_50%,#c98f3d)] text-slate-950 font-bold text-sm cursor-pointer transition active:scale-[.98]"
               >
                 {t.auth.pinSavedBtn}
               </button>
@@ -865,11 +1160,17 @@ export const LandingView: React.FC<LandingViewProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
           >
-            <div className="w-full max-w-md rounded-2xl cyber-panel border border-white/15 p-6 space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[linear-gradient(165deg,#101b2d,#070c16)] p-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
                 <h3 className="text-base font-bold text-white">{t.auth.recoveryTitle}</h3>
-                <button type="button" onClick={() => setRecoveryOpen(false)} className="text-slate-300 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setRecoveryOpen(false)}
+                  aria-label="Close"
+                  className="w-10 h-10 flex items-center justify-center text-slate-300 cursor-pointer transition active:scale-95"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -882,7 +1183,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   placeholder={!USE_SERVER_API && isFirebaseConfigured
                     ? (lang === 'my' ? 'Firebase Email (သို့) Local Username' : 'Firebase email or local username')
                     : t.auth.usernamePlaceholder}
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#070b14] border border-white/10 text-sm text-white"
+                  className="w-full h-12 px-3.5 rounded-xl bg-[#070b14] border border-white/10 text-base sm:text-sm text-white"
                 />
                 {!( !USE_SERVER_API && isFirebaseConfigured && recUsername.includes('@')) && (<React.Fragment>
                 <input
@@ -892,7 +1193,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   value={recPin}
                   onChange={(e) => setRecPin(e.target.value.replace(/\D/g, ''))}
                   placeholder={t.auth.recoveryPinPlaceholder}
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#070b14] border border-white/10 text-sm font-mono text-white"
+                  className="w-full h-12 px-3.5 rounded-xl bg-[#070b14] border border-white/10 text-base sm:text-sm font-mono text-white"
                 />
                 <input
                   type="password"
@@ -901,15 +1202,16 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   value={recNewPassword}
                   onChange={(e) => setRecNewPassword(e.target.value)}
                   placeholder={t.auth.newPasswordLabel}
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#070b14] border border-white/10 text-sm text-white"
+                  className="w-full h-12 px-3.5 rounded-xl bg-[#070b14] border border-white/10 text-base sm:text-sm text-white"
                 />
                 </React.Fragment>)}
-                {recError && <div className="text-xs text-rose-300">{recError}</div>}
-                {recSuccess && <div className="text-xs text-emerald-300">{recSuccess}</div>}
+                {recError && <div className="text-xs text-rose-300 leading-relaxed">{recError}</div>}
+                {recSuccess && <div className="text-xs text-emerald-300 leading-relaxed">{recSuccess}</div>}
                 <button
                   type="submit"
                   disabled={recLoading}
-                  className="w-full h-11 rounded-xl cyber-cta-gold text-slate-950 font-bold text-sm cursor-pointer"
+                  onClick={buzz}
+                  className="w-full min-h-12 rounded-xl bg-[linear-gradient(180deg,#ffe9ae,#e9bd68_50%,#c98f3d)] text-slate-950 font-bold text-sm cursor-pointer transition active:scale-[.98]"
                 >
                   {t.auth.resetPasswordBtn}
                 </button>

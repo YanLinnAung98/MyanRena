@@ -1,7 +1,7 @@
 {
-  "name": "Vanguard Arena — MyanRena",
+  "name": "MyanRena",
   "short_name": "MyanRena",
-  "description": "Real-Time Multiplayer Tabletop & Quiz Cyber Arena",
+  "description": "Myanmar mini-game arena: Connect Four, Tic-Tac-Toe, RPS and Wise Owl Quiz",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,9 +10,9 @@
   "theme_color": "#0a0e17",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/686/686589.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]

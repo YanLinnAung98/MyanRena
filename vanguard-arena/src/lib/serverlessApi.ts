@@ -63,12 +63,117 @@ export function saveActiveSessionUser(user: any) {
       lastSeenMs: Date.now(),
     });
     localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(enriched));
+    if (isGuestUserId(enriched?.id)) {
+      // Keep the guest record in step with live progress (XP/W-L-D) so a
+      // later PLAY / registration claim sees the latest numbers.
+      const prevGuest = readGuestUser();
+      localStorage.setItem(GUEST_USER_KEY, JSON.stringify({ ...(prevGuest || {}), ...enriched }));
+    }
     const store = readServerlessStore();
     if (enriched?.id) {
       store.users[enriched.id] = enriched;
       writeServerlessStore(store);
     }
     broadcastLocalSync('USER_UPDATED');
+  } catch {}
+}
+
+/* ── Guest play ─────────────────────────────────────────────────────────────
+ * One persistent local guest identity per browser, stored under
+ * GUEST_USER_KEY and mirrored into the serverless store + active session by
+ * saveActiveSessionUser, so the existing /api/* shim (bot matches, profile,
+ * XP updates) works for guests exactly like a local account. The guest
+ * enters through LandingView's onAuthenticated(`token_<guestId>`, …) path,
+ * so App session restore on reload works unchanged in non-server mode.
+ * Registering later (local or Firebase signup in LandingView) claims the
+ * guest's XP/W-L-D into the new account once, then marks the guest claimed.
+ */
+export const GUEST_USER_KEY = 'myanrena_guest_v1';
+
+export function isGuestUserId(id: unknown): boolean {
+  return typeof id === 'string' && id.startsWith('guest_');
+}
+
+export function readGuestUser(): any | null {
+  try {
+    const raw = localStorage.getItem(GUEST_USER_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && isGuestUserId(parsed.id) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Create the guest on first PLAY; afterwards reuse it, adopting whichever
+ *  copy (guest key / serverless store / active session) has the most XP. */
+export function getOrCreateGuestUser(): any {
+  const existing = readGuestUser();
+  if (existing) {
+    const store = readServerlessStore();
+    const active = readActiveSessionUser();
+    const candidates = [existing, store.users[existing.id], active?.id === existing.id ? active : null]
+      .filter(Boolean);
+    const freshest = candidates.reduce((best, c) =>
+      Number(c.xp || 0) > Number(best.xp || 0) ||
+      (Number(c.xp || 0) === Number(best.xp || 0) && Number(c.lastSeenMs || 0) > Number(best.lastSeenMs || 0))
+        ? c
+        : best
+    );
+    const merged = { ...existing, ...freshest, id: existing.id, username: existing.username };
+    try { localStorage.setItem(GUEST_USER_KEY, JSON.stringify(merged)); } catch {}
+    return merged;
+  }
+  const suffix = Math.random().toString(36).slice(2, 10);
+  const guest = stripUndefined({
+    id: `guest_${suffix}`,
+    username: `guest_${suffix}`,
+    displayName: `ဧည့်သည် ${suffix.slice(0, 4).toUpperCase()}`,
+    gameId: `MR-${Math.floor(100000 + Math.random() * 900000)}`,
+    avatarUrl: createAvatarSvg('ဧ', '#451a03', '#fbbf24'),
+    frameId: 'bronze',
+    xp: 1000,
+    rank: 'Silver',
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    role: 'player',
+    isAdmin: false,
+    status: 'active',
+    isGuest: true,
+    friends: [],
+    blocked: [],
+    createdAtMs: Date.now(),
+  });
+  try { localStorage.setItem(GUEST_USER_KEY, JSON.stringify(guest)); } catch {}
+  return guest;
+}
+
+/** Unclaimed guest progress worth carrying into a new account, or null. */
+export function peekGuestProgress(): { xp: number; wins: number; losses: number; draws: number } | null {
+  const guest = getOrCreateGuestUserIfExists();
+  if (!guest || guest.claimedBy) return null;
+  const progress = {
+    xp: Number(guest.xp || 1000),
+    wins: Number(guest.wins || 0),
+    losses: Number(guest.losses || 0),
+    draws: Number(guest.draws || 0),
+  };
+  const hasProgress = progress.xp !== 1000 || progress.wins + progress.losses + progress.draws > 0;
+  return hasProgress ? progress : null;
+}
+
+function getOrCreateGuestUserIfExists(): any | null {
+  return readGuestUser() ? getOrCreateGuestUser() : null;
+}
+
+/** Mark the guest progress as claimed so it cannot be claimed twice. The
+ *  guest identity itself is kept, so PLAY still resumes the same guest. */
+export function markGuestClaimed(claimedBy: string) {
+  try {
+    const guest = readGuestUser();
+    if (guest) {
+      localStorage.setItem(GUEST_USER_KEY, JSON.stringify({ ...guest, claimedBy, claimedAtMs: Date.now() }));
+    }
   } catch {}
 }
 

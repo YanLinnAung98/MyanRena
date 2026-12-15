@@ -13,110 +13,66 @@ export const CONNECT4_ASSET_CONFIG = {
   background: { crossfadeSec: 0.85 },
 } as const;
 
-const RAW_ROOT =
-  'https://raw.githubusercontent.com/YanLinnAung98/MyanRena/main/public/assets/';
-const RAW_SUB =
-  'https://raw.githubusercontent.com/YanLinnAung98/MyanRena/main/vanguard-arena/public/assets/';
-
+/**
+ * Deterministic asset paths — no HEAD probing, no raw-GitHub fallback.
+ *
+ * Where the files live:
+ * - Character/room media: repo-root `public/assets/` (c4-*, ttt-*).
+ * - Boot/quiz art: `vanguard-arena/public/assets/` (boot-*.svg, wise-owl-*).
+ * The deploy workflow copies BOTH into `dist/assets/`, and Vite copies
+ * `vanguard-arena/public` into `dist/` on every build, so a single
+ * `${BASE_URL}assets/<file>` URL is correct in production. BASE_URL is
+ * './' (vite.config), which keeps the GitHub Pages subpath (/MyanRena/)
+ * working without hard-coding it.
+ *
+ * Note for local dev: the root `public/assets` files are only merged at
+ * deploy time, so c4/ttt media 404s on the plain Vite dev server until
+ * they are also present under `vanguard-arena/public/assets/`.
+ */
 export function getPrimaryAssetBase(): string {
-  if (
-    typeof window !== 'undefined' &&
-    window.location.pathname.startsWith('/MyanRena')
-  ) {
-    return '/MyanRena/assets/';
-  }
   const viteBase = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
   return `${viteBase}assets/`;
 }
 
-function getAssetBases(): string[] {
-  const viteBase = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
-  return Array.from(
-    new Set([
-      getPrimaryAssetBase(),
-      `${viteBase}assets/`,
-      '/MyanRena/assets/',
-      RAW_ROOT,
-      RAW_SUB,
-    ])
-  );
-}
+export const assetUrl = (fileName: string): string =>
+  `${getPrimaryAssetBase()}${fileName.replace(/^\/+/, '')}`;
 
-function buildUrls(baseNames: string[], exts: string[]): string[] {
-  const bases = getAssetBases();
-  const list: string[] = [];
-  for (const base of bases) {
-    for (const name of baseNames) {
-      for (const ext of exts) {
-        list.push(`${base}${name}.${ext}`);
-      }
-    }
-  }
-  return list;
-}
+/**
+ * Exact files that exist in the merged `assets/` folder. A slot name maps
+ * to one known file; unknown names resolve to `none` immediately instead
+ * of probing dozens of guessed URLs.
+ */
+const KNOWN_MEDIA: Record<string, ResolvedAsset> = {
+  'c4-loading': { kind: 'video', url: assetUrl('c4-loading.mp4') },
+  'c4-room-bg': { kind: 'video', url: assetUrl('c4-room-bg.mp4') },
+  'c4-kid-idle': { kind: 'video', url: assetUrl('c4-kid-idle.webm') },
+  'c4-kid-thinking': { kind: 'video', url: assetUrl('c4-kid-thinking.webm') },
+  'c4-kid-dropping': { kind: 'video', url: assetUrl('c4-kid-dropping.webm') },
+  // No c4-kid-happy file exists; the idle loop is the honest stand-in
+  // (previously this probed 404s and silently fell back anyway).
+  'c4-kid-happy': { kind: 'video', url: assetUrl('c4-kid-idle.webm') },
+  'c4-kid-cry': { kind: 'video', url: assetUrl('c4-kid-cry.webm') },
+  'c4-kid-crying': { kind: 'video', url: assetUrl('c4-kid-cry.webm') },
+  'c4-kid-avatar': { kind: 'image', url: assetUrl('c4-kid-avatar.jpg') },
+  'c4-board-frame': { kind: 'image', url: assetUrl('c4-board-frame.png') },
+  'ttt-village-bg': { kind: 'image', url: assetUrl('ttt-village-bg.jpg') },
+  'ttt-girl-idle': { kind: 'image', url: assetUrl('ttt-girl-idle.png') },
+  'ttt-girl-dance': { kind: 'image', url: assetUrl('ttt-girl-dance.jpg') },
+  'ttt-girl-cry': { kind: 'image', url: assetUrl('ttt-girl-cry.jpg') },
+};
 
-const urlOkCache = new Map<string, boolean>();
-
-async function probeUrl(
-  url: string,
-  kind: 'video' | 'image'
-): Promise<string | null> {
-  if (urlOkCache.has(url)) {
-    return urlOkCache.get(url) ? url : null;
-  }
-  try {
-    const res = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
-    if (!res.ok) {
-      urlOkCache.set(url, false);
-      return null;
-    }
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (ct.includes('text/html')) {
-      urlOkCache.set(url, false);
-      return null;
-    }
-    const valid =
-      kind === 'video'
-        ? ct.startsWith('video/') ||
-          ct === 'application/octet-stream' ||
-          ct === ''
-        : ct.startsWith('image/') ||
-          ct === 'application/octet-stream' ||
-          ct === '';
-    urlOkCache.set(url, valid);
-    return valid ? url : null;
-  } catch {
-    urlOkCache.set(url, false);
-    return null;
-  }
-}
-
-async function resolveFirstMatch(
-  baseNames: string[],
-  kind: 'video' | 'image'
-): Promise<string | null> {
-  const exts =
-    kind === 'video' ? ['mp4', 'mov', 'webm'] : ['png', 'webp', 'jpg', 'jpeg'];
-  const urls = buildUrls(baseNames, exts);
-  const results = await Promise.all(urls.map((u) => probeUrl(u, kind)));
-  return results.find((u): u is string => Boolean(u)) || null;
-}
-
+/**
+ * Resolve a media slot by name. Kept async + same signature for existing
+ * callers (Connect4Board), but it is now a pure lookup: zero network
+ * requests, zero 404 noise, instant first paint.
+ */
 export async function resolveMediaSlot(
   baseNames: string[],
-  prefer: 'video' | 'image' = 'video'
+  _prefer: 'video' | 'image' = 'video'
 ): Promise<ResolvedAsset> {
-  const [videoUrl, imageUrl] = await Promise.all([
-    resolveFirstMatch(baseNames, 'video'),
-    resolveFirstMatch(baseNames, 'image'),
-  ]);
-
-  if (prefer === 'video') {
-    if (videoUrl) return { kind: 'video', url: videoUrl };
-    if (imageUrl) return { kind: 'image', url: imageUrl };
-  } else {
-    if (imageUrl) return { kind: 'image', url: imageUrl };
-    if (videoUrl) return { kind: 'video', url: videoUrl };
+  for (const name of baseNames) {
+    const hit = KNOWN_MEDIA[name];
+    if (hit) return hit;
   }
   return { kind: 'none', url: null };
 }
@@ -129,19 +85,17 @@ export const CONNECT4_SLOT_NAMES = {
     thinking: ['c4-kid-thinking'],
     dropping: ['c4-kid-dropping'],
     happy: ['c4-kid-happy'],
-    crying: ['c4-kid-cry', 'c4-kid-crying'],
+    crying: ['c4-kid-cry'],
   },
 };
 
 export const CONNECT4_LOADING_TIMING = {
-  minDisplayMs: 2400,
+  minDisplayMs: 1400,
   maxWaitMs: 14000,
 };
 
-/**
- * Maung Pho Thar 3D Profile Avatar (save generated avatar to public/assets/c4-kid-avatar.jpg)
- */
-export const KID_BOT_AVATAR_DATA_URI = `${getPrimaryAssetBase()}c4-kid-avatar.jpg`;
+/** Maung Pho Thar profile avatar (repo-root public/assets, merged at deploy). */
+export const KID_BOT_AVATAR_DATA_URI = assetUrl('c4-kid-avatar.jpg');
 
 export function getConnect4BotName(lang: string, difficulty?: string): string {
   const base = lang === 'my' ? 'မောင်ဖိုးသား' : 'Maung Pho Thar';

@@ -199,6 +199,47 @@ class VanguardSoundEngine {
     this.vibrate(15);
   }
 
+  /**
+   * RPS reveal clash: short noise impact + low wooden thump + bright tick.
+   * (MatchArena/VillageScenes call this on pick/reveal; it previously did
+   * not exist, so the clash was silent.)
+   */
+  public playClash() {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const v = this.getSfxGain();
+    try {
+      const now = ctx.currentTime;
+      // Noise burst (hands colliding)
+      const dur = 0.14;
+      const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2.2);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.setValueAtTime(1400, now);
+      band.frequency.exponentialRampToValueAtTime(420, now + dur);
+      band.Q.value = 0.9;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(v * 0.5, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+      noise.connect(band);
+      band.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + dur + 0.02);
+    } catch {}
+    // Low thump + sparkle tick on top
+    this.playTone(150, 0.16, 'sine', v * 0.32, 0, 62);
+    this.playTone(1180, 0.07, 'triangle', v * 0.1, 0.015, 760);
+    this.vibrate([22, 30, 34]);
+  }
+
   // =========================================================================
   // 2. CONNECT 4 — DISC PHYSICS SOUNDS (ချသံ + အောက်ခြေထိသံ + ပြန်ကန်သံ)
   // =========================================================================

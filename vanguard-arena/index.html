@@ -3,9 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a0e17" />
+    <meta name="theme-color" content="#060b16" />
+    <meta
+      name="description"
+      content="MyanRena — မြန်မာ့ရိုးရာ ဂိမ်းကွင်း။ ၄ လုံးတန်း၊ Tic-Tac-Toe၊ ကျောက်တုံး စက္ကူ ကတ်ကြေးနှင့် ပညာရှိ ဇီးကွက် ဉာဏ်စမ်းပဟေဠိ။"
+    />
     <title>MyanRena</title>
     <link rel="manifest" href="./manifest.json" />
+    <!-- Fonts: Noto Sans Myanmar (Burmese) + Outfit (display/Latin).
+         Google Fonts with display=swap; bundling subset woff2 was avoided
+         to keep the repo push light. System fallbacks apply offline. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
     <script>
       // Auto-purge stale Service Workers & broken CSS caches on version upgrade
       (function () {
@@ -28,7 +41,7 @@
       })();
     </script>
   </head>
-  <body class="bg-[#070b14] text-slate-100 antialiased">
+  <body class="bg-[#060b16] text-slate-100 antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

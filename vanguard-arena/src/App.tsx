@@ -36,7 +36,8 @@ import {
 } from './lib/serverlessApi.ts';
 import type { Difficulty, GameType, LandingContent, Language, TurnTimeLimit, UserProfile } from './types.ts';
 import { soundEngine } from './utils/sound.ts';
-import { MyanRenaCrestIcon } from './components/PremiumIcons.tsx';
+import { MyanRenaCrestIcon, RankTierIcon } from './components/PremiumIcons.tsx';
+import { getRankInfo } from './utils/rank.ts';
 import { AvatarWithFrame } from './components/AvatarWithFrame.tsx';
 import { GameBootSequence } from './components/GameBootSequence.tsx';
 import { LandingView } from './components/LandingView.tsx';
@@ -73,7 +74,7 @@ class GlobalErrorBoundary extends React.Component<
           <div className="max-w-sm w-full cyber-panel rounded-2xl border border-amber-500/40 p-6 text-center space-y-4">
             <ShieldAlert className="w-10 h-10 text-amber-400 mx-auto" />
             <h2 className="text-base font-bold">MyanRena Recovery</h2>
-            <p className="text-xs font-mono text-rose-300 break-words bg-[#070b13] p-2.5 rounded-xl">
+            <p className="text-sm font-mono text-rose-300 break-words bg-[#070b13] p-3 rounded-xl">
               {this.state.message}
             </p>
             <button
@@ -84,7 +85,7 @@ class GlobalErrorBoundary extends React.Component<
                 localStorage.removeItem(ACTIVE_USER_KEY);
                 window.location.reload();
               }}
-              className="w-full h-11 rounded-xl cyber-cta-gold text-slate-950 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="aaa-btn-gold w-full h-12 rounded-xl font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>ပြန်လည်စတင်မည် (Reset Session)</span>
@@ -118,6 +119,11 @@ function safeChallengeGameName(rawType: string | undefined, lang: Language): str
   if (norm === 'tictactoe') return 'Tic-Tac-Toe';
   if (norm === 'rps') return lang === 'my' ? 'ကျောက်တုံး စက္ကူ ကတ်ကြေး' : 'Rock Paper Scissors';
   return lang === 'my' ? 'ဉာဏ်စမ်းပဟေဠိ' : 'Wise Owl Quiz';
+}
+
+function hudPress() {
+  soundEngine.playClick?.();
+  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
 }
 
 function VanguardAppCore() {
@@ -613,10 +619,15 @@ function VanguardAppCore() {
     return (
       <div className={rootClass}>
         {kickBanner && (
-          <div className="bg-rose-500/15 border-b border-rose-500/40 px-4 py-2.5 text-xs text-rose-200 flex items-center justify-between gap-4">
+          <div className="bg-rose-500/15 border-b border-rose-500/40 px-4 py-2.5 text-sm text-rose-200 flex items-center justify-between gap-4">
             <span>{kickBanner}</span>
-            <button type="button" onClick={() => setKickBanner(null)} className="text-rose-200 cursor-pointer">
-              <X className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={() => setKickBanner(null)}
+              aria-label={lang === 'my' ? 'ပိတ်မည်' : 'Dismiss'}
+              className="aaa-press text-rose-200 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
+            >
+              <X className="w-5 h-5" />
             </button>
           </div>
         )}
@@ -639,14 +650,14 @@ function VanguardAppCore() {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center">
             <Wrench className="w-7 h-7 text-amber-400 animate-pulse" />
           </div>
-          <h2 className="text-xl font-display font-bold text-white">System Maintenance</h2>
+          <h2 className="text-xl font-display font-bold text-white">{lang === 'my' ? 'စနစ် ပြုပြင်ထိန်းသိမ်းနေသည်' : 'System Maintenance'}</h2>
           <p className="text-sm text-amber-100/90 leading-relaxed">{socket.maintenanceMessage}</p>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full h-11 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer"
+            className="aaa-btn-navy w-full h-12 rounded-xl text-sm font-extrabold cursor-pointer"
           >
-            Sign Out
+            {lang === 'my' ? 'ထွက်မည်' : 'Sign Out'}
           </button>
         </div>
       </div>
@@ -682,12 +693,19 @@ function VanguardAppCore() {
   }
 
   const navItems: { id: LobbyTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'lobby', label: t.nav.lobby, icon: <span className="nav-icon nav-icon-cyan"><Gamepad2 className="w-[17px] h-[17px]" /></span> },
-    { id: 'tournaments', label: t.nav.tournaments, icon: <span className="nav-icon nav-icon-violet"><Swords className="w-[17px] h-[17px]" /></span> },
-    { id: 'leaderboard', label: t.nav.leaderboard, icon: <span className="nav-icon nav-icon-gold"><Trophy className="w-[17px] h-[17px]" /></span> },
-    { id: 'social', label: t.nav.social, icon: <span className="nav-icon nav-icon-emerald"><Users className="w-[17px] h-[17px]" /></span>, badge: pendingFriendReqCount },
-    { id: 'profile', label: t.nav.profile, icon: <span className="nav-icon nav-icon-rose"><User className="w-[17px] h-[17px]" /></span> },
+    { id: 'lobby', label: t.nav.lobby, icon: <span className="nav-icon nav-icon-cyan"><Gamepad2 className="w-6 h-6" /></span> },
+    { id: 'tournaments', label: t.nav.tournaments, icon: <span className="nav-icon nav-icon-violet"><Swords className="w-6 h-6" /></span> },
+    { id: 'leaderboard', label: t.nav.leaderboard, icon: <span className="nav-icon nav-icon-gold"><Trophy className="w-6 h-6" /></span> },
+    { id: 'social', label: t.nav.social, icon: <span className="nav-icon nav-icon-emerald"><Users className="w-6 h-6" /></span>, badge: pendingFriendReqCount },
+    { id: 'profile', label: t.nav.profile, icon: <span className="nav-icon nav-icon-rose"><User className="w-6 h-6" /></span> },
   ];
+  // Phone bottom nav: Lobby is the raised center medallion.
+  const mobileNavItems = [navItems[1], navItems[3], navItems[0], navItems[2], navItems[4]];
+  const rankInfo = getRankInfo(user.xp || 0);
+  const goTab = (tab: LobbyTab) => {
+    hudPress();
+    setActiveTab(tab);
+  };
 
   const handleUserProfileUpdated = (updated: UserProfile) => {
     const enforced = isActualAdmin ? updated : { ...updated, role: 'player' as const, isAdmin: false };
@@ -701,40 +719,87 @@ function VanguardAppCore() {
 
     <div
       className={`h-dvh lg:h-auto lg:min-h-dvh-safe overflow-hidden lg:overflow-visible cyber-bg text-slate-100 flex flex-col ${
-        !socket.activeMatch ? 'pb-16 lg:pb-0' : ''
+        !socket.activeMatch ? 'aaa-content-pad' : ''
       } ${rootClass}`}
     >
 
-      <header className="mr-app-header sticky top-0 z-30 border-b border-white/10 bg-[#080c15]/90 backdrop-blur-md shrink-0">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-4 min-w-0">
+      <header className="mr-app-header aaa-hud sticky top-0 z-30 shrink-0">
+        <div className="relative mx-auto flex h-[4.25rem] max-w-[1440px] items-center justify-between gap-2 px-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            {/* Player HUD plate: avatar+frame, name, level/XP bar, rank crest */}
             <button
               type="button"
-              onClick={() => setActiveTab('lobby')}
-              className="vanguard-brand-box inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm sm:text-base font-display font-extrabold tracking-wide text-amber-100 cursor-pointer shrink-0"
+              onClick={() => goTab('profile')}
+              aria-label={lang === 'my' ? `ကိုယ်ရေးအချက်အလက် — ${user.displayName}` : `Profile — ${user.displayName}`}
+              className="aaa-player-plate flex min-w-0 items-center gap-2.5 rounded-2xl py-1.5 pl-1.5 pr-3 text-left cursor-pointer"
             >
-              <MyanRenaCrestIcon className="w-7 h-7 shrink-0" />
-              <span>MYANRENA</span>
+              <span className="relative shrink-0">
+                <AvatarWithFrame
+                  avatarUrl={user.avatarUrl}
+                  frameId={user.frameId}
+                  frames={socket.frames}
+                  displayName={user.displayName}
+                  size="md"
+                />
+                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-amber-200/70 bg-[#241503] px-1.5 py-px text-[11px] font-black leading-tight text-amber-200 shadow">
+                  Lv.{rankInfo.level}
+                </span>
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5">
+                  <span className="max-w-[7.5rem] truncate text-sm font-extrabold leading-tight text-white sm:max-w-[11rem] sm:text-base">
+                    {user.displayName}
+                  </span>
+                  <RankTierIcon tier={rankInfo.tier} className="h-5 w-5 shrink-0" />
+                  <span className={`hidden text-xs font-extrabold sm:inline ${rankInfo.colorClass}`}>
+                    {rankInfo.tier}
+                  </span>
+                </span>
+                <span
+                  className="aaa-xpbar mt-1.5 block h-2.5 w-28 sm:w-40"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={rankInfo.xpForNextLevel}
+                  aria-valuenow={rankInfo.xpInLevel}
+                  aria-label={lang === 'my' ? 'အဆင့်တိုးတက်မှု' : 'Level progress'}
+                >
+                  <span style={{ width: `${rankInfo.progressPct}%` }} />
+                </span>
+                <span className="mt-0.5 block text-[11px] font-bold tabular-nums leading-tight text-amber-200/90">
+                  {rankInfo.xpInLevel}/{rankInfo.xpForNextLevel} XP
+                </span>
+              </span>
             </button>
 
-            <nav className="mr-desktop-nav hidden lg:flex items-center gap-1.5 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => goTab('lobby')}
+              aria-label={lang === 'my' ? 'ဂိမ်းခန်းမသို့' : 'Go to Game Hall'}
+              className="aaa-press hidden shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 font-display text-base font-extrabold tracking-wide text-amber-100 md:inline-flex"
+            >
+              <MyanRenaCrestIcon className="h-8 w-8 shrink-0" />
+              <span className="hidden xl:inline">MYANRENA</span>
+            </button>
+
+            <nav className="mr-desktop-nav hidden lg:flex items-center gap-1.5 text-sm font-bold" aria-label={lang === 'my' ? 'အဓိက မီနူး' : 'Main navigation'}>
               {navItems.map((item) => {
                 const active = activeTab === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`relative px-3 py-2 rounded-xl flex items-center gap-2 transition-all cursor-pointer ${
+                    onClick={() => goTab(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`aaa-press relative flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 ${
                       active
-                        ? 'text-white bg-white/[0.07] ring-1 ring-amber-300/30 shadow-[0_6px_20px_rgba(245,158,11,.08)]'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-white/[0.07] text-white ring-1 ring-amber-300/40 shadow-[0_6px_20px_rgba(245,158,11,.1)]'
+                        : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     <span className={active ? 'nav-icon-active' : ''}>{item.icon}</span>
                     <span>{item.label}</span>
                     {item.badge ? (
-                      <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">
+                      <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-extrabold text-white">
                         {item.badge}
                       </span>
                     ) : null}
@@ -744,63 +809,45 @@ function VanguardAppCore() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {isActualAdmin && (
               <button
                 type="button"
-                onClick={() => setAdminViewMode('admin')}
-                className="h-9 px-2.5 sm:px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                onClick={() => { hudPress(); setAdminViewMode('admin'); }}
+                className="aaa-btn-gold flex h-11 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-black"
               >
-                <ShieldAlert className="w-3.5 h-3.5" />
+                <ShieldAlert className="h-5 w-5" />
                 <span className="hidden sm:inline">Admin</span>
               </button>
             )}
 
+            <div className="hidden items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-[#0d1322] px-2.5 py-2 font-mono text-xs font-bold text-emerald-300 md:flex" aria-label={lang === 'my' ? 'ချိတ်ဆက်မှုအမြန်နှုန်း' : 'Connection ping'}>
+              <Wifi className="h-4 w-4 text-emerald-400" />
+              <span className="tabular-nums">{socket.pingMs}ms</span>
+            </div>
+
             <button
               type="button"
-              onClick={() => setNotiDrawerOpen((v) => !v)}
-              aria-label="Notifications"
-              className="relative w-9 h-9 rounded-xl bg-[#0d1322] hover:bg-white/10 border border-white/10 text-amber-300 flex items-center justify-center cursor-pointer"
+              onClick={() => { hudPress(); setNotiDrawerOpen((v) => !v); }}
+              aria-label={lang === 'my' ? 'အသိပေးချက်များ' : 'Notifications'}
+              aria-expanded={notiDrawerOpen}
+              className="aaa-icon-btn relative cursor-pointer"
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="h-5 w-5" />
               {socket.unreadNotiCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center animate-bounce">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-extrabold text-white animate-bounce">
                   {socket.unreadNotiCount}
                 </span>
               )}
             </button>
 
-
-            <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono px-2.5 py-1.5 rounded-lg bg-[#0d1322] border border-emerald-500/25 text-emerald-300">
-              <Wifi className="w-3 h-3 text-emerald-400" />
-              <span>{socket.pingMs}ms</span>
-            </div>
-
             <button
               type="button"
-              onClick={() => setActiveTab('profile')}
-              className="cursor-pointer"
-              title={user.displayName}
+              onClick={() => { hudPress(); setSettingsOpen(true); }}
+              aria-label={lang === 'my' ? 'ဂိမ်း ဆက်တင်' : 'Game Settings'}
+              className="aaa-icon-btn cursor-pointer"
             >
-              <AvatarWithFrame
-                avatarUrl={user.avatarUrl}
-                frameId={user.frameId}
-                frames={socket.frames}
-                displayName={user.displayName}
-                size="sm"
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setSettingsOpen(true);
-              }}
-              aria-label="Game Settings"
-              className="w-9 h-9 rounded-xl bg-[#0d1322] hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/40 text-slate-200 hover:text-amber-300 flex items-center justify-center cursor-pointer transition-colors"
-            >
-              <Settings className="w-4 h-4" />
+              <Settings className="h-5 w-5" />
             </button>
           </div>
         </div>
@@ -815,13 +862,18 @@ function VanguardAppCore() {
             className="bg-amber-500/15 border-b border-amber-400/40 px-4 py-2 shrink-0"
           >
             <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex items-center gap-2 text-sm min-w-0">
                 <Megaphone className="w-4 h-4 text-amber-400 shrink-0" />
                 <span className="font-bold text-amber-300">{socket.announcement.title}:</span>
                 <span className="text-slate-100 truncate">{socket.announcement.message}</span>
               </div>
-              <button type="button" onClick={() => socket.setAnnouncement(null)} className="text-slate-300 cursor-pointer">
-                <X className="w-4 h-4" />
+              <button
+                type="button"
+                onClick={() => socket.setAnnouncement(null)}
+                aria-label={lang === 'my' ? 'ပိတ်မည်' : 'Dismiss'}
+                className="aaa-press text-slate-300 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
           </motion.div>
@@ -830,7 +882,7 @@ function VanguardAppCore() {
 
       {suspendedUntilMs > nowTs && (
         <div className="bg-rose-500/15 border-b border-rose-500/40 px-4 py-1.5 shrink-0">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-sm">
             <span className="font-bold text-rose-300 flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5" />
               {t.moderation.suspendedBannerTitle}
@@ -962,41 +1014,46 @@ function VanguardAppCore() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="fixed top-16 right-3 z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl cyber-panel border border-amber-400/40 p-3.5 shadow-2xl space-y-2.5"
+            className="aaa-frame fixed top-[4.5rem] right-3 z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-3xl p-4 space-y-2.5"
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
-              <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                <Bell className="w-4 h-4" /> Notifications ({socket.notifications.length})
+              <span className="text-sm font-extrabold text-amber-200 flex items-center gap-1.5">
+                <Bell className="w-5 h-5" /> {lang === 'my' ? 'အသိပေးချက်များ' : 'Notifications'} ({socket.notifications.length})
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={socket.markAllNotificationsRead}
-                  className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+                  onClick={() => { hudPress(); socket.markAllNotificationsRead(); }}
+                  className="aaa-press text-xs font-bold text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer min-h-[36px] px-1"
                 >
-                  <CheckCheck className="w-3.5 h-3.5" /> Read All
+                  <CheckCheck className="w-4 h-4" /> {lang === 'my' ? 'အားလုံး ဖတ်ပြီး' : 'Read All'}
                 </button>
-                <button type="button" onClick={() => setNotiDrawerOpen(false)} className="text-slate-400 cursor-pointer">
-                  <X className="w-4 h-4" />
+                <button
+                  type="button"
+                  onClick={() => setNotiDrawerOpen(false)}
+                  aria-label={lang === 'my' ? 'ပိတ်မည်' : 'Close'}
+                  className="aaa-press text-slate-300 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
+                >
+                  <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
             <div className="max-h-72 overflow-y-auto space-y-2">
               {socket.notifications.length === 0 ? (
-                <div className="text-xs text-slate-500 text-center py-6">
-                  {lang === 'my' ? 'Notification အသစ် မရှိသေးပါ။' : 'No notifications yet.'}
+                <div className="text-sm text-slate-400 text-center py-6">
+                  {lang === 'my' ? 'အသိပေးချက် အသစ် မရှိသေးပါ။' : 'No notifications yet.'}
                 </div>
               ) : (
                 socket.notifications.map((n) => (
                   <div
                     key={n.id}
-                    className={`p-2.5 rounded-xl border text-xs space-y-1 ${
+                    className={`p-3 rounded-xl border text-sm space-y-1 ${
                       n.read ? 'bg-[#090d16] border-white/5 opacity-75' : 'bg-amber-500/10 border-amber-400/40'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-amber-300">{n.title}</span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-xs text-slate-400 tabular-nums">
                         {new Date(n.createdAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -1011,24 +1068,35 @@ function VanguardAppCore() {
 
       {/* Mobile Bottom Navigation with Incoming Friend Request Badge */}
       {!socket.activeMatch && (
-        <nav className="mr-mobile-nav lg:hidden fixed bottom-0 left-0 right-0 z-40 safe-bottom-bar">
-          <div className="mr-mobile-nav-inner grid grid-cols-5 items-center px-1">
-            {navItems.map((item) => {
+        <nav
+          className="mr-mobile-nav aaa-bottomnav fixed bottom-0 left-0 right-0 z-40 lg:hidden"
+          aria-label={lang === 'my' ? 'အဓိက မီနူး' : 'Main navigation'}
+        >
+          <div className="mr-mobile-nav-inner grid grid-cols-5 items-end px-1">
+            {mobileNavItems.map((item) => {
               const active = activeTab === item.id;
+              const isCenter = item.id === 'lobby';
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => goTab(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative min-h-[56px] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
-                    active ? 'text-amber-400' : 'text-slate-400'
-                  }`}
+                  aria-label={item.label}
+                  className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 ${
+                    isCenter ? 'aaa-nav-center' : ''
+                  } ${active ? 'text-amber-300' : 'text-slate-300'}`}
                 >
-                  <span className={active ? 'nav-icon-active' : ''}>{item.icon}</span>
-                  <span className="text-[9px] font-bold tracking-wide truncate max-w-full px-1">{item.label}</span>
+                  {isCenter ? (
+                    <span className="aaa-nav-medallion">
+                      <Gamepad2 className="h-7 w-7" />
+                    </span>
+                  ) : (
+                    <span className={active ? 'nav-icon-active' : ''}>{item.icon}</span>
+                  )}
+                  <span className="aaa-nav-label max-w-full truncate px-0.5">{item.label}</span>
                   {item.badge ? (
-                    <span className="absolute top-1.5 right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">
+                    <span className="absolute right-2.5 top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-extrabold text-white shadow">
                       {item.badge}
                     </span>
                   ) : null}
@@ -1047,13 +1115,15 @@ function VanguardAppCore() {
             sakarCount={socket.sakarQuickCount}
             onCancel={socket.leaveQueue}
             onStartSakarNow={socket.startSakarQuickNow}
+            currentUser={user}
+            frames={socket.frames}
           />
         )}
       </AnimatePresence>
 
       {socket.pendingChallenge && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl cyber-panel border border-amber-400/40 p-6 space-y-5 shadow-2xl">
+          <div className="aaa-frame w-full max-w-sm rounded-3xl p-6 space-y-5">
             <div className="flex items-center gap-3">
               <AvatarWithFrame
                 avatarUrl={socket.pendingChallenge.from.avatarUrl}
@@ -1063,9 +1133,9 @@ function VanguardAppCore() {
                 size="md"
               />
               <div>
-                <div className="text-xs font-semibold text-amber-400">{t.common.directChallenge}</div>
+                <div className="text-sm font-bold text-amber-300">{t.common.directChallenge}</div>
                 <div className="text-base font-bold text-white">{socket.pendingChallenge.from.displayName}</div>
-                <div className="text-xs text-slate-400">
+                <div className="text-sm text-slate-300">
                   {safeChallengeGameName(socket.pendingChallenge.gameType, lang)}
                 </div>
               </div>
@@ -1073,15 +1143,15 @@ function VanguardAppCore() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => socket.respondChallenge(socket.pendingChallenge!.id, false)}
-                className="min-h-[44px] rounded-xl bg-white/10 text-xs font-semibold text-white cursor-pointer"
+                onClick={() => { hudPress(); socket.respondChallenge(socket.pendingChallenge!.id, false); }}
+                className="aaa-btn-navy min-h-[52px] rounded-xl text-sm font-extrabold cursor-pointer"
               >
                 {t.common.decline}
               </button>
               <button
                 type="button"
-                onClick={() => socket.respondChallenge(socket.pendingChallenge!.id, true)}
-                className="min-h-[44px] rounded-xl cyber-cta-gold text-slate-950 text-xs font-bold cursor-pointer"
+                onClick={() => { hudPress(); socket.respondChallenge(socket.pendingChallenge!.id, true); }}
+                className="aaa-btn-gold min-h-[52px] rounded-xl text-sm font-black cursor-pointer"
               >
                 {t.common.acceptMatch}
               </button>
@@ -1111,7 +1181,7 @@ function VanguardAppCore() {
 
       {socket.pendingWarnings.length > 0 && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl cyber-panel border border-amber-400/60 p-6 space-y-4 shadow-2xl">
+          <div className="aaa-frame w-full max-w-md rounded-3xl p-6 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
                 <Bell className="w-5 h-5 text-amber-400" />
@@ -1120,7 +1190,7 @@ function VanguardAppCore() {
                 <h3 className="text-base font-bold text-white">
                   {socket.pendingWarnings[0].title || 'Admin မှ အသိပေးစာ'}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">Real-Time Notification from Vanguard Arena</p>
+                <p className="text-sm text-slate-400 mt-0.5">{lang === 'my' ? 'MyanRena မှ အသိပေးချက်' : 'Notification from MyanRena'}</p>
               </div>
             </div>
             <div className="rounded-xl bg-[#070b13] border border-white/10 p-3.5 text-sm text-amber-100 leading-relaxed">
@@ -1130,9 +1200,9 @@ function VanguardAppCore() {
               type="button"
               disabled={acknowledgingWarning}
               onClick={() => handleAcknowledgeWarning(socket.pendingWarnings[0].id)}
-              className="w-full min-h-[44px] rounded-xl cyber-cta-gold text-slate-950 font-bold text-xs cursor-pointer"
+              className="aaa-btn-gold w-full min-h-[52px] rounded-xl font-black text-base cursor-pointer"
             >
-              {acknowledgingWarning ? '...' : 'နားလည်ပါပြီ (OK)'}
+              {acknowledgingWarning ? '...' : lang === 'my' ? 'နားလည်ပါပြီ' : 'OK'}
             </button>
           </div>
         </div>

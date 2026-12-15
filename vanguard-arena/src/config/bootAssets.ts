@@ -22,53 +22,38 @@ export const bootAssetPath = (relativePath: string) =>
   `${BASE_URL}${relativePath.replace(/^\/+/, '')}`;
 
 export const BOOT_CONFIG = {
-  studioImageDurationMs: 2500, // Studio ပုံဖြစ်လျှင် ၂.၅ စက္ကန့် ပြမည်
-  studioMaxVideoMs: 8000,      // Studio Video အများဆုံး ၈ စက္ကန့် (သို့) ဆုံးသည်အထိ
-  loadingMinDisplayMs: 3000,   // Download စရာမရှိလျှင် အနည်းဆုံး ၃ စက္ကန့် ပြမည်
+  studioImageDurationMs: 2500,
+  studioMaxVideoMs: 8000,
+  // Boot hides real work (manifest check); don't add fake waiting on top.
+  loadingMinDisplayMs: 1400,
   defaultAppVersion: '1.0.0',
+  // Deterministic: these exact SVGs exist in vanguard-arena/public/assets
+  // and are copied to dist/assets by Vite + the deploy merge step.
+  // No probing of guessed boot video/photo variants (none of those exist).
   studioCandidates: {
-    video: [bootAssetPath('assets/boot-studio.mp4'), bootAssetPath('assets/boot-studio.webm')],
-    image: [
-      bootAssetPath('assets/boot-studio.webp'),
-      bootAssetPath('assets/boot-studio.png'),
-      bootAssetPath('assets/boot-studio.jpg'),
-      bootAssetPath('assets/boot-studio-desktop.svg'),
-    ],
+    video: [] as string[],
+    image: [bootAssetPath('assets/boot-studio-desktop.svg')],
   },
   loadingCandidates: {
-    video: [bootAssetPath('assets/boot-loading.mp4'), bootAssetPath('assets/boot-loading.webm')],
-    image: [
-      bootAssetPath('assets/boot-loading.webp'),
-      bootAssetPath('assets/boot-loading.png'),
-      bootAssetPath('assets/boot-loading.jpg'),
-      bootAssetPath('assets/boot-loading-desktop.svg'),
-    ],
+    video: [] as string[],
+    image: [bootAssetPath('assets/boot-loading-desktop.svg')],
   },
+  // Small, existing art worth warming during boot.
   corePreloadUrls: [
-    bootAssetPath('assets/c4-loading.jpg'),
-    bootAssetPath('assets/c4-room-bg.jpg'),
+    bootAssetPath('assets/boot-loading-mobile.svg'),
+    bootAssetPath('assets/wise-owl-forest-arena.svg'),
   ],
 };
 
-async function probeAsset(url: string, mimePrefix: 'video/' | 'image/'): Promise<boolean> {
-  try {
-    const res = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    return res.ok && (ct.startsWith(mimePrefix) || ct === 'application/octet-stream');
-  } catch {
-    return false;
-  }
-}
-
+/**
+ * Resolve boot media deterministically — first declared candidate wins,
+ * zero HEAD probes / 404 noise. Signature kept for GameBootSequence.
+ */
 export async function resolveBootMedia(
   candidates: { video: string[]; image: string[] }
 ): Promise<BootMediaAsset> {
-  for (const url of candidates.video) {
-    if (await probeAsset(url, 'video/')) return { kind: 'video', url };
-  }
-  for (const url of candidates.image) {
-    if (await probeAsset(url, 'image/')) return { kind: 'image', url };
-  }
+  if (candidates.video.length > 0) return { kind: 'video', url: candidates.video[0] };
+  if (candidates.image.length > 0) return { kind: 'image', url: candidates.image[0] };
   return { kind: 'none', url: null };
 }
 

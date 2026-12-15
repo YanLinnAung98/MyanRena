@@ -17,7 +17,7 @@ function emitPwaManifestPlugin(): Plugin {
           {
             name: 'MyanRena',
             short_name: 'MyanRena',
-            description: 'Real-Time Multiplayer Tabletop & Wise Owl Quiz Cyber Arena',
+            description: 'Myanmar mini-game arena: Connect Four, Tic-Tac-Toe, RPS and Wise Owl Quiz',
             start_url: './',
             scope: './',
             display: 'standalone',
@@ -26,9 +26,9 @@ function emitPwaManifestPlugin(): Plugin {
             theme_color: '#0a0e17',
             icons: [
               {
-                src: 'https://cdn-icons-png.flaticon.com/512/686/686589.png',
-                sizes: '512x512',
-                type: 'image/png',
+                src: 'icon.svg',
+                sizes: 'any',
+                type: 'image/svg+xml',
                 purpose: 'any maskable',
               },
             ],
@@ -52,5 +52,11 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: { output: { manualChunks: (id: string) => {
+      if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) return 'firebase';
+      if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'react';
+      if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) return 'motion';
+      return undefined;
+    } } },
   },
 });

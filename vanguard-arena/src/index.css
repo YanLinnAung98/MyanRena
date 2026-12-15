@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
 @theme {
+  /* Loaded in index.html: Outfit (display/Latin) + Noto Sans Myanmar.
+     Per-glyph fallback sends Burmese to Noto Sans Myanmar automatically. */
   --font-display: "Outfit", "Noto Sans Myanmar", system-ui, sans-serif;
-  --font-sans: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Outfit", "Noto Sans Myanmar", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @layer base {
@@ -25,8 +27,16 @@
     font-family: var(--font-display);
   }
 
-  .lang-my {
-    line-height: 1.75;
+  /* Burmese glyphs are tall: give Myanmar text generous line-height. */
+  .lang-my,
+  :lang(my) {
+    line-height: 1.8;
+  }
+
+  .lang-my h1,
+  .lang-my h2,
+  .lang-my h3 {
+    line-height: 1.45;
   }
 
   .tabular-nums {
@@ -88,4 +98,42 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ── Landing village-night scene (LandingView) ─────────────────────────── */
+@keyframes mr-lantern-sway {
+  0%, 100% { transform: rotate(-.6deg); }
+  50% { transform: rotate(.6deg); }
+}
+.mr-lantern-string {
+  transform-origin: 50% 0;
+  animation: mr-lantern-sway 7s ease-in-out infinite;
+}
+
+@keyframes mr-star-twinkle {
+  0%, 100% { opacity: .35; }
+  50% { opacity: 1; }
+}
+.mr-star {
+  animation: mr-star-twinkle 3.6s ease-in-out infinite;
+}
+
+/* Gold PLAY shine sweep */
+.mr-play-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: mr-play-shine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes mr-play-shine {
+  0%, 55% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+
+/* Myanmar script: letter-spacing breaks glyph shaping/conjuncts — never track Burmese text */
+:lang(my), .lang-my, .lang-my * {
+  letter-spacing: 0 !important;
 }

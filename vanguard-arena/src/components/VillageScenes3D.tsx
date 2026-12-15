@@ -2,6 +2,42 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Language, UserProfile } from '../types.ts';
 import { WiseOwl3D } from './WiseOwl3D.tsx';
+import { soundEngine } from '../utils/sound.ts';
+
+
+/* Illustrated RPS hands (SVG) — replaces emoji/glyph hands everywhere. */
+const RpsHand: React.FC<{ choice?: string; className?: string }> = ({ choice, className = 'w-10 h-10' }) => {
+  const skin = '#f5cba7';
+  const line = '#8a5a2b';
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      {choice === 'paper' ? (
+        <g fill={skin} stroke={line} strokeWidth="2.4" strokeLinejoin="round">
+          <rect x="17" y="8" width="7" height="26" rx="3.5" />
+          <rect x="26" y="5" width="7" height="29" rx="3.5" />
+          <rect x="35" y="7" width="7" height="27" rx="3.5" />
+          <rect x="44" y="12" width="7" height="22" rx="3.5" />
+          <path d="M16 30 h36 v14 a14 14 0 0 1 -14 14 h-6 a16 16 0 0 1 -16 -16 Z" />
+          <path d="M16 38 q-8 2 -6 9 q2 6 9 4" fill={skin} />
+        </g>
+      ) : choice === 'scissors' ? (
+        <g fill={skin} stroke={line} strokeWidth="2.4" strokeLinejoin="round">
+          <rect x="24" y="4" width="8" height="30" rx="4" transform="rotate(-14 28 34)" />
+          <rect x="34" y="4" width="8" height="30" rx="4" transform="rotate(14 38 34)" />
+          <path d="M18 34 h30 v10 a14 14 0 0 1 -14 14 h-2 a14 14 0 0 1 -14 -14 Z" />
+          <path d="M20 44 q10 6 26 0" fill="none" stroke={line} strokeWidth="2" />
+        </g>
+      ) : (
+        <g fill={skin} stroke={line} strokeWidth="2.4" strokeLinejoin="round">
+          <circle cx="21" cy="24" r="6.5" /><circle cx="31" cy="21" r="6.5" />
+          <circle cx="41" cy="21" r="6.5" /><circle cx="50" cy="25" r="6" />
+          <path d="M15 28 h40 v16 a14 14 0 0 1 -14 14 h-12 a14 14 0 0 1 -14 -14 Z" />
+          <path d="M15 40 q12 7 24 2 q10 -4 16 2" fill="none" stroke={line} strokeWidth="2" />
+        </g>
+      )}
+    </svg>
+  );
+};
 
 /* ============================================================================
    HELPER: Cute 3D-Styled Myanmar Village Kid Character (Dance / Cry / Bonked)
@@ -27,9 +63,9 @@ const VillageKidSprite: React.FC<{
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: [0, -3, 0] }}
           transition={{ duration: 0.9, repeat: Infinity }}
-          className="absolute -top-6 z-20 px-2 py-0.5 rounded-full bg-slate-900/95 border border-amber-400/50 text-[10px] font-bold text-amber-300 whitespace-nowrap shadow-lg"
+          className="absolute -top-6 z-20 px-2 py-0.5 rounded-full bg-slate-900/95 border border-amber-400/50 text-xs font-bold text-amber-300 whitespace-nowrap shadow-lg"
         >
-          💭 စဉ်းစားနေ...
+          စဉ်းစားနေ...
         </motion.div>
       )}
       {isDancing && (
@@ -38,7 +74,7 @@ const VillageKidSprite: React.FC<{
           transition={{ duration: 0.7, repeat: Infinity }}
           className="absolute -top-6 z-20 text-xs font-extrabold text-amber-300 whitespace-nowrap"
         >
-          🎵 ✨ ဟေး! ✨
+          ✦ ဟေး! ✦
         </motion.div>
       )}
       {isBonked && (
@@ -48,9 +84,9 @@ const VillageKidSprite: React.FC<{
           transition={{ duration: 0.55, repeat: 1 }}
           className="absolute -top-7 z-30 flex items-center gap-0.5 text-sm font-extrabold text-amber-300 drop-shadow-[0_0_8px_#f59e0b]"
         >
-          <span>💥</span>
-          <span className="text-[11px] bg-rose-600 text-white px-1.5 py-0.2 rounded-md">ခေါက်!</span>
-          <span>💫</span>
+          <span aria-hidden="true">✦</span>
+          <span className="text-xs bg-rose-600 text-white px-1.5 py-0.2 rounded-md">ခေါက်!</span>
+          <span aria-hidden="true">✦</span>
         </motion.div>
       )}
 
@@ -161,7 +197,7 @@ const VillageKidSprite: React.FC<{
         </svg>
       </motion.div>
 
-      <span className="mt-0.5 px-2 py-0.5 rounded-full bg-black/65 border border-white/10 text-[10px] font-bold text-white max-w-[80px] truncate">
+      <span className="mt-0.5 px-2 py-0.5 rounded-full bg-black/65 border border-white/10 text-xs font-bold text-white max-w-[96px] truncate">
         {name}
       </span>
     </div>
@@ -235,8 +271,8 @@ export const VillageTicTacToeScene: React.FC<{
       >
         {/* Village Lantern Ambient Warm Glow & Corner Leaves */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(251,191,36,0.16),rgba(10,14,23,0.45))] pointer-events-none" />
-        <span className="absolute top-1.5 left-2 text-lg opacity-70 pointer-events-none">🌿</span>
-        <span className="absolute bottom-1.5 right-2 text-lg opacity-70 pointer-events-none">🏮</span>
+        <span className="absolute top-1.5 left-2 text-amber-300/70 pointer-events-none" aria-hidden="true">✦</span>
+        <span className="absolute bottom-1.5 right-2 pointer-events-none" aria-hidden="true"><svg viewBox="0 0 24 32" className="w-5 h-7"><ellipse cx="12" cy="16" rx="8" ry="11" fill="#f6b73c"/><ellipse cx="12" cy="16" rx="3.5" ry="11" fill="#ffd97a"/></svg></span>
 
         <div className="relative z-10 flex flex-col items-center gap-2">
           {/* Top Child (Opponent / Bot — Top-Down View) */}
@@ -328,7 +364,7 @@ export const VillageTicTacToeScene: React.FC<{
                     transition={{ duration: 0.35 }}
                     className="absolute -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none text-3xl drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
                   >
-                    ✍️
+                    <RpsHand choice="scissors" className="w-10 h-10" />
                   </motion.div>
                 );
               })()}
@@ -350,7 +386,7 @@ export const VillageTicTacToeScene: React.FC<{
         {isFinished
           ? lang === 'my' ? 'ပွဲပြီးဆုံးပါပြီ' : 'Match Finished'
           : botThinking
-          ? lang === 'my' ? '💭 ပြိုင်ဘက် စဉ်းစားနေပါသည် (1.5s)...' : '💭 Bot is thinking...'
+          ? lang === 'my' ? 'ပြိုင်ဘက် စဉ်းစားနေပါသည်...' : 'Bot is thinking...'
           : isMyTurn
           ? lang === 'my' ? 'သင့်အလှည့် (X) — ကွပ်ပျစ်အကွက်ပေါ် နှိပ်ခြစ်ပါ' : 'Your Turn (X) — Tap to scratch'
           : lang === 'my' ? 'ပြိုင်ဘက် အလှည့်စောင့်နေပါသည်...' : "Opponent's Turn..."}
@@ -370,7 +406,7 @@ const QuizContestantAvatar: React.FC<{
 }> = ({ name, avatarUrl, isBot = false, state }) => {
   const [imageFailed, setImageFailed] = React.useState(false);
   React.useEffect(() => setImageFailed(false), [avatarUrl, isBot]);
-  const botPortrait = 'https://raw.githubusercontent.com/YanLinnAung98/MyanRena/main/public/assets/ttt-girl-idle.png';
+  const botPortrait = `${import.meta.env.BASE_URL}assets/ttt-girl-idle.png`;
   const portrait = avatarUrl || (isBot ? botPortrait : '');
   return (
     <div className="quiz-contestant">
@@ -540,8 +576,20 @@ export const VillageRpsScene: React.FC<{
   const myPicked = Boolean(isPvp && match.rpsPicks?.[currentUser.id]);
   const [shaking, setShaking] = React.useState(false);
 
+  const lastRevealRef = React.useRef<string>('');
+  React.useEffect(() => {
+    const lr = match.rpsLastRound;
+    if (!lr) return;
+    const key = `${match.round || 1}:${lr.p1Choice}:${lr.p2Choice}:${lr.winnerId || ''}`;
+    if (key !== lastRevealRef.current) {
+      lastRevealRef.current = key;
+      soundEngine.playClash();
+    }
+  }, [match.rpsLastRound, match.round]);
+
   const handleChoose = (choice: string) => {
     if (shaking || isFinished || myPicked) return;
+    soundEngine.playClick();
     setShaking(true);
     window.setTimeout(() => {
       setShaking(false);
@@ -549,8 +597,7 @@ export const VillageRpsScene: React.FC<{
     }, 450);
   };
 
-  const iconOf = (choice?: string) =>
-    choice === 'rock' ? '✊' : choice === 'paper' ? '✋' : choice === 'scissors' ? '✌️' : '？';
+  const iconOf = (choice?: string) => <RpsHand choice={choice} className="w-11 h-11" />;
   const labelOf = (choice: string) =>
     choice === 'rock' ? (lang === 'my' ? 'ကျောက်တုံး' : 'Rock')
       : choice === 'paper' ? (lang === 'my' ? 'စက္ကူ' : 'Paper')
@@ -585,7 +632,7 @@ export const VillageRpsScene: React.FC<{
   return (
     <div className="rps-arena w-full" aria-label="Rock Paper Scissors arena">
       <div className="rps-roundbar">
-        <span className="rps-round-kicker">MATCH PROGRESS</span>
+        <span className="rps-round-kicker">{lang === 'my' ? 'ပွဲတိုးတက်မှု' : 'MATCH PROGRESS'}</span>
         <strong>{lang === 'my' ? `အချီ ${round}` : `ROUND ${round}`} <i>·</i> BEST OF {bestOf}</strong>
         <div className="rps-round-dots">
           {Array.from({ length: bestOf }, (_, index) => (
@@ -609,7 +656,7 @@ export const VillageRpsScene: React.FC<{
         <div className="rps-result-panel" aria-live="polite">
           {shaking ? (
             <motion.div animate={{ scale: [1, 1.12, 1], rotate: [0, -4, 4, 0] }} transition={{ duration: .45 }}>
-              <span className="rps-result-icon">✊</span><b>READY…</b><span className="rps-result-icon">✊</span>
+              <span className="rps-result-icon"><RpsHand choice="rock" className="w-11 h-11" /></span><b>{lang === 'my' ? 'အသင့်ပြင်…' : 'READY…'}</b><span className="rps-result-icon"><RpsHand choice="rock" className="w-11 h-11 -scale-x-100" /></span>
             </motion.div>
           ) : match.rpsLastRound ? (
             <>
@@ -635,13 +682,13 @@ export const VillageRpsScene: React.FC<{
       <section className="rps-choice-section">
         <div className="rps-choice-heading">
           <span>{lang === 'my' ? 'သင်၏ လက်နက်ကို ရွေးချယ်ပါ' : 'CHOOSE YOUR WEAPON'}</span>
-          <small>{myPicked ? (lang === 'my' ? 'ရွေးချယ်ပြီးပါပြီ' : 'CHOICE LOCKED') : 'SELECT ONE'}</small>
+          <small>{myPicked ? (lang === 'my' ? 'ရွေးချယ်ပြီးပါပြီ' : 'CHOICE LOCKED') : (lang === 'my' ? 'တစ်ခုရွေးပါ' : 'SELECT ONE')}</small>
         </div>
         <div className="rps-choice-grid">
           {[
-            { id: 'rock', icon: '✊', label: lang === 'my' ? 'ကျောက်တုံး' : 'ROCK', sub: lang === 'my' ? 'ခိုင်မာသောအား' : 'POWER' },
-            { id: 'paper', icon: '✋', label: lang === 'my' ? 'စက္ကူ' : 'PAPER', sub: lang === 'my' ? 'ကာကွယ်မှု' : 'DEFENSE' },
-            { id: 'scissors', icon: '✌️', label: lang === 'my' ? 'ကတ်ကြေး' : 'SCISSORS', sub: lang === 'my' ? 'တိကျသောဖြတ်ချက်' : 'PRECISION' },
+            { id: 'rock', label: lang === 'my' ? 'ကျောက်တုံး' : 'ROCK', sub: lang === 'my' ? 'ခိုင်မာသောအား' : 'POWER' },
+            { id: 'paper', label: lang === 'my' ? 'စက္ကူ' : 'PAPER', sub: lang === 'my' ? 'ကာကွယ်မှု' : 'DEFENSE' },
+            { id: 'scissors', label: lang === 'my' ? 'ကတ်ကြေး' : 'SCISSORS', sub: lang === 'my' ? 'တိကျသောဖြတ်ချက်' : 'PRECISION' },
           ].map((item) => (
             <motion.button
               key={item.id}
@@ -654,7 +701,7 @@ export const VillageRpsScene: React.FC<{
               aria-label={item.label}
             >
               <span className="rps-choice-number">{item.id === 'rock' ? '01' : item.id === 'paper' ? '02' : '03'}</span>
-              <span className="rps-choice-symbol">{item.icon}</span>
+              <span className="rps-choice-symbol"><RpsHand choice={item.id} className="w-16 h-16 sm:w-20 sm:h-20" /></span>
               <b>{item.label}</b>
               <small>{item.sub}</small>
               <i className="rps-choice-glint" />

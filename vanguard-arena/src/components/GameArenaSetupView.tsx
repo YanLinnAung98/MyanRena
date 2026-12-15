@@ -25,6 +25,7 @@ import { normalizeGameId } from '../lib/serverlessApi.ts';
 import type { GameType, Language } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
+import { CharacterPresence, VillageNightBackdrop } from './Game3DVisuals.tsx';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 type TurnTimeLimit = 15 | 20 | 30;
@@ -72,7 +73,7 @@ const GAME_META_BASE: Record<
       'ကစားသမား ၂ ဦး တစ်လှည့်စီ အပြားချ၍ ယှဉ်ပြိုင်ရမည်။',
       'အလျားလိုက်၊ ဒေါင်လိုက် (သို့) ထောင့်ဖြတ် ၄ လုံးတန်းအောင် ဦးစွာချနိုင်သူ နိုင်မည်။',
       'သတ်မှတ်ထားသော တစ်လှည့်အချိန် မကုန်မီ အကွက်ရွေးချယ်ရမည်။',
-      'အကွက်အားလုံးပြည့်ပြီး ၄ လုံးမတန်းပါက သရေ (Draw) ဖြစ်မည်။',
+      'အကွက်အားလုံးပြည့်ပြီး ၄ လုံးမတန်းပါက သရေ ဖြစ်မည်။',
     ],
     rulesEn: [
       'Players take turns dropping discs from the top into the 7×6 grid.',
@@ -80,7 +81,7 @@ const GAME_META_BASE: Record<
       'Complete your move before the turn timer runs out.',
       'Full board with no 4-in-a-row ends in a draw.',
     ],
-    tipMy: 'အလယ်တိုင် (Column 4) ကို ဦးစွာယူထားပါက နိုင်ခြေအမြင့်ဆုံးဖြစ်သည်။',
+    tipMy: 'အလယ်တိုင်ကို ဦးစွာယူထားပါက နိုင်ခြေအမြင့်ဆုံးဖြစ်သည်။',
     tipEn: 'Control the center column early to open winning diagonals.',
     supportsBestOf: true,
     maxRoomPlayers: 2,
@@ -93,8 +94,8 @@ const GAME_META_BASE: Record<
     rulesMy: [
       'X နှင့် O သင်္ကေတကိုယ်စီဖြင့် ၃×၃ ဇယားတွင် တစ်လှည့်စီ ချရမည်။',
       'အလျားလိုက်၊ ဒေါင်လိုက် (သို့) ထောင့်ဖြတ် ၃ လုံးတန်းအောင် ဦးစွာချနိုင်သူ နိုင်မည်။',
-      'Best of 3 သို့မဟုတ် Best of 5 အကျော့ စိတ်ကြိုက်ရွေးဆော့နိုင်သည်။',
-      '၉ ကွက်လုံးပြည့်ပြီး အနိုင်မပေါ်ပါက သရေ (Draw) သတ်မှတ်မည်။',
+      '၃ ကျော့ပွဲ သို့မဟုတ် ၅ ကျော့ပွဲ စိတ်ကြိုက်ရွေးဆော့နိုင်သည်။',
+      '၉ ကွက်လုံးပြည့်ပြီး အနိုင်မပေါ်ပါက သရေ သတ်မှတ်မည်။',
     ],
     rulesEn: [
       'Alternate placing X and O marks on a 3×3 grid.',
@@ -113,9 +114,9 @@ const GAME_META_BASE: Record<
     titleMy: 'ကျောက်တုံး စက္ကူ ကတ်ကြေး',
     titleEn: 'Rock Paper Scissors',
     rulesMy: [
-      'ကျောက်တုံး (Rock) က ကတ်ကြေး (Scissors) ကို နိုင်သည်။',
-      'ကတ်ကြေး (Scissors) က စက္ကူ (Paper) ကို နိုင်သည်။',
-      'စက္ကူ (Paper) က ကျောက်တုံး (Rock) ကို နိုင်သည်။',
+      'ကျောက်တုံးက ကတ်ကြေးကို နိုင်သည်။',
+      'ကတ်ကြေးက စက္ကူကို နိုင်သည်။',
+      'စက္ကူက ကျောက်တုံးကို နိုင်သည်။',
       'ပုံတူကျပါက သရေဖြစ်ပြီး နောက်တစ်ကျော့ ဆက်ယှဉ်ပြိုင်ရမည်။',
     ],
     rulesEn: [
@@ -137,7 +138,7 @@ const GAME_META_BASE: Record<
     rulesMy: [
       'ပေးထားသော အဖြေ ၄ ခုထဲမှ အမှန်ကန်ဆုံးကို အချိန်မီရွေးချယ်ရမည်။',
       'မှန်ကန်စွာဖြေနိုင်တိုင်း +100 မှတ် ရရှိပြီး အမှတ်အများဆုံးသူ နိုင်မည်။',
-      'Solo လေ့ကျင့်နိုင်သလို Multiplayer နှင့် 8P Room တွင် အတူပြိုင်နိုင်သည်။',
+      'တစ်ဦးတည်း လေ့ကျင့်နိုင်သလို အွန်လိုင်းနှင့် ၈ ဦးအခန်းတွင်လည်း အတူပြိုင်နိုင်သည်။',
       'ပွဲစဉ်အနိုင်ရ ချန်ပီယံအား +75 XP ချီးမြှင့်မည်။',
     ],
     rulesEn: [
@@ -216,12 +217,14 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
     if (mode === 'multiplayer' && isMatchmakingLocked) return;
     if (mode === 'room' && isRoomLocked) return;
     soundEngine.playClick?.();
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
     setSelectedMode(mode);
   };
 
   const handleLaunchGame = () => {
     if (isGameLocked || !selectedMode) return;
     soundEngine.playClick?.();
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(20);
 
     if (selectedMode === 'solo') {
       if (normGame === 'sakarhtar') onStartSakarSolo();
@@ -260,36 +263,36 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
   }> = [
     {
       id: 'solo',
-      label: 'Solo',
-      tagMy: normGame === 'sakarhtar' ? 'တစ်ဦးတည်း' : 'VS AI Bot',
+      label: lang === 'my' ? 'တစ်ဦးတည်း' : 'Solo',
+      tagMy: normGame === 'sakarhtar' ? 'လေ့ကျင့်ခန်း' : 'AI ပြိုင်ဘက်',
       tagEn: normGame === 'sakarhtar' ? 'Practice' : 'VS AI Bot',
-      descMy: 'AI နှင့် လေ့ကျင့်ကစားမည်',
+      descMy: 'AI ပြိုင်ဘက်နှင့် လေ့ကျင့်ကစားမည်',
       descEn: 'Play against AI Bot',
-      icon: <Bot className="w-6 h-6 text-emerald-300" />,
+      icon: <Bot className="w-8 h-8 text-emerald-300" />,
       accent: 'from-emerald-500/20 via-emerald-500/5 to-transparent',
       ring: 'hover:border-emerald-400/70',
       locked: isGameLocked,
     },
     {
       id: 'multiplayer',
-      label: 'Multiplayer',
+      label: lang === 'my' ? 'အွန်လိုင်း' : 'Multiplayer',
       tagMy: 'အွန်လိုင်း PvP',
       tagEn: 'Live Ranked',
       descMy: 'ပြိုင်ဘက်ရှာ ယှဉ်ပြိုင်မည်',
       descEn: 'Match live online rivals',
-      icon: <Swords className="w-6 h-6 text-sky-300" />,
+      icon: <Swords className="w-8 h-8 text-sky-300" />,
       accent: 'from-sky-500/20 via-sky-500/5 to-transparent',
       ring: 'hover:border-sky-400/70',
       locked: isGameLocked || isMatchmakingLocked,
     },
     {
       id: 'room',
-      label: 'Room',
+      label: lang === 'my' ? 'အခန်း' : 'Room',
       tagMy: gameRooms.length > 0 ? `${gameRooms.length} ခန်းဖွင့်` : `${meta.maxRoomPlayers} ဦးအထိ`,
       tagEn: gameRooms.length > 0 ? `${gameRooms.length} Open` : `Up to ${meta.maxRoomPlayers}P`,
       descMy: 'မိတ်ဆွေ အခန်းဖွင့်/ဝင်မည်',
       descEn: 'Host or join friend room',
-      icon: <Users className="w-6 h-6 text-amber-300" />,
+      icon: <Users className="w-8 h-8 text-amber-300" />,
       accent: 'from-amber-500/20 via-amber-500/5 to-transparent',
       ring: 'hover:border-amber-400/75',
       locked: isGameLocked || isRoomLocked,
@@ -299,8 +302,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-7 min-h-[calc(100dvh-7.5rem)] flex flex-col gap-3 sm:gap-5 overflow-visible">
       {/* COMPACT GAME TITLE HEADER (No giant image banner) */}
-      <div className="cyber-panel rounded-[1.35rem] px-4 py-3.5 sm:px-6 sm:py-5 border border-amber-300/25 flex items-center justify-between gap-3 shrink-0 shadow-[0_18px_45px_rgba(0,0,0,.24)]">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="aaa-frame aaa-night relative overflow-hidden rounded-3xl px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-3 shrink-0">
+        <VillageNightBackdrop className="opacity-50" />
+        <div className="relative flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => {
@@ -308,30 +312,30 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
               if (selectedMode) setSelectedMode(null);
               else onBack();
             }}
-            aria-label="Back"
-            className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-amber-300 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            aria-label={lang === 'my' ? 'နောက်သို့' : 'Back'}
+            className="aaa-icon-btn shrink-0 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-5 h-5" />
           </button>
 
-          <div className="w-9 h-9 rounded-xl bg-[#070b14] border border-amber-400/30 flex items-center justify-center shrink-0">
-            <GameBadgeIcon gameType={normGame} className="w-6 h-6" />
+          <div className="aaa-medallion w-12 h-12 flex items-center justify-center shrink-0">
+            <GameBadgeIcon gameType={normGame} className="w-8 h-8" />
           </div>
 
           <div className="min-w-0">
-            <h1 className="text-sm sm:text-lg font-display font-extrabold text-white truncate leading-tight">
+            <h1 className="text-lg sm:text-2xl font-display font-black text-white truncate leading-tight drop-shadow">
               {lang === 'my' ? meta.titleMy : meta.titleEn}
             </h1>
-            <div className="flex items-center gap-1.5 text-[10px] font-mono text-amber-300/90 mt-0.5">
-              <span className="text-emerald-300">WIN +{meta.winXp} XP</span>
-              <span className="text-slate-600">•</span>
-              <span className="text-sky-300">DRAW +{meta.drawXp} XP</span>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300/90 mt-1">
+              <span className="text-emerald-300">{lang === 'my' ? 'နိုင်' : 'WIN'} +{meta.winXp} XP</span>
+              <span className="text-slate-500">•</span>
+              <span className="text-sky-300">{lang === 'my' ? 'သရေ' : 'DRAW'} +{meta.drawXp} XP</span>
             </div>
           </div>
         </div>
 
         {/* Compact Step Pill */}
-        <span className="px-2.5 py-1 rounded-lg bg-[#070b14] border border-white/10 text-[10px] font-mono font-bold text-amber-300 shrink-0">
+        <span className="aaa-chip relative shrink-0 tabular-nums">
           {selectedMode ? '2 / 2' : '1 / 2'}
         </span>
       </div>
@@ -353,12 +357,12 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
             {/* 3 Side-by-Side Mode Cards (All 3 visible immediately without scrolling) */}
             <div className="shrink-0 space-y-1.5">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] sm:text-xs font-bold text-slate-300">
-                  {lang === 'my' ? 'ကစားမည့် Mode ရွေးချယ်ပါ' : 'Select Game Mode'}
+                <span className="text-sm sm:text-base font-extrabold text-white">
+                  {lang === 'my' ? 'ကစားမည့်ပုံစံ ရွေးချယ်ပါ' : 'Select Game Mode'}
                 </span>
-                <span className="text-[10px] text-amber-300/90 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" />
-                  <span>{lang === 'my' ? 'နှိပ်၍ Settings ချိန်ညှိပါ' : 'Tap to configure'}</span>
+                <span className="text-xs font-semibold text-amber-300/90 flex items-center gap-1">
+                  <Sparkles className="w-4 h-4" />
+                  <span>{lang === 'my' ? 'နှိပ်၍ ပြင်ဆင်ပါ' : 'Tap to configure'}</span>
                 </span>
               </div>
 
@@ -371,27 +375,27 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                     whileHover={m.locked ? undefined : { y: -2 }}
                     whileTap={m.locked ? undefined : { scale: 0.96 }}
                     onClick={() => handleSelectMode(m.id)}
-                    className={`mr-interactive-card relative rounded-2xl cyber-panel border border-white/15 ${m.ring} bg-gradient-to-b ${m.accent} p-2.5 sm:p-4 flex flex-col items-center text-center gap-1.5 sm:gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg`}
+                    className={`mr-interactive-card aaa-mode-card aaa-frame-soft relative min-h-[148px] sm:min-h-[176px] rounded-3xl ${m.ring} bg-gradient-to-b ${m.accent} p-3 sm:p-5 flex flex-col items-center justify-center text-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
                   >
                     {m.locked && (
                       <span className="absolute top-1.5 right-1.5 text-rose-400">
-                        <Lock className="w-3 h-3" />
+                        <Lock className="w-4 h-4" />
                       </span>
                     )}
 
-                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#070b14]/90 border border-white/15 flex items-center justify-center shadow-inner">
+                    <div className="aaa-medallion w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
                       {m.icon}
                     </div>
 
-                    <div className="font-display font-extrabold text-xs sm:text-base text-white leading-tight">
+                    <div className="font-display font-black text-base sm:text-xl text-white leading-tight">
                       {m.label}
                     </div>
 
-                    <span className="px-2 py-0.5 rounded-full bg-black/55 border border-white/10 text-[9px] sm:text-[10px] font-bold text-amber-300 truncate max-w-full">
+                    <span className="aaa-chip max-w-full truncate !py-1">
                       {lang === 'my' ? m.tagMy : m.tagEn}
                     </span>
 
-                    <p className="hidden sm:block text-[11px] text-slate-400 leading-snug">
+                    <p className="text-xs sm:text-sm text-slate-300 leading-snug">
                       {lang === 'my' ? m.descMy : m.descEn}
                     </p>
                   </motion.button>
@@ -400,14 +404,14 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
             </div>
 
             {/* Game Rules Panel Directly Below the 3 Options */}
-            <div className="flex-1 min-h-0 cyber-panel rounded-2xl p-3 sm:p-4 border border-white/10 flex flex-col justify-between gap-2.5">
+            <div className="aaa-frame-soft flex-1 min-h-0 rounded-3xl p-3.5 sm:p-5 flex flex-col justify-between gap-2.5">
               <div className="flex items-center justify-between border-b border-white/10 pb-2 shrink-0">
-                <h2 className="text-xs sm:text-sm font-display font-bold text-white flex items-center gap-1.5">
+                <h2 className="text-base sm:text-lg font-display font-extrabold text-white flex items-center gap-1.5">
                   <Info className="w-4 h-4 text-amber-400" />
                   <span>{lang === 'my' ? 'ကစားနည်း စည်းမျဉ်းများ' : 'How to Play'}</span>
                 </h2>
-                <span className="text-[10px] font-mono text-amber-300 flex items-center gap-1">
-                  <Trophy className="w-3 h-3" />
+                <span className="aaa-chip !py-1">
+                  <Trophy className="w-4 h-4" />
                   <span>{lang === 'my' ? 'စည်းကမ်းချက်' : 'Rules'}</span>
                 </span>
               </div>
@@ -416,9 +420,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                 {(lang === 'my' ? meta.rulesMy : meta.rulesEn).map((rule, i) => (
                   <div
                     key={i}
-                    className="px-2.5 py-2 rounded-xl bg-[#070b14]/85 border border-white/10 flex items-start gap-2 text-[11px] sm:text-xs text-slate-200 leading-snug"
+                    className="px-3 py-2.5 rounded-xl bg-[#070b14]/85 border border-white/10 flex items-start gap-2.5 text-sm text-slate-100 leading-relaxed"
                   >
-                    <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                    <span className="w-6 h-6 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                       {i + 1}
                     </span>
                     <span>{rule}</span>
@@ -427,8 +431,8 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
               </div>
 
               {/* Compact Strategy Tip */}
-              <div className="px-2.5 py-2 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-start gap-2 text-[11px] shrink-0">
-                <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-start gap-2 text-sm shrink-0">
+                <Flame className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                 <span className="text-slate-200 leading-snug">
                   <strong className="text-amber-300">{lang === 'my' ? 'အကြံပြုချက်: ' : 'Tip: '}</strong>
                   {lang === 'my' ? meta.tipMy : meta.tipEn}
@@ -452,14 +456,14 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
             <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#080d18] border border-white/10 shrink-0">
               {(
                 [
-                  { id: 'solo', label: 'Solo', icon: Bot, locked: isGameLocked },
+                  { id: 'solo', label: lang === 'my' ? 'တစ်ဦးတည်း' : 'Solo', icon: Bot, locked: isGameLocked },
                   {
                     id: 'multiplayer',
-                    label: 'Multiplayer',
+                    label: lang === 'my' ? 'အွန်လိုင်း' : 'Multiplayer',
                     icon: Swords,
                     locked: isGameLocked || isMatchmakingLocked,
                   },
-                  { id: 'room', label: 'Room', icon: Users, locked: isGameLocked || isRoomLocked },
+                  { id: 'room', label: lang === 'my' ? 'အခန်း' : 'Room', icon: Users, locked: isGameLocked || isRoomLocked },
                 ] as const
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -470,13 +474,13 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                     type="button"
                     disabled={tab.locked}
                     onClick={() => handleSelectMode(tab.id)}
-                    className={`h-9 rounded-lg text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 ${
+                    className={`aaa-press h-11 rounded-lg text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                       active
                         ? 'cyber-gold-active text-amber-200'
                         : 'text-slate-400 hover:text-white hover:bg-white/5'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className="w-5 h-5" />
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -484,20 +488,59 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
             </div>
 
             {/* Settings Panel (Compact, fits cleanly on mobile without scrolling) */}
-            <div className="flex-1 min-h-0 cyber-panel rounded-2xl p-3.5 sm:p-5 border border-white/10 overflow-y-auto space-y-3.5">
+            <div className="aaa-frame-soft flex-1 min-h-0 rounded-3xl p-3.5 sm:p-5 overflow-y-auto space-y-3.5">
+              {/* Opponent preview */}
+              <div className="aaa-night relative flex items-center gap-3.5 overflow-hidden rounded-2xl border border-amber-200/25 px-3.5 py-3">
+                <VillageNightBackdrop className="opacity-45" />
+                <div className="aaa-floaty relative shrink-0">
+                  <CharacterPresence gameType={normGame} className="h-[4.5rem] w-[4.5rem] sm:h-20 sm:w-20" />
+                </div>
+                <div className="relative min-w-0">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                    {selectedMode === 'solo'
+                      ? lang === 'my' ? 'သင့်ပြိုင်ဘက်' : 'Your opponent'
+                      : selectedMode === 'multiplayer'
+                      ? lang === 'my' ? 'အွန်လိုင်းပြိုင်ဘက်' : 'Online rival'
+                      : lang === 'my' ? 'မိတ်ဆွေများနှင့်' : 'With friends'}
+                  </div>
+                  <div className="truncate text-lg font-black text-white sm:text-xl">
+                    {selectedMode === 'solo'
+                      ? normGame === 'connect4'
+                        ? lang === 'my' ? 'မောင်ဖိုးသား' : 'Maung Pho Thar'
+                        : normGame === 'tictactoe'
+                        ? lang === 'my' ? 'မပုတု' : 'Ma Pu Tu'
+                        : normGame === 'rps'
+                        ? lang === 'my' ? 'ရွာပြိုင်ဘက်' : 'Village Rival'
+                        : lang === 'my' ? 'ပညာရှိ ဇီးကွက်' : 'Wise Owl'
+                      : selectedMode === 'multiplayer'
+                      ? lang === 'my' ? 'အဆင့်တူ ကစားသမား' : 'A rival near your rank'
+                      : lang === 'my' ? 'အခန်းထဲက ကစားသမားများ' : 'Players in your room'}
+                  </div>
+                  <div className="text-sm text-slate-300">
+                    {selectedMode === 'solo' && normGame !== 'sakarhtar'
+                      ? lang === 'my'
+                        ? `အခက်အခဲ — ${difficulty === 'easy' ? 'လွယ်ကူ' : difficulty === 'medium' ? 'အလယ်' : 'ခက်ခဲ'}`
+                        : `Difficulty — ${difficulty}`
+                      : lang === 'my'
+                      ? 'နိုင်လျှင် +75 XP ရမည်'
+                      : 'Win to earn +75 XP'}
+                  </div>
+                </div>
+              </div>
+
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <h3 className="text-xs sm:text-sm font-display font-bold text-amber-300 flex items-center gap-1.5">
-                  <Sliders className="w-4 h-4" />
+                <h3 className="text-base sm:text-lg font-display font-extrabold text-amber-200 flex items-center gap-1.5">
+                  <Sliders className="w-5 h-5" />
                   <span>
                     {selectedMode === 'solo'
-                      ? lang === 'my' ? 'Solo ဂိမ်း Settings' : 'Solo Settings'
+                      ? lang === 'my' ? 'တစ်ဦးတည်း ကစားမည်' : 'Solo Settings'
                       : selectedMode === 'multiplayer'
-                      ? lang === 'my' ? 'Multiplayer ဂိမ်း Settings' : 'Multiplayer Settings'
-                      : lang === 'my' ? 'Room အခန်း Settings' : 'Room Settings'}
+                      ? lang === 'my' ? 'အွန်လိုင်း ယှဉ်ပြိုင်မည်' : 'Multiplayer Settings'
+                      : lang === 'my' ? 'အခန်း ပြင်ဆင်မည်' : 'Room Settings'}
                   </span>
                 </h3>
-                <span className="text-[10px] font-mono uppercase text-emerald-300 flex items-center gap-1">
-                  <Check className="w-3 h-3" /> Ready
+                <span className="aaa-chip !py-1 !text-emerald-200">
+                  <Check className="w-4 h-4" /> {lang === 'my' ? 'အသင့်ဖြစ်ပြီ' : 'Ready'}
                 </span>
               </div>
 
@@ -507,9 +550,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                   {normGame !== 'sakarhtar' ? (
                     <>
                       <div className="space-y-1.5">
-                        <label className="text-[11px] sm:text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                        <label className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
                           <Bot className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>{lang === 'my' ? 'AI Bot အခက်အခဲ အဆင့်' : 'AI Difficulty'}</span>
+                          <span>{lang === 'my' ? 'AI ပြိုင်ဘက် အခက်အခဲ အဆင့်' : 'AI Difficulty'}</span>
                         </label>
                         <div className="grid grid-cols-3 gap-2">
                           {(
@@ -528,7 +571,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                                   soundEngine.playClick?.();
                                   setDifficulty(lvl.id);
                                 }}
-                                className={`py-2.5 px-2 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
+                                className={`aaa-press py-3 px-2 rounded-xl border flex flex-col items-center gap-1 cursor-pointer ${
                                   active
                                     ? 'cyber-violet-active text-white'
                                     : 'bg-[#070b14] border-white/10 text-slate-300 hover:border-white/25'
@@ -536,10 +579,10 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                               >
                                 <div className="flex items-center gap-0.5 text-amber-400">
                                   {Array.from({ length: lvl.stars }).map((_, idx) => (
-                                    <Star key={idx} className="w-3 h-3 fill-current" />
+                                    <Star key={idx} className="w-4 h-4 fill-current" />
                                   ))}
                                 </div>
-                                <span className="text-xs font-extrabold">{lang === 'my' ? lvl.my : lvl.en}</span>
+                                <span className="text-sm font-extrabold">{lang === 'my' ? lvl.my : lvl.en}</span>
                               </button>
                             );
                           })}
@@ -548,9 +591,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
 
                       {meta.supportsBestOf && (
                         <div className="space-y-1.5">
-                          <label className="text-[11px] sm:text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                          <label className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
                             <Crown className="w-3.5 h-3.5 text-amber-400" />
-                            <span>{lang === 'my' ? 'အကျော့အရေအတွက် (Rounds)' : 'Match Length'}</span>
+                            <span>{lang === 'my' ? 'အကျော့အရေအတွက်' : 'Match Length'}</span>
                           </label>
                           <div className="grid grid-cols-2 gap-2">
                             {([3, 5] as const).map((bo) => (
@@ -561,14 +604,14 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                                   soundEngine.playClick?.();
                                   setBestOf(bo);
                                 }}
-                                className={`h-10 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                                className={`aaa-press h-12 rounded-xl border text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
                                   bestOf === bo
                                     ? 'cyber-gold-active text-amber-200'
                                     : 'bg-[#070b14] border-white/10 text-slate-300'
                                 }`}
                               >
-                                <span>Best of {bo}</span>
-                                <span className="text-[10px] font-mono text-slate-400">({Math.ceil(bo / 2)}W)</span>
+                                <span>{lang === 'my' ? `${bo} ကျော့ပွဲ` : `Best of ${bo}`}</span>
+                                <span className="text-xs font-mono text-slate-400">({lang === 'my' ? `${Math.ceil(bo / 2)} နိုင်` : `${Math.ceil(bo / 2)}W`})</span>
                               </button>
                             ))}
                           </div>
@@ -576,18 +619,18 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                       )}
                     </>
                   ) : (
-                    <div className="p-3 rounded-xl bg-[#070b14] border border-amber-400/30 text-xs text-slate-200 leading-relaxed">
+                    <div className="p-3.5 rounded-xl bg-[#070b14] border border-amber-400/30 text-sm text-slate-100 leading-relaxed">
                       <span className="font-bold text-amber-300 block mb-1">
-                        {lang === 'my' ? 'ပညာရှိ ဇီးကွက် Solo ဉာဏ်စမ်း' : 'Wise Owl Solo Mode'}
+                        {lang === 'my' ? 'ပညာရှိ ဇီးကွက် တစ်ဦးတည်း ဉာဏ်စမ်း' : 'Wise Owl Solo Mode'}
                       </span>
                       {lang === 'my'
-                        ? 'မြန်မာ့စကားထာနှင့် ဗဟုသုတမေးခွန်းများကို ပညာရှိဇီးကွက် AI နှင့် ယှဉ်ပြိုင်ဖြေဆိုပါ။'
+                        ? 'မြန်မာ့စကားထာနှင့် ဗဟုသုတမေးခွန်းများကို ပညာရှိဇီးကွက်နှင့် ယှဉ်ပြိုင်ဖြေဆိုပါ။'
                         : 'Answer Myanmar riddles and trivia head-to-head against the Wise Owl.'}
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="text-[11px] sm:text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                    <label className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-sky-400" />
                       <span>{lang === 'my' ? 'တစ်လှည့် အချိန်ကန့်သတ်ချက်' : 'Turn Timer'}</span>
                     </label>
@@ -600,7 +643,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                             soundEngine.playClick?.();
                             setTurnTimeLimit(sec);
                           }}
-                          className={`h-10 rounded-xl border text-xs font-mono font-bold cursor-pointer ${
+                          className={`aaa-press h-12 rounded-xl border text-sm font-mono font-extrabold cursor-pointer ${
                             turnTimeLimit === sec
                               ? 'cyber-gold-active text-amber-200'
                               : 'bg-[#070b14] border-white/10 text-slate-300'
@@ -617,20 +660,20 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
               {/* --- MULTIPLAYER SETTINGS --- */}
               {selectedMode === 'multiplayer' && (
                 <div className="space-y-3.5">
-                  <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-400/35 flex items-center gap-2.5 text-xs text-slate-200">
+                  <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/35 flex items-center gap-2.5 text-sm text-slate-100 leading-relaxed">
                     <Shield className="w-5 h-5 text-sky-400 shrink-0" />
                     <span className="leading-snug">
                       {lang === 'my'
-                        ? 'အဆင့်တူ အွန်လိုင်းပြိုင်ဘက်ကို အလိုအလျောက် ရှာဖွေချိတ်ဆက်ပေးမည် (+75 XP)။'
+                        ? 'အဆင့်တူ အွန်လိုင်းပြိုင်ဘက်ကို အလိုအလျောက် ရှာဖွေချိတ်ဆက်ပေးမည်။ နိုင်လျှင် +75 XP ရမည်။'
                         : 'Auto-matches you with a live online rival near your XP (+75 XP).'}
                     </span>
                   </div>
 
                   {meta.supportsBestOf && (
                     <div className="space-y-1.5">
-                      <label className="text-[11px] sm:text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                      <label className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
                         <Crown className="w-3.5 h-3.5 text-amber-400" />
-                        <span>{lang === 'my' ? 'အကျော့အရေအတွက် (Rounds)' : 'Match Format'}</span>
+                        <span>{lang === 'my' ? 'အကျော့အရေအတွက်' : 'Match Format'}</span>
                       </label>
                       <div className="grid grid-cols-2 gap-2">
                         {([3, 5] as const).map((bo) => (
@@ -641,14 +684,14 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                               soundEngine.playClick?.();
                               setBestOf(bo);
                             }}
-                            className={`h-10 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                            className={`aaa-press h-12 rounded-xl border text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
                               bestOf === bo
                                 ? 'cyber-gold-active text-amber-200'
                                 : 'bg-[#070b14] border-white/10 text-slate-300'
                             }`}
                           >
-                            <span>Best of {bo}</span>
-                            <span className="text-[10px] font-mono text-slate-400">({Math.ceil(bo / 2)}W)</span>
+                            <span>{lang === 'my' ? `${bo} ကျော့ပွဲ` : `Best of ${bo}`}</span>
+                            <span className="text-xs font-mono text-slate-400">({lang === 'my' ? `${Math.ceil(bo / 2)} နိုင်` : `${Math.ceil(bo / 2)}W`})</span>
                           </button>
                         ))}
                       </div>
@@ -656,7 +699,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="text-[11px] sm:text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                    <label className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-sky-400" />
                       <span>{lang === 'my' ? 'တစ်လှည့် အချိန်ကန့်သတ်ချက်' : 'Turn Timer'}</span>
                     </label>
@@ -669,7 +712,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                             soundEngine.playClick?.();
                             setTurnTimeLimit(sec);
                           }}
-                          className={`h-10 rounded-xl border text-xs font-mono font-bold cursor-pointer ${
+                          className={`aaa-press h-12 rounded-xl border text-sm font-mono font-extrabold cursor-pointer ${
                             turnTimeLimit === sec
                               ? 'cyber-gold-active text-amber-200'
                               : 'bg-[#070b14] border-white/10 text-slate-300'
@@ -690,7 +733,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setRoomAction('create')}
-                      className={`h-9 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className={`aaa-press h-11 rounded-lg text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
                         roomAction === 'create'
                           ? 'bg-amber-500 text-slate-950'
                           : 'text-slate-400 hover:text-white'
@@ -702,33 +745,33 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setRoomAction('join')}
-                      className={`h-9 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className={`aaa-press h-11 rounded-lg text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
                         roomAction === 'join'
                           ? 'bg-amber-500 text-slate-950'
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
                       <DoorOpen className="w-3.5 h-3.5" />
-                      <span>{lang === 'my' ? 'Code ဖြင့်ဝင်မည်' : 'Join Code'}</span>
+                      <span>{lang === 'my' ? 'ကုဒ်ဖြင့်ဝင်မည်' : 'Join Code'}</span>
                     </button>
                   </div>
 
                   {roomAction === 'create' ? (
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                        <label className="block text-sm font-bold text-slate-300 mb-1">
                           {lang === 'my' ? 'အခန်းအမည်' : 'Room Name'}
                         </label>
                         <input
                           type="text"
                           value={roomTitle}
                           onChange={(e) => setRoomTitle(e.target.value)}
-                          className="w-full h-10 px-3 rounded-xl bg-[#070b14] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400"
+                          className="w-full h-12 px-3.5 rounded-xl bg-[#070b14] border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                        <label className="block text-sm font-bold text-slate-300 mb-1">
                           {lang === 'my' ? 'ကစားသမား ဦးရေ' : 'Max Players'}
                         </label>
                         {meta.maxRoomPlayers > 2 ? (
@@ -738,7 +781,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                                 key={n}
                                 type="button"
                                 onClick={() => setMaxPlayers(n)}
-                                className={`h-9 rounded-xl border text-xs font-mono font-bold cursor-pointer ${
+                                className={`aaa-press h-11 rounded-xl border text-sm font-mono font-extrabold cursor-pointer ${
                                   maxPlayers === n
                                     ? 'cyber-gold-active text-amber-200'
                                     : 'bg-[#070b14] border-white/10 text-slate-300'
@@ -749,8 +792,8 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                             ))}
                           </div>
                         ) : (
-                          <div className="px-3 py-2.5 rounded-xl bg-[#070b14] border border-white/10 text-xs text-amber-300 font-semibold">
-                            1 vs 1 Private Duel Room (2 Players)
+                          <div className="px-3.5 py-3 rounded-xl bg-[#070b14] border border-white/10 text-sm text-amber-200 font-bold">
+                            {lang === 'my' ? '၁ နှင့် ၁ သီးသန့်အခန်း (၂ ဦး)' : '1 vs 1 Private Duel Room (2 Players)'}
                           </div>
                         )}
                       </div>
@@ -761,18 +804,18 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                         type="text"
                         value={joinCode}
                         onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                        placeholder={lang === 'my' ? 'Room Code ထည့်ပါ (ဥပမာ MR-1234)' : 'Enter Code (e.g. MR-1234)'}
-                        className="w-full h-10 px-3 rounded-xl bg-[#070b14] border border-amber-400/40 text-xs font-mono font-bold text-amber-200 tracking-wider focus:outline-none focus:border-amber-400"
+                        placeholder={lang === 'my' ? 'အခန်းကုဒ် ထည့်ပါ (ဥပမာ MR-1234)' : 'Enter Code (e.g. MR-1234)'}
+                        className="w-full h-12 px-3.5 rounded-xl bg-[#070b14] border border-amber-400/40 text-sm font-mono font-bold text-amber-200 tracking-wider focus:outline-none focus:border-amber-400"
                       />
 
                       <div className="space-y-1.5">
-                        <div className="text-[10px] font-bold text-sky-300 uppercase">
+                        <div className="text-sm font-extrabold text-sky-200">
                           {lang === 'my'
                             ? `ဖွင့်ထားသော အခန်းများ (${gameRooms.length})`
                             : `Open Rooms (${gameRooms.length})`}
                         </div>
                         {gameRooms.length === 0 ? (
-                          <div className="text-[11px] text-slate-500 py-3 text-center rounded-xl bg-[#070b14] border border-white/5">
+                          <div className="text-sm text-slate-400 py-3.5 text-center rounded-xl bg-[#070b14] border border-white/5">
                             {lang === 'my' ? 'လက်ရှိ ဖွင့်ထားသော အခန်းမရှိသေးပါ။' : 'No open rooms yet.'}
                           </div>
                         ) : (
@@ -780,20 +823,20 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                             {gameRooms.map((rm) => (
                               <div
                                 key={rm.id}
-                                className="px-2.5 py-2 rounded-xl bg-[#070b14] border border-white/10 flex items-center justify-between gap-2 text-xs"
+                                className="px-3 py-2.5 rounded-xl bg-[#070b14] border border-white/10 flex items-center justify-between gap-2 text-sm"
                               >
                                 <div className="min-w-0 truncate">
                                   <span className="font-mono font-bold text-amber-300">{rm.code}</span>
-                                  <span className="text-slate-400 text-[10px] ml-1.5">
+                                  <span className="text-slate-400 text-xs ml-1.5">
                                     {(rm.players || []).length}/{rm.maxPlayers || 2}P
                                   </span>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => onJoinRoom(rm.id)}
-                                  className="px-3 h-7 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px] cursor-pointer shrink-0"
+                                  className="aaa-btn-gold px-4 h-10 rounded-xl font-black text-sm cursor-pointer shrink-0"
                                 >
-                                  Join
+                                  {lang === 'my' ? 'ဝင်မည်' : 'Join'}
                                 </button>
                               </div>
                             ))}
@@ -807,30 +850,36 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
             </div>
 
             {/* PINNED BOTTOM LAUNCH DOCK (Always visible on mobile — zero scrolling!) */}
-            <div className="cyber-panel rounded-2xl p-2.5 sm:p-3 border border-amber-400/40 shrink-0 space-y-2 bg-gradient-to-r from-[#0e1628] via-[#11192e] to-[#0e1628]">
+            <div className="aaa-frame rounded-3xl p-3 sm:p-4 shrink-0 space-y-3">
               {/* Inline Setting Summary Chips */}
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-mono">
-                <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/35 text-amber-300 font-bold uppercase">
-                  {selectedMode}
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <span className="aaa-chip !py-1">
+                  {selectedMode === 'solo'
+                    ? lang === 'my' ? 'တစ်ဦးတည်း' : 'Solo'
+                    : selectedMode === 'multiplayer'
+                    ? lang === 'my' ? 'အွန်လိုင်း' : 'Multiplayer'
+                    : lang === 'my' ? 'အခန်း' : 'Room'}
                 </span>
                 {selectedMode === 'solo' && normGame !== 'sakarhtar' && (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold uppercase">
-                    AI: {difficulty}
+                  <span className="aaa-chip !py-1 !text-emerald-200">
+                    AI: {lang === 'my' ? (difficulty === 'easy' ? 'လွယ်ကူ' : difficulty === 'medium' ? 'အလယ်' : 'ခက်ခဲ') : difficulty}
                   </span>
                 )}
                 {selectedMode !== 'room' && meta.supportsBestOf && (
-                  <span className="px-2 py-0.5 rounded-md bg-white/10 text-white font-bold">
-                    Best of {bestOf}
+                  <span className="aaa-chip !py-1">
+                    {lang === 'my' ? `${bestOf} ကျော့ပွဲ` : `Best of ${bestOf}`}
                   </span>
                 )}
                 {selectedMode !== 'room' && (
-                  <span className="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 font-bold">
+                  <span className="aaa-chip !py-1 !text-sky-200">
                     {turnTimeLimit}s
                   </span>
                 )}
                 {selectedMode === 'room' && (
-                  <span className="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 font-bold">
-                    {roomAction === 'create' ? `${maxPlayers}P Room` : joinCode.trim() || 'Code Join'}
+                  <span className="aaa-chip !py-1 !text-sky-200">
+                    {roomAction === 'create'
+                      ? lang === 'my' ? `${maxPlayers} ဦးအခန်း` : `${maxPlayers}P Room`
+                      : joinCode.trim() || (lang === 'my' ? 'ကုဒ်ဖြင့်ဝင်' : 'Code Join')}
                   </span>
                 )}
               </div>
@@ -839,9 +888,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                 <button
                   type="button"
                   onClick={onLeaveQueue}
-                  className="w-full h-11 sm:h-12 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-200 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+                  className="aaa-btn-danger w-full h-14 sm:h-16 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Zap className="w-4 h-4 animate-pulse" />
+                  <Zap className="w-6 h-6 animate-pulse" />
                   <span>{lang === 'my' ? 'ပြိုင်ဘက်ရှာနေသည်... (ပယ်ဖျက်မည်)' : 'Searching... (Cancel)'}</span>
                 </button>
               ) : (
@@ -853,17 +902,17 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                     (selectedMode === 'room' && roomAction === 'join' && !joinCode.trim())
                   }
                   onClick={handleLaunchGame}
-                  className="w-full h-11 sm:h-12 rounded-xl cyber-cta-gold disabled:opacity-45 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(245,158,11,0.45)] cursor-pointer"
+                  className="aaa-btn-gold w-full h-14 sm:h-16 rounded-2xl disabled:opacity-45 font-black text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2.5 cursor-pointer"
                 >
-                  <Play className="w-4 h-4 fill-current" />
+                  <Play className="w-6 h-6 fill-current" />
                   <span>
                     {selectedMode === 'room' && roomAction === 'join'
                       ? lang === 'my'
                         ? 'အခန်းထဲ ဝင်ကစားမည်'
                         : 'Join & Play'
                       : lang === 'my'
-                      ? 'ကစားမည်'
-                      : 'Play Now'}
+                      ? 'စတင်ကစားမည်'
+                      : 'START'}
                   </span>
                 </motion.button>
               )}

@@ -316,7 +316,7 @@ function svgDataUrl(svg: string): string {
 }
 
 // ─── SEED INITIAL SYSTEM DATA ─────────────────────────────────────────────────
-const DEFAULT_AVATAR = '/src/assets/images/avatar_preset_champ_1794716179403.jpg';
+const DEFAULT_AVATAR = '';
 
 function seedDatabase() {
   const now = new Date().toISOString();
@@ -465,35 +465,35 @@ const DEFAULT_LANDING_CONTENT: LandingContent = {
     'Challenge global rivals in real-time 4 in a Row, Tic-Tac-Toe, Rock, Paper, Scissors, and Sakar-Htar (Myanmar Traditional Riddles). Climb from Bronze to Mythic and battle in custom rooms or knockout brackets.',
   heroSubtitleMy:
     '4 in a Row၊ Tic-Tac-Toe၊ ကျောက်တုံး စက္ကူ ကတ်ကြေး နှင့် မြန်မာ့ရိုးရာ စကားထာဂိမ်းများကို တိုက်ရိုက်ယှဉ်ပြိုင်ပါ။ Bronze မှ Mythic အဆင့်အထိ တက်လှမ်းပြီး Custom Room နှင့် ရှုံးထွက်ပြိုင်ပွဲကြီးများတွင် ပါဝင်ဆင်နွှဲလိုက်ပါ။',
-  heroBannerUrl: '/src/assets/images/hero_arena_stage_1794716179112.jpg',
+  heroBannerUrl: '',
   games: {
     connect4: {
       nameEn: '4 in a Row',
       nameMy: '၄ လုံးတန်း (4 in a Row)',
       taglineEn: 'Vertical gravity tactics on a precision 6x7 grid.',
       taglineMy: '၆x၇ ဇယားကွက်ပေါ်တွင် ဗျူဟာမြောက် ၄ လုံးတန်းအောင် ချကစားရသော ဂိမ်း။',
-      bannerUrl: '/src/assets/images/game_connect4_art_1794716178929.jpg',
+      bannerUrl: '',
     },
     ttt: {
       nameEn: 'Tic-Tac-Toe',
       nameMy: 'Tic-Tac-Toe (X / O)',
       taglineEn: 'Rapid 3x3 positional duels with zero room for error.',
       taglineMy: '၃x၃ အကွက်ပေါ်တွင် လျင်မြန်တိကျစွာ နေရာယူယှဉ်ပြိုင်ရသော ဂိမ်း။',
-      bannerUrl: '/src/assets/images/game_ttt_art_1794716179615.jpg',
+      bannerUrl: '',
     },
     rps: {
       nameEn: 'Rock, Paper, Scissors',
       nameMy: 'ကျောက်တုံး စက္ကူ ကတ်ကြေး',
       taglineEn: 'Psychological Best-of-3 and Best-of-5 simultaneous showdowns.',
       taglineMy: '၃ ပွဲ ၂ နိုင် / ၅ ပွဲ ၃ နိုင် စိတ်ပညာပြိုင်ဆိုင်မှု တိုက်ရိုက်ပွဲစဉ်။',
-      bannerUrl: '/src/assets/images/game_rps_art_1794716179553.jpg',
+      bannerUrl: '',
     },
     sakar_htar: {
       nameEn: 'Sakar-Htar (Myanmar Riddles)',
       nameMy: 'စကားထာ (မြန်မာ့ရိုးရာ စကားထာဂိမ်း)',
       taglineEn: '10-question cultural riddle duel hosted by the Wise Courtyard Owl for 1–8 players.',
       taglineMy: 'ချစ်စရာ ဇီးကွက်ပညာရှိက မေးခွန်း ၁၀ ခု မေးမြန်းမည့် ၁-၈ ဦး စကားထာပြိုင်ပွဲ။',
-      bannerUrl: '/src/assets/images/game_sakar_htar_art_1794723795339.jpg',
+      bannerUrl: '',
     },
   },
   updatedAt: new Date().toISOString(),
@@ -1899,7 +1899,7 @@ const allowedOrigins = new Set(
 app.use(cors({
   origin: (origin, callback) => {
     const ownOrigin = `${process.env.RENDER_EXTERNAL_URL || ''}`.replace(/\/$/, '');
-    if (!origin || allowedOrigins.has(origin) || (ownOrigin && origin === ownOrigin)) {
+    if (!origin || allowedOrigins.has(origin) || (ownOrigin && origin === ownOrigin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
       return callback(null, true);
     }
     return callback(new Error('Origin is not allowed by the CORS policy.'));
@@ -3841,6 +3841,9 @@ setInterval(() => {
 // ─── HTTP + WEBSOCKET SERVER + VITE ───────────────────────────────────────────
 async function bootstrap() {
   const isProd = process.env.NODE_ENV === 'production';
+  // Character/room media lives in repo-root public/assets and is merged into
+  // dist/assets at deploy; serve it directly so local dev matches production.
+  app.use('/assets', express.static(path.resolve(process.cwd(), '../public/assets')));
   if (!isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true },

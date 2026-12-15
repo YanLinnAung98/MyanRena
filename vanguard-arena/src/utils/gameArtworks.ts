@@ -1,4 +1,7 @@
 import type { PlayerGift } from '../types.ts';
+// Only the on-identity Wise Owl art is shipped as a photo; the other legacy
+// JPGs contained third-party IP / off-identity scenes and are not referenced.
+import wiseOwlArtUrl from '../assets/images/game_sakar_htar_art_1794723795339.jpg';
 
 const toSvgDataUri = (svg: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(svg.trim())}`;
@@ -293,119 +296,114 @@ export function resolveBannerImage(bannerUrl?: string, bannerId?: string): strin
   return tpl.imageUrl;
 }
 
+/* Myanmar village-night key art (navy + antique gold, lanterns, pagoda).
+   One shared backdrop keeps every game tile / hero in the same world instead
+   of flat diagrams or off-identity stock scenes. */
+function villageNight(id: string, w: number, h: number, foreground: string): string {
+  const lanterns = [0.08, 0.24, 0.4, 0.56, 0.72, 0.88]
+    .map((fx, i) => {
+      const x = Math.round(w * fx);
+      const y = Math.round(h * (0.13 + (i % 2) * 0.05));
+      return `<line x1="${x}" y1="0" x2="${x}" y2="${y}" stroke="#8a6a35" stroke-width="1.6"/>
+        <ellipse cx="${x}" cy="${y + 13}" rx="10" ry="13" fill="#f6b73c"/>
+        <ellipse cx="${x}" cy="${y + 13}" rx="5" ry="13" fill="#ffd97a"/>
+        <circle cx="${x}" cy="${y + 13}" r="24" fill="#f6b73c" opacity="0.14"/>`;
+    })
+    .join('');
+  const stars = [[0.06,0.1],[0.18,0.2],[0.33,0.08],[0.52,0.16],[0.66,0.07],[0.8,0.2],[0.93,0.1],[0.44,0.26],[0.74,0.3]]
+    .map(([fx,fy]) => `<circle cx="${Math.round(w*fx)}" cy="${Math.round(h*fy)}" r="1.8" fill="#ffe9b0" opacity="0.85"/>`).join('');
+  return toSvgDataUri(`
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">
+    <defs>
+      <linearGradient id="sky-${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#081226"/><stop offset="55%" stop-color="#12264a"/><stop offset="100%" stop-color="#2a1c33"/>
+      </linearGradient>
+      <radialGradient id="glow-${id}" cx="50%" cy="62%" r="55%">
+        <stop offset="0%" stop-color="#f6b73c" stop-opacity="0.34"/><stop offset="100%" stop-color="#f6b73c" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="gold-${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#e8b95c"/><stop offset="100%" stop-color="#9a6a1f"/>
+      </linearGradient>
+    </defs>
+    <rect width="${w}" height="${h}" fill="url(#sky-${id})"/>
+    ${stars}
+    <circle cx="${Math.round(w*0.86)}" cy="${Math.round(h*0.16)}" r="${Math.round(h*0.07)}" fill="#f7ead0"/>
+    <circle cx="${Math.round(w*0.86)}" cy="${Math.round(h*0.16)}" r="${Math.round(h*0.11)}" fill="#f7ead0" opacity="0.14"/>
+    <rect width="${w}" height="${h}" fill="url(#glow-${id})"/>
+    <!-- pagoda silhouette -->
+    <g fill="#0a1428">
+      <path d="M${w*0.5} ${h*0.14} l7 ${h*0.1} h-14 Z"/>
+      <path d="M${w*0.5-16} ${h*0.34} q16 ${-h*0.12} 32 0 l6 ${h*0.05} h-44 Z"/>
+      <path d="M${w*0.5-30} ${h*0.52} q30 ${-h*0.16} 60 0 l8 ${h*0.06} h-76 Z"/>
+      <rect x="${w*0.5-44}" y="${h*0.58}" width="88" height="${h*0.2}"/>
+    </g>
+    <path d="M${w*0.5} ${h*0.14} l7 ${h*0.1} h-14 Z" fill="url(#gold-${id})" opacity="0.85"/>
+    <!-- village huts -->
+    <g>
+      <path d="M${w*0.03} ${h*0.66} L${w*0.13} ${h*0.54} L${w*0.23} ${h*0.66} Z" fill="#3a2413"/>
+      <rect x="${w*0.06}" y="${h*0.66}" width="${w*0.14}" height="${h*0.16}" fill="#241608"/>
+      <rect x="${w*0.105}" y="${h*0.7}" width="${w*0.03}" height="${h*0.06}" fill="#ffcf6e"/>
+      <path d="M${w*0.77} ${h*0.66} L${w*0.87} ${h*0.54} L${w*0.97} ${h*0.66} Z" fill="#3a2413"/>
+      <rect x="${w*0.8}" y="${h*0.66}" width="${w*0.14}" height="${h*0.16}" fill="#241608"/>
+      <rect x="${w*0.855}" y="${h*0.7}" width="${w*0.03}" height="${h*0.06}" fill="#ffcf6e"/>
+    </g>
+    <path d="M0 ${h*0.82} Q ${w*0.5} ${h*0.74} ${w} ${h*0.82} L${w} ${h} L0 ${h} Z" fill="#0c1a12"/>
+    <path d="M0 ${h*0.82} Q ${w*0.5} ${h*0.74} ${w} ${h*0.82}" fill="none" stroke="#e8b95c" stroke-opacity="0.35" stroke-width="2"/>
+    ${lanterns}
+    ${foreground}
+    <rect x="3" y="3" width="${w-6}" height="${h-6}" fill="none" stroke="url(#gold-${id})" stroke-width="3" opacity="0.75"/>
+  </svg>`);
+}
+
+const disc = (cx: number, cy: number, fill: string) =>
+  `<circle cx="${cx}" cy="${cy}" r="17" fill="${fill}" stroke="#0a1428" stroke-width="2.5"/><circle cx="${cx-5}" cy="${cy-6}" r="5" fill="#ffffff" opacity="0.35"/>`;
+
 export const GAME_ARTWORKS: Record<string, string> = {
-  connect4: toSvgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320">
-      <defs>
-        <radialGradient id="c4bg" cx="50%" cy="40%" r="70%">
-          <stop offset="0%" stop-color="#1e293b"/>
-          <stop offset="100%" stop-color="#070b14"/>
-        </radialGradient>
-        <linearGradient id="rack" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3b82f6"/>
-          <stop offset="55%" stop-color="#1d4ed8"/>
-          <stop offset="100%" stop-color="#1e3a8a"/>
-        </linearGradient>
-      </defs>
-      <rect width="400" height="320" fill="url(#c4bg)"/>
-      <polygon points="84,42 284,26 296,238 94,256" fill="url(#rack)" stroke="#93c5fd" stroke-width="2.5"/>
-      <circle cx="122" cy="72" r="17" fill="#090d16"/>
-      <circle cx="168" cy="68" r="17" fill="#fbbf24"/>
-      <circle cx="214" cy="64" r="17" fill="#090d16"/>
-      <circle cx="258" cy="60" r="17" fill="#f43f5e"/>
-      <circle cx="124" cy="118" r="17" fill="#090d16"/>
-      <circle cx="170" cy="114" r="17" fill="#f43f5e"/>
-      <circle cx="216" cy="110" r="17" fill="#fbbf24"/>
-      <circle cx="260" cy="106" r="17" fill="#f43f5e"/>
-      <circle cx="126" cy="164" r="17" fill="#fbbf24"/>
-      <circle cx="172" cy="160" r="17" fill="#fbbf24"/>
-      <circle cx="218" cy="156" r="17" fill="#f43f5e"/>
-      <circle cx="262" cy="152" r="17" fill="#fbbf24"/>
-      <circle cx="128" cy="210" r="17" fill="#f43f5e"/>
-      <circle cx="174" cy="206" r="17" fill="#fbbf24"/>
-      <circle cx="220" cy="202" r="17" fill="#f43f5e"/>
-      <circle cx="264" cy="198" r="17" fill="#fbbf24"/>
-      <line x1="126" y1="164" x2="264" y2="198" stroke="#fef08a" stroke-width="4" stroke-dasharray="6 4" stroke-opacity="0.8"/>
-    </svg>
-  `),
-  tictactoe: toSvgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320">
-      <defs>
-        <radialGradient id="tttbg" cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stop-color="#0c2240"/>
-          <stop offset="100%" stop-color="#070b14"/>
-        </radialGradient>
-      </defs>
-      <rect width="400" height="320" fill="url(#tttbg)"/>
-      <rect x="75" y="35" width="250" height="250" rx="22" fill="#0b1222" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="2.5"/>
-      <line x1="158" y1="52" x2="158" y2="268" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="4"/>
-      <line x1="242" y1="52" x2="242" y2="268" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="4"/>
-      <line x1="92" y1="118" x2="308" y2="118" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="4"/>
-      <line x1="92" y1="202" x2="308" y2="202" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="4"/>
-      <path d="M104 64 L138 98 M138 64 L104 98" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
-      <path d="M183 143 L217 177 M217 143 L183 177" stroke="#7dd3fc" stroke-width="8" stroke-linecap="round"/>
-      <path d="M262 222 L296 256 M296 222 L262 256" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
-      <circle cx="279" cy="81" r="19" fill="none" stroke="#fbbf24" stroke-width="8"/>
-      <circle cx="121" cy="239" r="19" fill="none" stroke="#f59e0b" stroke-width="8"/>
-    </svg>
-  `),
-  rps: toSvgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320">
-      <defs>
-        <radialGradient id="rpsbg" cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stop-color="#251030"/>
-          <stop offset="100%" stop-color="#070b14"/>
-        </radialGradient>
-      </defs>
-      <rect width="400" height="320" fill="url(#rpsbg)"/>
-      <polygon points="200,88 122,212 278,212" fill="none" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="6 4"/>
-      <circle cx="200" cy="92" r="48" fill="#0369a1" stroke="#7dd3fc" stroke-width="3.5"/>
-      <rect x="180" y="72" width="40" height="40" rx="6" fill="none" stroke="#e0f2fe" stroke-width="4"/>
-      <line x1="188" y1="84" x2="212" y2="84" stroke="#e0f2fe" stroke-width="3"/>
-      <line x1="188" y1="95" x2="212" y2="95" stroke="#e0f2fe" stroke-width="3"/>
-      <circle cx="122" cy="212" r="48" fill="#c2410c" stroke="#fdba74" stroke-width="3.5"/>
-      <polygon points="122,184 146,198 140,230 104,230 98,198" fill="none" stroke="#ffedd5" stroke-width="4"/>
-      <circle cx="278" cy="212" r="48" fill="#be185d" stroke="#f9a8d4" stroke-width="3.5"/>
-      <path d="M262 194 L294 228 M294 194 L262 228" stroke="#fce7f3" stroke-width="4.5" stroke-linecap="round"/>
-      <circle cx="264" cy="228" r="6" fill="none" stroke="#fce7f3" stroke-width="3"/>
-      <circle cx="292" cy="228" r="6" fill="none" stroke="#fce7f3" stroke-width="3"/>
-    </svg>
-  `),
-  sakarhtar: toSvgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320">
-      <defs>
-        <radialGradient id="shbg" cx="50%" cy="48%" r="68%">
-          <stop offset="0%" stop-color="#451a03"/>
-          <stop offset="100%" stop-color="#070b14"/>
-        </radialGradient>
-        <linearGradient id="owlG" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fef08a"/>
-          <stop offset="100%" stop-color="#d97706"/>
-        </linearGradient>
-      </defs>
-      <rect width="400" height="320" fill="url(#shbg)"/>
-      <circle cx="200" cy="148" r="88" fill="#0f172a" stroke="url(#owlG)" stroke-width="4.5"/>
-      <path d="M148 112 L166 128 L234 128 L252 112 L248 166 C246 196 226 214 200 214 C174 214 154 196 152 166 Z" fill="#1e293b" stroke="#fbbf24" stroke-width="3"/>
-      <circle cx="177" cy="152" r="18" fill="#090d16" stroke="#fde047" stroke-width="3"/>
-      <circle cx="223" cy="152" r="18" fill="#090d16" stroke="#fde047" stroke-width="3"/>
-      <circle cx="177" cy="152" r="7" fill="#fbbf24"/>
-      <circle cx="223" cy="152" r="7" fill="#fbbf24"/>
-      <polygon points="200,164 191,182 209,182" fill="#f59e0b"/>
-      <text x="200" y="275" font-size="16" font-weight="bold" fill="#fde047" text-anchor="middle" font-family="sans-serif">ပညာရှိ ဇီးကွက် ဉာဏ်စမ်းပဟေဠိ</text>
-    </svg>
-  `),
-  heroBanner: toSvgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500">
-      <defs>
-        <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#070b14"/>
-          <stop offset="50%" stop-color="#172038"/>
-          <stop offset="100%" stop-color="#3b1706"/>
-        </linearGradient>
-      </defs>
-      <rect width="1200" height="500" fill="url(#hero)"/>
-    </svg>
-  `),
+  connect4: villageNight('c4', 400, 320, `
+    <g>
+      <rect x="112" y="86" width="176" height="168" rx="14" fill="#5c3a21" stroke="url(#gold-c4)" stroke-width="4"/>
+      <rect x="124" y="98" width="152" height="144" rx="9" fill="#10264a"/>
+      ${disc(146,122,'#0a1428')}${disc(186,122,'#f6b73c')}${disc(226,122,'#0a1428')}${disc(262,122,'#e5484d')}
+      ${disc(146,162,'#e5484d')}${disc(186,162,'#f6b73c')}${disc(226,162,'#e5484d')}${disc(262,162,'#0a1428')}
+      ${disc(146,202,'#f6b73c')}${disc(186,202,'#e5484d')}${disc(226,202,'#f6b73c')}${disc(262,202,'#f6b73c')}
+      <path d="M146 202 L262 122" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/>
+      <rect x="96" y="252" width="208" height="12" rx="6" fill="#3a2413" stroke="url(#gold-c4)" stroke-width="2"/>
+      ${disc(200,64,'#f6b73c')}
+    </g>`),
+  tictactoe: villageNight('ttt', 400, 320, `
+    <g>
+      <rect x="118" y="82" width="164" height="164" rx="16" fill="#5c3a21" stroke="url(#gold-ttt)" stroke-width="4"/>
+      <rect x="130" y="94" width="140" height="140" rx="10" fill="#2c1a0e"/>
+      <path d="M177 100 V228 M223 100 V228 M136 141 H264 M136 187 H264" stroke="#e8b95c" stroke-width="4" stroke-linecap="round"/>
+      <path d="M143 107 L164 128 M164 107 L143 128" stroke="#ffe9a8" stroke-width="7" stroke-linecap="round"/>
+      <path d="M190 154 L211 175 M211 154 L190 175" stroke="#ffe9a8" stroke-width="7" stroke-linecap="round"/>
+      <path d="M237 201 L258 222 M258 201 L237 222" stroke="#ffe9a8" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="247" cy="117" r="13" fill="none" stroke="#7dd3fc" stroke-width="7"/>
+      <circle cx="153" cy="211" r="13" fill="none" stroke="#7dd3fc" stroke-width="7"/>
+      <path d="M140 114 L260 214" stroke="#f6b73c" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12"/>
+    </g>`),
+  rps: villageNight('rps', 400, 320, `
+    <g font-family="sans-serif">
+      <circle cx="200" cy="118" r="46" fill="#10264a" stroke="url(#gold-rps)" stroke-width="4"/>
+      <path d="M176 138 v-34 a8 8 0 0 1 16 0 v-8 a8 8 0 0 1 16 0 v8 a8 8 0 0 1 16 0 v30 a24 24 0 0 1 -24 24 h-2 a22 22 0 0 1 -22 -20 Z" fill="#f5cba7" stroke="#8a5a2b" stroke-width="2.5"/>
+      <circle cx="118" cy="218" r="42" fill="#10264a" stroke="url(#gold-rps)" stroke-width="4"/>
+      <path d="M92 232 a26 22 0 0 1 8-42 a30 24 0 0 1 36 6 a24 20 0 0 1 -6 36 Z" fill="#9aa7b8" stroke="#e8eef7" stroke-width="2.5"/>
+      <path d="M104 204 l14 10 M126 198 l-4 16" stroke="#5b6b80" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="282" cy="218" r="42" fill="#10264a" stroke="url(#gold-rps)" stroke-width="4"/>
+      <path d="M268 238 L292 196 M296 238 L272 196" stroke="#e8eef7" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="264" cy="244" r="8" fill="none" stroke="#f6b73c" stroke-width="5"/>
+      <circle cx="300" cy="244" r="8" fill="none" stroke="#f6b73c" stroke-width="5"/>
+    </g>`),
+  // On-identity owl key art, bundled by Vite (hashed URL, Pages-safe).
+  sakarhtar: wiseOwlArtUrl,
+  heroBanner: villageNight('hero', 1200, 500, `
+    <g>
+      <circle cx="600" cy="330" r="86" fill="#10264a" stroke="url(#gold-hero)" stroke-width="5"/>
+      <path d="M552 300 l18 22 l30-34 l30 34 l18-22 l-10 62 h-76 Z" fill="url(#gold-hero)"/>
+      <circle cx="600" cy="392" r="10" fill="#7dd3fc"/>
+      <path d="M420 360 h110 M670 360 h110" stroke="url(#gold-hero)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="405" cy="360" r="7" fill="#f6b73c"/><circle cx="795" cy="360" r="7" fill="#f6b73c"/>
+    </g>`),
 };
 
 export function createAvatarSvg(name: string, bg = '#1e293b', fg = '#fbbf24'): string {
