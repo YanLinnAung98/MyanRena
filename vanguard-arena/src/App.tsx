@@ -36,6 +36,7 @@ import {
 } from './lib/serverlessApi.ts';
 import type { Difficulty, GameType, LandingContent, Language, TurnTimeLimit, UserProfile } from './types.ts';
 import { soundEngine } from './utils/sound.ts';
+import { recordMission } from './utils/daily.ts';
 import { MyanRenaCrestIcon, RankTierIcon } from './components/PremiumIcons.tsx';
 import { getRankInfo } from './utils/rank.ts';
 import { AvatarWithFrame } from './components/AvatarWithFrame.tsx';
@@ -315,6 +316,32 @@ function VanguardAppCore() {
   });
 
   const suspendedUntilMs = user?.suspendedUntil ? Date.parse(user.suspendedUntil) : 0;
+
+  // Daily missions: track real matches (play / win) once per match id.
+  const dailyTrackedRef = React.useRef<{ played: Set<string>; won: Set<string> }>({ played: new Set(), won: new Set() });
+  React.useEffect(() => {
+    const m = socket.activeMatch;
+    if (!m?.id || !user?.id) return;
+    if (!dailyTrackedRef.current.played.has(m.id)) {
+      dailyTrackedRef.current.played.add(m.id);
+      recordMission('play');
+    }
+    if (m.status === 'finished' && m.winnerId === user.id && !dailyTrackedRef.current.won.has(m.id)) {
+      dailyTrackedRef.current.won.add(m.id);
+      recordMission('win');
+    }
+  }, [socket.activeMatch, user?.id]);
+
+  // Background music starts after first interaction (autoplay policy).
+  React.useEffect(() => {
+    const unlock = () => soundEngine.unlockAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!suspendedUntilMs || suspendedUntilMs <= Date.now()) return;

@@ -7,7 +7,8 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { MaPuTu3D } from './CharacterSprites.tsx';
+import { MaPuTu3D, MatchPaintingBg } from './CharacterSprites.tsx';
+import { soundEngine } from '../utils/sound.ts';
 import type { KidMood3D } from './CharacterSprites.tsx';
 
 export interface TicTacToeBoardProps {
@@ -201,6 +202,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
     : 'idle';
   const handlePress = (index:number) => {
     if (!isMyTurn || board[index] !== null) return;
+    soundEngine.playTilePlace();
     if (onSelectCell) onSelectCell(index);
     else if (onCellClick) onCellClick(index);
     else onMove?.({ index });
@@ -215,7 +217,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
       className="relative isolate flex flex-col w-full h-full min-h-0 overflow-hidden select-none text-amber-50 px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5"
       aria-label="Tic-Tac-Toe game"
     >
-      <div className="absolute inset-0 -z-10"><VillageBackdrop reduced={reduced} driftX={driftX} driftY={driftY} /></div>
+      <MatchPaintingBg variant="hut" />
 
       <header className="relative z-10 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">

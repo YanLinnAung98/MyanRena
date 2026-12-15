@@ -9,8 +9,20 @@ import rpsGirlImg from '../assets/characters/rps-girl.svg';
 import rpsKidsImg from '../assets/characters/rps-kids.svg';
 import wiseOwlImg from '../assets/characters/wise-owl.svg';
 import hallBgImg from '../assets/images/hall-village-night.svg';
+import hutBgImg from '../assets/images/match-bg-hut.svg';
+import squareBgImg from '../assets/images/match-bg-square.svg';
 
 export const HALL_BG_IMAGE = hallBgImg;
+export const MATCH_BG_IMAGES = { hut: hutBgImg, square: squareBgImg } as const;
+
+/** Painted match backdrop (hut interior / village square) with readability shade. */
+export const MatchPaintingBg: React.FC<{ variant: 'hut' | 'square'; className?: string }> =
+({ variant, className = '' }) => (
+  <div className={`match-painting ${className}`} aria-hidden="true">
+    <img src={MATCH_BG_IMAGES[variant]} alt="" draggable={false} className="match-painting-img" />
+    <div className="match-painting-shade" />
+  </div>
+);
 
 export type KidMood3D = 'idle' | 'thinking' | 'placing' | 'win' | 'lose' | 'draw';
 export type PhoTharMood3D = 'idle' | 'thinking' | 'dropping' | 'happy' | 'crying';
@@ -148,7 +160,7 @@ export const PhoThar3D: React.FC<{ mood: PhoTharMood3D; className?: string; labe
 
 export const OwlScene3D: React.FC<{ mood: OwlMood3D; className?: string; label?: string }> = ({ mood, className, label }) => (
   <div className={`char-stage ${className || ''}`} role="img" aria-label={label || 'Wise Owl'}>
-    <VillageSceneBg />
+    <MatchPaintingBg variant="square" />
     <Sprite src={wiseOwlImg} label={label || 'Wise Owl'} className="char-stage-owl"
       mood={mood === 'happy' ? 'win' : mood === 'sad' ? 'lose' : mood === 'thinking' ? 'thinking' : 'idle'} />
   </div>
@@ -170,7 +182,7 @@ export const RpsKids3D: React.FC<{
     : phase === 'reveal' && winner === 'draw' ? 'draw' : 'idle';
   return (
     <div className={`char-stage ${className || ''}`} role="img" aria-label={label || 'Two kids playing rock paper scissors'}>
-      <VillageSceneBg />
+      <MatchPaintingBg variant="square" />
       <div className="char-rps-row">
         <div className="char-rps-side">
           <Sprite src={rpsBoyImg} mood={moodFor('p1')} className="char-rps-kid" />

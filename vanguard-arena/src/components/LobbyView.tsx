@@ -1,11 +1,13 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Lock, Play, Users } from 'lucide-react';
+import { Gift, Lock, Play, Target, Users, Volume2, VolumeX } from 'lucide-react';
 import type { GameType, LandingContent, Language, UserProfile } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
 import { GameArenaSetupView } from './GameArenaSetupView.tsx';
 import { Hall3D, CHARACTER_IMAGES } from './CharacterSprites.tsx';
+import { DailyPanel } from './DailyPanel.tsx';
+import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 type TurnTimeLimit = 15 | 20 | 30;
@@ -65,6 +67,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom,
 }) => {
   const [selectedGame, setSelectedGame] = React.useState<GameType | null>(null);
+  const [dailyOpen, setDailyOpen] = React.useState(false);
+  const [daily, setDaily] = React.useState<DailyState>(() => loadDaily());
+  const [muted, setMuted] = React.useState(() => soundEngine.isMuted());
+  React.useEffect(() => {
+    const onDaily = (e: Event) => setDaily((e as CustomEvent<DailyState>).detail);
+    window.addEventListener('myanrena-daily', onDaily);
+    const s = loadDaily();
+    setDaily(s);
+    if (s.seenModalDate !== yangonDate()) {
+      const t = window.setTimeout(() => setDailyOpen(true), 650);
+      return () => { window.removeEventListener('myanrena-daily', onDaily); window.clearTimeout(t); };
+    }
+    return () => window.removeEventListener('myanrena-daily', onDaily);
+  }, []);
+  const dailyBadge = claimableCount(daily);
   const isMy = lang === 'my';
   const onlineCount = onlinePlayers.filter((player) => player?.online).length;
   const totalRooms = Array.isArray(openRooms) ? openRooms.length : 0;
@@ -91,6 +108,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </p>
           </div>
           <div className="hall-chips">
+            <span className="hall-daily-row">
+              <button type="button" className="hall-daily-btn" aria-label={lang === 'my' ? 'နေ့စဉ်ဆု' : 'Daily reward'}
+                onClick={() => { pressFeedback(); setDailyOpen(true); }}>
+                <Gift className="h-5 w-5" />
+                {dailyBadge > 0 && <span className="hall-daily-badge">{dailyBadge}</span>}
+              </button>
+              <button type="button" className="hall-daily-btn" aria-label={lang === 'my' ? 'နေ့စဉ် မစ်ရှင်များ' : 'Daily missions'}
+                onClick={() => { pressFeedback(); setDailyOpen(true); }}>
+                <Target className="h-5 w-5" />
+              </button>
+              <button type="button" className="hall-daily-btn" aria-label={muted ? (lang === 'my' ? 'အသံဖွင့်မည်' : 'Unmute') : (lang === 'my' ? 'အသံပိတ်မည်' : 'Mute')}
+                onClick={() => { const next = !muted; soundEngine.setMuted(next); if (!next) soundEngine.unlockAudio(); setMuted(next); }}>
+                {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+              </button>
+            </span>
             <span className="aaa-chip hall-chip">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.9)]" />
               {onlineCount} {isMy ? 'အွန်လိုင်း' : 'online'}
@@ -140,6 +172,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           })}
         </div>
       </div>
+      <DailyPanel lang={lang} open={dailyOpen} onClose={() => setDailyOpen(false)} />
     </section>
   );
 };

@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'motion/react';
 import type { GameType } from '../types.ts';
-import { CHARACTER_IMAGES } from './CharacterSprites.tsx';
+import { CHARACTER_IMAGES, MATCH_BG_IMAGES } from './CharacterSprites.tsx';
 
 interface TiltCard3DProps {
   children: React.ReactNode;
@@ -334,68 +334,10 @@ const GameStage3DInner: React.FC<{ gameType: GameType; compact?: boolean }> = ({
  * lanterns and stars. Pure inline SVG (no raster/IP art). Decorative only.
  */
 export const VillageNightBackdrop: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 800 300"
-    preserveAspectRatio="xMidYMax slice"
-    className={`pointer-events-none absolute inset-0 h-full w-full ${className}`}
-  >
-    <defs>
-      <radialGradient id="aaaLanternGlow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#ffe9b8" stopOpacity="0.95" />
-        <stop offset="45%" stopColor="#f2c878" stopOpacity="0.55" />
-        <stop offset="100%" stopColor="#f2c878" stopOpacity="0" />
-      </radialGradient>
-      <linearGradient id="aaaPagoda" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#1d3357" />
-        <stop offset="100%" stopColor="#0a1428" />
-      </linearGradient>
-    </defs>
-
-    {/* Stars */}
-    {[
-      [60, 42], [150, 26], [255, 58], [360, 30], [470, 48], [575, 24], [665, 52], [745, 34], [420, 78], [205, 88],
-    ].map(([x, y], i) => (
-      <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2.2 : 1.4} fill="#ffe9b8" className="aaa-star" style={{ animationDelay: `${i * 0.37}s` }} />
-    ))}
-    {/* Moon */}
-    <circle cx="712" cy="58" r="26" fill="#fff3d6" opacity="0.9" />
-    <circle cx="700" cy="50" r="23" fill="#0e1c36" opacity="0.55" />
-
-    {/* Distant pagoda silhouette (right) */}
-    <g fill="url(#aaaPagoda)" opacity="0.92">
-      <path d="M648 300 L656 236 L664 236 L670 196 L676 196 L681 158 L686 122 L690 92 L694 122 L699 158 L704 196 L710 196 L716 236 L724 236 L732 300 Z" />
-      <rect x="688" y="66" width="4" height="30" rx="2" />
-      <circle cx="690" cy="62" r="5" fill="#f2c878" />
-      <path d="M600 300 L606 258 L614 258 L619 228 L624 258 L632 258 L638 300 Z" opacity="0.8" />
-      <path d="M742 300 L748 262 L755 262 L760 236 L765 262 L772 262 L778 300 Z" opacity="0.8" />
-    </g>
-    {/* Village rooftops (left) */}
-    <g fill="#0a1428" opacity="0.95">
-      <path d="M-10 300 L-10 262 L52 236 L118 262 L118 300 Z" />
-      <path d="M96 300 L96 272 L158 248 L224 272 L224 300 Z" opacity="0.88" />
-      <path d="M206 300 L206 280 L262 260 L318 280 L318 300 Z" opacity="0.75" />
-    </g>
-    {/* Warm windows */}
-    {[[38, 272], [76, 272], [140, 282], [182, 282], [248, 288]].map(([x, y], i) => (
-      <rect key={i} x={x} y={y} width="9" height="12" rx="2" fill="#f2c878" opacity="0.85" />
-    ))}
-
-    {/* Hanging lanterns */}
-    {[
-      { x: 96, len: 52, slow: false },
-      { x: 300, len: 38, slow: true },
-      { x: 512, len: 58, slow: false },
-    ].map((l, i) => (
-      <g key={i} className={l.slow ? 'aaa-lantern aaa-lantern-slow' : 'aaa-lantern'} style={{ transformOrigin: `${l.x}px 0px` }}>
-        <line x1={l.x} y1="0" x2={l.x} y2={l.len} stroke="#c98c3b" strokeWidth="1.6" opacity="0.8" />
-        <circle cx={l.x} cy={l.len + 16} r="30" fill="url(#aaaLanternGlow)" />
-        <ellipse cx={l.x} cy={l.len + 16} rx="11" ry="14" fill="#f6b352" stroke="#ffe1a0" strokeWidth="1.6" />
-        <path d={`M${l.x - 11} ${l.len + 10} Q${l.x} ${l.len + 15} ${l.x + 11} ${l.len + 10} M${l.x - 11} ${l.len + 22} Q${l.x} ${l.len + 27} ${l.x + 11} ${l.len + 22}`} fill="none" stroke="#b97f2e" strokeWidth="1.4" />
-        <line x1={l.x} y1={l.len + 30} x2={l.x} y2={l.len + 40} stroke="#e0aa4e" strokeWidth="2" strokeLinecap="round" />
-      </g>
-    ))}
-  </svg>
+  <span aria-hidden="true" className={`match-painting ${className}`}>
+    <img src={MATCH_BG_IMAGES.square} alt="" draggable={false} className="match-painting-img" />
+    <span className="match-painting-shade" />
+  </span>
 );
 
 /**

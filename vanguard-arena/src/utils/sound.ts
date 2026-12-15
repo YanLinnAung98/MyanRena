@@ -13,7 +13,7 @@ export interface UserGameSettings {
 const SETTINGS_KEY = 'vanguard_user_settings_v1';
 
 const DEFAULT_SETTINGS: UserGameSettings = {
-  musicEnabled: false,
+  musicEnabled: true,
   musicVolume: 35,
   sfxEnabled: true,
   sfxVolume: 75,
@@ -174,21 +174,88 @@ class VanguardSoundEngine {
     this.vibrate(20);
   }
 
+  /** Myanmar pentatonic-ish plucked bell (saung/hne flavour). */
+  private playPluck(freq: number, delaySec: number, volScale: number, dur = 0.55) {
+    this.playTone(freq, dur, 'triangle', volScale, delaySec);
+    this.playTone(freq * 2, dur * 0.55, 'sine', volScale * 0.4, delaySec + 0.012);
+    this.playTone(freq * 3.01, dur * 0.3, 'sine', volScale * 0.14, delaySec + 0.02);
+  }
+
   public playWin() {
     if (!this.settings.sfxEnabled) return;
-    const v = this.getSfxGain() * 0.18;
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-      this.playTone(f, 0.24, 'triangle', v, idx * 0.095);
+    const v = this.getSfxGain() * 0.16;
+    // Pentatonic fanfare: C D E G A C'
+    [523.25, 587.33, 659.25, 783.99, 880, 1046.5].forEach((f, idx) => {
+      this.playPluck(f, idx * 0.1, v, idx === 5 ? 0.9 : 0.5);
     });
+    this.playKidHappy();
     this.vibrate([25, 40, 45]);
+  }
+
+  /** Coin / reward chime: bright metallic double-ring. */
+  public playCoin() {
+    if (!this.settings.sfxEnabled) return;
+    const v = this.getSfxGain() * 0.15;
+    [1318.5, 1567.98, 2093].forEach((f, i) => this.playPluck(f, i * 0.07, v, 0.45));
+    this.vibrate([15, 30, 25]);
+  }
+
+  public playQuizCorrect() {
+    if (!this.settings.sfxEnabled) return;
+    const v = this.getSfxGain() * 0.15;
+    [659.25, 783.99, 1046.5].forEach((f, i) => this.playPluck(f, i * 0.08, v, 0.45));
+    this.vibrate(20);
+  }
+
+  public playQuizWrong() {
+    if (!this.settings.sfxEnabled) return;
+    const v = this.getSfxGain() * 0.12;
+    this.playTone(330, 0.22, 'triangle', v, 0, 262);
+    this.playTone(262, 0.3, 'sine', v * 0.9, 0.14, 220);
+    this.vibrate([30, 40, 30]);
+  }
+
+  /** RPS countdown fist-pump whoosh (call once per pump). */
+  public playRpsShake() {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const v = this.getSfxGain();
+    try {
+      const now = ctx.currentTime;
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer(ctx);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(500, now);
+      filter.frequency.exponentialRampToValueAtTime(1500, now + 0.12);
+      filter.Q.value = 1.4;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(v * 0.16, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      noise.start(now); noise.stop(now + 0.18);
+    } catch { /* ignore */ }
+    this.playTone(196, 0.1, 'sine', v * 0.1, 0, 147);
+  }
+
+  /** Wooden tile stamp (Tic-Tac-Toe place). */
+  public playTilePlace() {
+    if (!this.settings.sfxEnabled) return;
+    const v = this.getSfxGain();
+    this.triggerSingleClack(0, 0.85);
+    this.playPluck(587.33, 0.03, v * 0.07, 0.3);
+    this.vibrate(14);
   }
 
   public playLose() {
     if (!this.settings.sfxEnabled) return;
     const v = this.getSfxGain() * 0.15;
     [392, 349.23, 311.13, 261.63].forEach((f, idx) => {
-      this.playTone(f, 0.24, 'sawtooth', v * 0.55, idx * 0.13);
+      this.playTone(f, 0.24, 'triangle', v * 0.8, idx * 0.13);
     });
+    this.playKidCry();
   }
 
   public playDraw() {
@@ -510,21 +577,36 @@ class VanguardSoundEngine {
   // =========================================================================
   // 4. AMBIENT BACKGROUND MUSIC
   // =========================================================================
+  /** Start music after first user gesture (autoplay policy), respecting settings. */
+  public unlockAudio() {
+    this.getContext();
+    if (this.settings.musicEnabled) this.startAmbientMusic();
+  }
+
   public startAmbientMusic() {
     if (typeof window === 'undefined' || this.musicTimer !== null) return;
-    const notes = [220, 261.63, 293.66, 329.63, 392, 329.63, 293.66, 261.63];
+    if (!this.settings.musicEnabled) return;
+    // Gentle pentatonic plucked melody over a soft pad root.
+    const melody = [523.25, 0, 587.33, 659.25, 0, 783.99, 659.25, 587.33,
+      523.25, 0, 440, 523.25, 587.33, 0, 659.25, 0];
+    const roots = [130.81, 174.61, 196, 146.83];
     const playStep = () => {
       if (!this.settings.musicEnabled) {
         this.stopAmbientMusic();
         return;
       }
-      const vol = (this.settings.musicVolume / 100) * 0.06;
-      const freq = notes[this.stepIdx % notes.length];
+      const vol = (this.settings.musicVolume / 100) * 0.055;
+      const freq = melody[this.stepIdx % melody.length];
+      if (this.stepIdx % 4 === 0) {
+        const root = roots[Math.floor(this.stepIdx / 4) % roots.length];
+        this.playTone(root, 2.6, 'sine', vol * 0.85);
+        this.playTone(root * 1.5, 2.6, 'sine', vol * 0.4);
+      }
+      if (freq) this.playPluck(freq, 0, vol, 0.9);
       this.stepIdx += 1;
-      this.playTone(freq, 0.85, 'sine', vol);
     };
     playStep();
-    this.musicTimer = window.setInterval(playStep, 900);
+    this.musicTimer = window.setInterval(playStep, 620);
   }
 
   public stopAmbientMusic() {

@@ -4,6 +4,7 @@ import type { Language, UserProfile } from '../types.ts';
 import { OwlScene3D, RpsKids3D } from './CharacterSprites.tsx';
 import type { OwlMood3D, RpsChoice3D } from './CharacterSprites.tsx';
 import { soundEngine } from '../utils/sound.ts';
+import { recordMission } from '../utils/daily.ts';
 
 
 /* Illustrated RPS hands (SVG) — replaces emoji/glyph hands everywhere. */
@@ -857,6 +858,7 @@ export const WiseOwlTreeQuizScene: React.FC<{
       return;
     }
     const isCorrect = oIdx === current.answerIndex;
+    if (isCorrect) { soundEngine.playQuizCorrect(); recordMission('quiz'); } else soundEngine.playQuizWrong();
     setFlashedOpt({ idx: oIdx, correct: isCorrect });
     if (isCorrect) {
       setCheeringKidId(currentUser.id);
@@ -1072,6 +1074,7 @@ export const VillageRpsScene: React.FC<{
   const handleChoose = (choice: string) => {
     if (shaking || isFinished || myPicked) return;
     soundEngine.playClick();
+    [0, 300, 600].forEach((ms) => window.setTimeout(() => soundEngine.playRpsShake(), ms));
     setPendingChoice(choice);
     setShaking(true);
     window.setTimeout(() => {

@@ -11,7 +11,8 @@ import {
   KID_BOT_AVATAR_DATA_URI,
   type KidMood,
 } from '../config/connect4Assets.ts';
-import { PhoThar3D } from './CharacterSprites.tsx';
+import { MatchPaintingBg, PhoThar3D } from './CharacterSprites.tsx';
+import { soundEngine } from '../utils/sound.ts';
 
 export { getConnect4BotName, KID_BOT_AVATAR_DATA_URI };
 export type { KidMood };
@@ -198,7 +199,9 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
   ]);
 
   const handleColClick = (col: number) => {
-    if (!isMyTurn || grid[0]?.[col] !== null) return;
+    if (!isMyTurn || grid[0]?.[col] !== null) { soundEngine.playColumnFull(); return; }
+    const landingRow = (() => { for (let r = 5; r >= 0; r--) if (!grid[r]?.[col]) return r; return 5; })();
+    soundEngine.playDiscDropSequence(landingRow);
     if (onDropColumn) onDropColumn(col);
     else if (onMove) onMove({ col });
   };
@@ -278,7 +281,7 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
       {/* 1. 3D ROOM BACKGROUND */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#060913]/42 via-transparent to-[#060913]/55 pointer-events-none" />
       {/* Village-night depth layers over the room */}
-      <VillageBackdrop reduced={reduced} driftX={driftX} driftY={driftY} />
+      <MatchPaintingBg variant="hut" />
 
       {/* 2. LOADING VIDEO OVERLAY */}
 
