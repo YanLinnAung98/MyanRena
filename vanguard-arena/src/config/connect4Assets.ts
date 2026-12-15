@@ -95,7 +95,15 @@ export const CONNECT4_LOADING_TIMING = {
 };
 
 /** Maung Pho Thar profile avatar (repo-root public/assets, merged at deploy). */
-export const KID_BOT_AVATAR_DATA_URI = assetUrl('c4-kid-avatar.jpg');
+export const KID_BOT_AVATAR_DATA_URI =
+  'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' +
+    '<defs><radialGradient id="g" cx="38%" cy="30%" r="80%">' +
+    '<stop offset="0%" stop-color="#f6d98a"/><stop offset="55%" stop-color="#c9973f"/>' +
+    '<stop offset="100%" stop-color="#7c4a16"/></radialGradient></defs>' +
+    '<circle cx="48" cy="48" r="46" fill="url(#g)"/>' +
+    '<circle cx="48" cy="48" r="38" fill="#0f2e2e"/>' +
+    '<text x="48" y="60" font-size="30" font-weight="900" fill="#f3cf7d" text-anchor="middle">✦</text></svg>');
 
 export function getConnect4BotName(lang: string, difficulty?: string): string {
   const base = lang === 'my' ? 'မောင်ဖိုးသား' : 'Maung Pho Thar';

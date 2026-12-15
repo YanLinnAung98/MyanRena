@@ -806,7 +806,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           {u.gameId} · {u.xp || 0} XP · {u.wins || 0}W/{u.losses || 0}L
                         </div>
                         <div className="text-[10px] text-slate-500 truncate">
-                          {isLive ? '🟢 Live' : '⚪ Offline'} · {u.device || 'Web/Mobile'}
+                          {isLive ? '● Live' : '○ Offline'} · {u.device || 'Web/Mobile'}
                         </div>
                       </div>
                     </div>

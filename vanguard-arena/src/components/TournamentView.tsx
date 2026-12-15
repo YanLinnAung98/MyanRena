@@ -224,7 +224,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                                 </button>
                               ) : m.winnerId ? (
                                 <span className="text-[10px] text-amber-300 shrink-0">
-                                  🏆 {allUsers.find((u) => u.id === m.winnerId)?.displayName || 'Won'}
+                                  ★ {allUsers.find((u) => u.id === m.winnerId)?.displayName || 'Won'}
                                 </span>
                               ) : (
                                 <span className="text-[10px] text-rose-300 shrink-0">LIVE</span>
@@ -295,8 +295,8 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                         <div className="w-full h-10 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs font-bold text-amber-200 flex items-center justify-center">
                           {myLastMatch.winnerId === currentUser.id
                             ? lang === 'my'
-                              ? '🏆 ဤအဆင့်အနိုင်ရပြီး — နောက်တစ်ဆင့် စောင့်ဆိုင်းနေပါသည်'
-                              : '🏆 Round Won — Awaiting Next Round'
+                              ? '★ ဤအဆင့်အနိုင်ရပြီး — နောက်တစ်ဆင့် စောင့်ဆိုင်းနေပါသည်'
+                              : '★ Round Won — Awaiting Next Round'
                             : lang === 'my'
                             ? 'ဤပြိုင်ပွဲတွင် ရှုံးနိမ့်သွားပါပြီ'
                             : 'Eliminated from Bracket'}

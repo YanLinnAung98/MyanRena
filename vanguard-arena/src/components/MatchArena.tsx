@@ -69,7 +69,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
       ? {
           ...rawP2,
           displayName: getTicTacToeBotName(lang, match.difficulty || 'medium'),
-          avatarUrl: gType === 'rps' ? `${import.meta.env.BASE_URL}assets/ttt-girl-idle.png` : TTT_KID_BOT_AVATAR_DATA_URI,
+          avatarUrl: TTT_KID_BOT_AVATAR_DATA_URI,
         }
       : rawP2;
 

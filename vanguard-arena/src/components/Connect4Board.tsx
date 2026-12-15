@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AnimatePresence,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -8,14 +7,11 @@ import {
   useTransform,
 } from 'motion/react';
 import {
-  CONNECT4_LOADING_TIMING,
-  CONNECT4_SLOT_NAMES,
   getConnect4BotName,
   KID_BOT_AVATAR_DATA_URI,
-  resolveMediaSlot,
   type KidMood,
-  type ResolvedAsset,
 } from '../config/connect4Assets.ts';
+import { PhoThar3D } from './Lazy3D.tsx';
 
 export { getConnect4BotName, KID_BOT_AVATAR_DATA_URI };
 export type { KidMood };
@@ -28,384 +24,6 @@ export interface Connect4BoardProps {
   onMove?: (move: { col: number }) => void;
   onLeaveFinished?: () => void;
 }
-
-const processedKidImageCache = new Map<string, string>();
-
-function isExternalUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url);
-}
-
-/**
- * Removes solid white exterior background via corner flood-fill + 1px anti-alias feathering.
- */
-function keyOutWhiteBuffer(
-  data: Uint8ClampedArray,
-  w: number,
-  h: number
-): void {
-  const visited = new Uint8Array(w * h);
-  const queue = new Int32Array(w * h);
-  let head = 0;
-  let tail = 0;
-
-  const isNearWhite = (idx: number) => {
-    const r = data[idx];
-    const g = data[idx + 1];
-    const b = data[idx + 2];
-    const a = data[idx + 3];
-    if (a < 20) return true;
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    return min >= 216 && max - min <= 36;
-  };
-
-  const enqueue = (x: number, y: number) => {
-    if (x < 0 || x >= w || y < 0 || y >= h) return;
-    const p = y * w + x;
-    if (visited[p]) return;
-    if (!isNearWhite(p * 4)) return;
-    visited[p] = 1;
-    queue[tail++] = p;
-  };
-
-  for (let x = 0; x < w; x++) {
-    enqueue(x, 0);
-    enqueue(x, h - 1);
-  }
-  for (let y = 0; y < h; y++) {
-    enqueue(0, y);
-    enqueue(w - 1, y);
-  }
-
-  while (head < tail) {
-    const p = queue[head++];
-    data[p * 4 + 3] = 0;
-    const x = p % w;
-    const y = (p - x) / w;
-    enqueue(x + 1, y);
-    enqueue(x - 1, y);
-    enqueue(x, y + 1);
-    enqueue(x, y - 1);
-  }
-
-  // Smooth 1px edge feathering to prevent white halo against dark bedroom background
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const p = y * w + x;
-      if (visited[p]) continue;
-      if (
-        visited[p - 1] ||
-        visited[p + 1] ||
-        visited[p - w] ||
-        visited[p + w]
-      ) {
-        const idx = p * 4;
-        const lum = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
-        if (lum > 185) {
-          data[idx + 3] = Math.round(((255 - lum) / 70) * 255);
-        }
-      }
-    }
-  }
-}
-
-function removeExteriorWhiteBgIfNeeded(img: HTMLImageElement): string {
-  const nw = img.naturalWidth || img.width;
-  const nh = img.naturalHeight || img.height;
-  if (!nw || !nh) return img.src;
-
-  // Center-square crop if source image is widescreen (e.g. 16:9)
-  const isWide = nw > nh * 1.12;
-  const sx = isWide ? Math.floor((nw - nh) / 2) : 0;
-  const sw = isWide ? nh : nw;
-  const sh = nh;
-
-  const maxDim = 560;
-  const scale = Math.min(1, maxDim / Math.max(sw, sh));
-  const cw = Math.max(1, Math.round(sw * scale));
-  const ch = Math.max(1, Math.round(sh * scale));
-
-  const canvas = document.createElement('canvas');
-  canvas.width = cw;
-  canvas.height = ch;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return img.src;
-
-  ctx.drawImage(img, sx, 0, sw, sh, 0, 0, cw, ch);
-  const imgData = ctx.getImageData(0, 0, cw, ch);
-  const data = imgData.data;
-
-  // Already transparent PNG/WebP
-  if (data[3] < 20) {
-    return isWide ? canvas.toDataURL('image/png') : img.src;
-  }
-
-  const topRight = (cw - 1) * 4;
-  const cornerIsWhite = (i: number) =>
-    Math.min(data[i], data[i + 1], data[i + 2]) >= 216 &&
-    Math.max(data[i], data[i + 1], data[i + 2]) -
-      Math.min(data[i], data[i + 1], data[i + 2]) <=
-      36;
-
-  if (!cornerIsWhite(0) && !cornerIsWhite(topRight)) {
-    return isWide ? canvas.toDataURL('image/png') : img.src;
-  }
-
-  keyOutWhiteBuffer(data, cw, ch);
-  ctx.putImageData(imgData, 0, 0);
-  return canvas.toDataURL('image/png');
-}
-
-function prepareKidImage(url: string): Promise<string> {
-  const cached = processedKidImageCache.get(url);
-  if (cached) return Promise.resolve(cached);
-
-  return new Promise((resolve) => {
-    const img = new Image();
-    if (isExternalUrl(url)) {
-      img.crossOrigin = 'anonymous';
-    }
-    img.onload = () => {
-      try {
-        const processed = removeExteriorWhiteBgIfNeeded(img);
-        processedKidImageCache.set(url, processed);
-        resolve(processed);
-      } catch {
-        processedKidImageCache.set(url, url);
-        resolve(url);
-      }
-    };
-    img.onerror = () => resolve(url);
-    img.src = url;
-  });
-}
-
-function preloadVideoElement(url: string, timeoutMs = 5500): Promise<void> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      resolve();
-    };
-    const timer = window.setTimeout(finish, timeoutMs);
-    const v = document.createElement('video');
-    v.preload = 'auto';
-    v.muted = true;
-    v.playsInline = true;
-    v.onloadeddata = finish;
-    v.oncanplay = finish;
-    v.onerror = finish;
-    v.src = url;
-    v.load();
-  });
-}
-
-/**
- * Renders 3D Maung Pho Thar video (.mp4 / .webm).
- * Automatically center-crops 16:9 widescreen Flow AI videos into a clean 1:1 character frame
- * and keys out solid white backgrounds cleanly so the character sits naturally behind the board.
- */
-const KidVideoRenderer: React.FC<{ src: string; loop: boolean }> = ({
-  src,
-  loop,
-}) => {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [useCanvasKey, setUseCanvasKey] = useState(false);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = true;
-    video.play().catch(() => {});
-
-    let rafId = 0;
-    let active = true;
-    let decided = false;
-    let needsKey = false;
-
-    const renderFrame = () => {
-      if (!active || !videoRef.current || !canvasRef.current) return;
-      const v = videoRef.current;
-      const c = canvasRef.current;
-
-      if (v.readyState >= 2 && v.videoWidth > 0 && v.videoHeight > 0) {
-        // Center-square crop for 16:9 widescreen videos so Maung Pho Thar is full-size, never shrunk
-        const isWide = v.videoWidth > v.videoHeight * 1.12;
-        const srcW = isWide ? v.videoHeight : v.videoWidth;
-        const srcH = v.videoHeight;
-        const sx = isWide ? Math.floor((v.videoWidth - srcW) / 2) : 0;
-
-        const targetSize = 384;
-        const targetW = targetSize;
-        const targetH = Math.round((srcH / srcW) * targetSize);
-
-        if (c.width !== targetW || c.height !== targetH) {
-          c.width = targetW;
-          c.height = targetH;
-        }
-
-        const ctx = c.getContext('2d', { willReadFrequently: true });
-        if (ctx) {
-          ctx.drawImage(v, sx, 0, srcW, srcH, 0, 0, targetW, targetH);
-          try {
-            const frame = ctx.getImageData(0, 0, targetW, targetH);
-            const d = frame.data;
-            if (!decided) {
-              decided = true;
-              const r = d[0],
-                g = d[1],
-                b = d[2],
-                a = d[3];
-              needsKey =
-                a > 200 &&
-                Math.min(r, g, b) >= 216 &&
-                Math.max(r, g, b) - Math.min(r, g, b) <= 36;
-              setUseCanvasKey(needsKey);
-            }
-            if (needsKey) {
-              keyOutWhiteBuffer(d, targetW, targetH);
-              ctx.putImageData(frame, 0, 0);
-            } else {
-              return;
-            }
-          } catch {
-            setUseCanvasKey(false);
-            return;
-          }
-        }
-      }
-
-      rafId = window.requestAnimationFrame(renderFrame);
-    };
-
-    rafId = window.requestAnimationFrame(renderFrame);
-    return () => {
-      active = false;
-      window.cancelAnimationFrame(rafId);
-    };
-  }, [src]);
-
-  return (
-    <div className="relative w-full h-full flex items-end justify-center overflow-hidden">
-      <video
-        ref={videoRef}
-        src={src}
-        crossOrigin={isExternalUrl(src) ? 'anonymous' : undefined}
-        autoPlay
-        loop={loop}
-        muted
-        playsInline
-        className={`w-full h-full object-cover object-top brightness-[0.96] contrast-[1.03] drop-shadow-[0_14px_24px_rgba(0,0,0,0.7)] ${
-          useCanvasKey ? 'opacity-0 absolute pointer-events-none' : 'opacity-100'
-        }`}
-      />
-      <canvas
-        ref={canvasRef}
-        className={`w-full h-full object-contain object-bottom brightness-[0.96] contrast-[1.03] drop-shadow-[0_14px_24px_rgba(0,0,0,0.7)] ${
-          useCanvasKey ? 'block' : 'hidden'
-        }`}
-      />
-    </div>
-  );
-};
-
-const Connect4LoadingOverlay: React.FC<{
-  lang: string;
-  progress: number;
-  media: ResolvedAsset;
-  stageLabel: string;
-  onSkip: () => void;
-}> = ({ lang, progress, media, stageLabel, onSkip }) => {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || media.kind !== 'video') return;
-    v.muted = true;
-    v.play().catch(() => {});
-  }, [media.kind, media.url]);
-
-  return (
-    <motion.div
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.35 }}
-      className="absolute inset-0 z-50 flex flex-col items-center justify-end overflow-hidden bg-gradient-to-b from-[#0b1530] via-[#080f22] to-[#050811]"
-    >
-      {media.kind === 'video' && media.url && (
-        <video
-          key={media.url}
-          ref={videoRef}
-          src={media.url}
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          onLoadedData={(e) => e.currentTarget.play().catch(() => {})}
-          onCanPlay={(e) => e.currentTarget.play().catch(() => {})}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-      )}
-
-      {media.kind === 'image' && media.url && (
-        <img
-          src={media.url}
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-      )}
-
-      <div className="absolute inset-0 bg-gradient-to-t from-[#050811] via-[#050811]/30 to-transparent pointer-events-none" />
-
-      <div className="relative z-10 w-full max-w-md px-6 pb-8 sm:pb-10 flex flex-col items-center gap-3">
-        <div className={`flex items-center justify-between w-full text-xs sm:text-sm font-semibold text-amber-200/95 ${lang === 'my' ? '' : 'tracking-wide'}`}>
-          <span>{stageLabel}</span>
-          <span>{progress}%</span>
-        </div>
-
-        <div className="w-full h-2.5 rounded-full bg-slate-900/80 border border-amber-400/40 overflow-hidden shadow-[0_0_20px_rgba(251,191,36,0.2)]">
-          <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400"
-            animate={{ width: `${progress}%` }}
-            transition={{ ease: 'easeOut', duration: 0.2 }}
-          />
-        </div>
-
-        {progress >= 90 && (
-          <button
-            type="button"
-            onClick={onSkip}
-            className="mt-1 px-4 py-1.5 rounded-full text-xs font-medium text-amber-100/80 hover:text-white bg-slate-900/60 hover:bg-slate-800/80 border border-amber-400/30 transition cursor-pointer"
-          >
-            {lang === 'my' ? 'ကျော်မည်' : 'Skip'}
-          </button>
-        )}
-      </div>
-    </motion.div>
-  );
-};
-
-interface LoadedKidBundle {
-  idle: ResolvedAsset;
-  thinking: ResolvedAsset;
-  dropping: ResolvedAsset;
-  happy: ResolvedAsset;
-  crying: ResolvedAsset;
-}
-
-const EMPTY_ASSET: ResolvedAsset = { kind: 'none', url: null };
-const EMPTY_KID_BUNDLE: LoadedKidBundle = {
-  idle: EMPTY_ASSET,
-  thinking: EMPTY_ASSET,
-  dropping: EMPTY_ASSET,
-  happy: EMPTY_ASSET,
-  crying: EMPTY_ASSET,
-};
-
 
 const C4_STARS = [
   [5,7],[13,18],[21,5],[30,13],[41,6],[53,10],[62,4],[70,15],[79,6],[87,17],
@@ -491,135 +109,6 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
   onLeaveFinished,
 }) => {
   const [hoverCol, setHoverCol] = useState<number | null>(null);
-  const [loadingMedia, setLoadingMedia] = useState<ResolvedAsset>(EMPTY_ASSET);
-  const [roomBg, setRoomBg] = useState<ResolvedAsset>(EMPTY_ASSET);
-  const [kidAssets, setKidAssets] = useState<LoadedKidBundle>(EMPTY_KID_BUNDLE);
-  const [isLoadingScene, setIsLoadingScene] = useState(true);
-  const [loadProgress, setLoadProgress] = useState(10);
-  const [stageLabel, setStageLabel] = useState(
-    lang === 'my'
-      ? '၄ လုံးတန်း 3D အခန်း ပြင်ဆင်နေပါသည်...'
-      : 'Preparing Connect 4 3D Arena...'
-  );
-
-  useEffect(() => {
-    let mounted = true;
-    let closed = false;
-    const startedAt = Date.now();
-    setIsLoadingScene(true);
-    setLoadProgress(12);
-
-    const finishLoading = () => {
-      if (!mounted || closed) return;
-      closed = true;
-      const elapsed = Date.now() - startedAt;
-      const remaining = Math.max(
-        0,
-        CONNECT4_LOADING_TIMING.minDisplayMs - elapsed
-      );
-      setLoadProgress(100);
-      window.setTimeout(() => {
-        if (mounted) setIsLoadingScene(false);
-      }, remaining);
-    };
-
-    const safetyTimer = window.setTimeout(
-      finishLoading,
-      CONNECT4_LOADING_TIMING.maxWaitMs
-    );
-
-    const runPreload = async () => {
-      const loadingSlot = await resolveMediaSlot(
-        CONNECT4_SLOT_NAMES.loading,
-        'video'
-      );
-      if (!mounted) return;
-      setLoadingMedia(loadingSlot);
-      setLoadProgress(28);
-
-      setStageLabel(
-        lang === 'my'
-          ? 'မောင်ဖိုးသား 3D ဇာတ်ကောင် ဖွင့်နေပါသည်...'
-          : 'Loading Maung Pho Thar 3D...'
-      );
-      const [bgSlot, kidIdleRaw] = await Promise.all([
-        resolveMediaSlot(CONNECT4_SLOT_NAMES.roomBg, 'video'),
-        resolveMediaSlot(CONNECT4_SLOT_NAMES.kid.idle, 'video'),
-      ]);
-      if (!mounted) return;
-      setRoomBg(bgSlot);
-      setLoadProgress(55);
-
-      const prepareSingleKid = async (
-        slot: ResolvedAsset
-      ): Promise<ResolvedAsset> => {
-        if (slot.kind === 'image' && slot.url) {
-          const processedUrl = await prepareKidImage(slot.url);
-          return { kind: 'image', url: processedUrl };
-        }
-        if (slot.kind === 'video' && slot.url) {
-          await preloadVideoElement(slot.url, 6000);
-          return slot;
-        }
-        return EMPTY_ASSET;
-      };
-
-      const preloadBgPromise =
-        bgSlot.kind === 'video' && bgSlot.url
-          ? preloadVideoElement(bgSlot.url, 4000)
-          : bgSlot.kind === 'image' && bgSlot.url
-          ? new Promise<void>((res) => {
-              const img = new Image();
-              img.onload = () => res();
-              img.onerror = () => res();
-              img.src = bgSlot.url!;
-            })
-          : Promise.resolve();
-
-      const [kidIdleReady] = await Promise.all([
-        prepareSingleKid(kidIdleRaw),
-        preloadBgPromise,
-      ]);
-      if (!mounted) return;
-
-      setKidAssets((prev) => ({ ...prev, idle: kidIdleReady }));
-      setLoadProgress(92);
-      setStageLabel(lang === 'my' ? 'အဆင်သင့်ဖြစ်ပါပြီ!' : 'Ready to Play!');
-
-      finishLoading();
-
-      // Background preload for remaining moods
-      const [thinkingRaw, droppingRaw, happyRaw, cryingRaw] = await Promise.all(
-        [
-          resolveMediaSlot(CONNECT4_SLOT_NAMES.kid.thinking, 'video'),
-          resolveMediaSlot(CONNECT4_SLOT_NAMES.kid.dropping, 'video'),
-          resolveMediaSlot(CONNECT4_SLOT_NAMES.kid.happy, 'video'),
-          resolveMediaSlot(CONNECT4_SLOT_NAMES.kid.crying, 'video'),
-        ]
-      );
-      const [thinking, dropping, happy, crying] = await Promise.all([
-        prepareSingleKid(thinkingRaw),
-        prepareSingleKid(droppingRaw),
-        prepareSingleKid(happyRaw),
-        prepareSingleKid(cryingRaw),
-      ]);
-      if (!mounted) return;
-      setKidAssets((prev) => ({
-        ...prev,
-        thinking,
-        dropping,
-        happy,
-        crying,
-      }));
-    };
-
-    runPreload();
-
-    return () => {
-      mounted = false;
-      window.clearTimeout(safetyTimer);
-    };
-  }, [match?.id, lang]);
 
   const grid: Array<Array<string | null>> = useMemo(() => {
     if (Array.isArray(match?.c4Board) && match.c4Board.length === 6) {
@@ -633,7 +122,6 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
   const isFinished = match?.status === 'finished';
   const isPvp = Boolean(match?.isRealtimePvp && players.length >= 2);
   const isMyTurn =
-    !isLoadingScene &&
     !isFinished &&
     (isPvp
       ? match?.turnUserId === currentUserId
@@ -665,11 +153,6 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
     currentUserId,
   ]);
 
-  const activeKidAsset: ResolvedAsset = useMemo(() => {
-    const moodAsset = kidAssets[kidMood];
-    if (moodAsset.kind !== 'none' && moodAsset.url) return moodAsset;
-    return kidAssets.idle;
-  }, [kidAssets, kidMood]);
 
   const winningSet = useMemo(() => {
     const set = new Set<string>();
@@ -793,41 +276,11 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
       className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden select-none bg-[radial-gradient(ellipse_at_50%_-10%,#2a3f74_0%,#16244a_44%,#0a1128_74%,#050914_100%)]"
     >
       {/* 1. 3D ROOM BACKGROUND */}
-      {roomBg.kind === 'video' && roomBg.url && (
-        <video
-          key={roomBg.url}
-          src={roomBg.url}
-          autoPlay
-          loop
-          muted
-          playsInline
-          onCanPlay={(e) => e.currentTarget.play().catch(() => {})}
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none opacity-80"
-        />
-      )}
-      {roomBg.kind === 'image' && roomBg.url && (
-        <img
-          src={roomBg.url}
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none opacity-80"
-        />
-      )}
       <div className="absolute inset-0 bg-gradient-to-b from-[#060913]/42 via-transparent to-[#060913]/55 pointer-events-none" />
       {/* Village-night depth layers over the room */}
       <VillageBackdrop reduced={reduced} driftX={driftX} driftY={driftY} />
 
       {/* 2. LOADING VIDEO OVERLAY */}
-      <AnimatePresence>
-        {isLoadingScene && (
-          <Connect4LoadingOverlay
-            lang={lang}
-            progress={loadProgress}
-            media={loadingMedia}
-            stageLabel={stageLabel}
-            onSkip={() => setIsLoadingScene(false)}
-          />
-        )}
-      </AnimatePresence>
 
       {/* 3. RESPONSIVE PLAY STAGE */}
       <div
@@ -881,19 +334,8 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
           }}
           className="relative z-10 w-[66%] sm:w-[63%] aspect-square -mb-[26%] sm:-mb-[25%] pointer-events-none flex items-end justify-center"
         >
-          {activeKidAsset.kind === 'video' && activeKidAsset.url ? (
-            <KidVideoRenderer
-              key={activeKidAsset.url}
-              src={activeKidAsset.url}
-              loop={kidMood !== 'dropping'}
-            />
-          ) : activeKidAsset.kind === 'image' && activeKidAsset.url ? (
-            <img
-              src={activeKidAsset.url}
-              alt="Maung Pho Thar"
-              className="w-full h-full object-contain object-bottom brightness-[0.96] contrast-[1.03] drop-shadow-[0_14px_24px_rgba(0,0,0,0.7)]"
-            />
-          ) : null}
+          <PhoThar3D mood={kidMood} label={lang === 'my' ? 'မောင်ဖိုးသား' : 'Maung Pho Thar'}
+            className="w-full h-full" />
         </motion.div>
 
         {/* 3D LACQUERED-WOOD BOARD standing in perspective (z-20, in front of kid) */}

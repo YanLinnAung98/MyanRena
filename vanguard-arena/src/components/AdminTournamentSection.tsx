@@ -252,7 +252,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
     const saved = await updateTournamentFields(
       tr.id,
       { status: 'ongoing', matchups, featuredOnBillboard: true },
-      `🚀 ${tr.title} စတင်ပြီး ပွဲစဉ် ${matchups.length} ခု ဖန်တီးလိုက်ပါပြီ! ကစားသမားများ ချက်ချင်းဝင်ဆော့နိုင်ပါပြီ။`
+      `✦ ${tr.title} စတင်ပြီး ပွဲစဉ် ${matchups.length} ခု ဖန်တီးလိုက်ပါပြီ! ကစားသမားများ ချက်ချင်းဝင်ဆော့နိုင်ပါပြီ။`
     );
     if (!saved) return;
 
@@ -263,7 +263,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
         stripUndefined({
           id: notiId,
           targetUserId: 'ALL',
-          title: `🏆 LIVE: ${tr.title}`,
+          title: `★ LIVE: ${tr.title}`,
           message: `ပြိုင်ပွဲ စတင်နေပါပြီ! စာရင်းသွင်းထားသော ကစားသမားများ Tournaments ထဲဝင်၍ "ပွဲစဉ် ဝင်ဆော့မည်" ခလုတ်ကို နှိပ်ကာ ချက်ချင်းယှဉ်ပြိုင်နိုင်ပါပြီ။`,
           type: 'broadcast',
           senderName: 'Vanguard Arena Official',
@@ -444,7 +444,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
           stripUndefined({
             id: personalNotiId,
             targetUserId: targetUser.id,
-            title: `🎁 ဂုဏ်ယူပါတယ်! ${giftTpl.nameMy} ရရှိပါပြီ`,
+            title: `✦ ဂုဏ်ယူပါတယ်! ${giftTpl.nameMy} ရရှိပါပြီ`,
             message: `${giftModalTournament.title} (${placement.toUpperCase()}) ဆုအဖြစ် +${bonus} XP နှင့် အထူးလက်ဆောင်ကို သင့် Profile တွင် ထည့်သွင်းပေးပြီးပါပြီ။ ${giftNote}`,
             type: 'message',
             senderName: 'Vanguard Admin Awards',
@@ -460,7 +460,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
             stripUndefined({
               id: bId,
               targetUserId: 'ALL',
-              title: `🏆 ပြိုင်ပွဲဆုရှင် ဂုဏ်ပြုမှတ်တမ်း`,
+              title: `★ ပြိုင်ပွဲဆုရှင် ဂုဏ်ပြုမှတ်တမ်း`,
               message: `${giftModalTournament.title} တွင် ${placement.toUpperCase()} ဆုရရှိသော ${targetUser.displayName} (${targetUser.gameId}) အား ${giftTpl.nameMy} နှင့် +${bonus} XP ချီးမြှင့်လိုက်ပါသည်!`,
               type: 'broadcast',
               senderName: 'Vanguard Arena Official',

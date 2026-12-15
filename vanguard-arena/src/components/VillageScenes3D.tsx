@@ -1,7 +1,8 @@
 import React from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Language, UserProfile } from '../types.ts';
-import { WiseOwl3D } from './WiseOwl3D.tsx';
+import { OwlScene3D, RpsKids3D } from './Lazy3D.tsx';
+import type { OwlMood3D, RpsChoice3D } from './Real3DStage.tsx';
 import { soundEngine } from '../utils/sound.ts';
 
 
@@ -768,8 +769,7 @@ const QuizContestantAvatar: React.FC<{
   const [imageFailed, setImageFailed] = React.useState(false);
   const reduce = useReducedMotion();
   React.useEffect(() => setImageFailed(false), [avatarUrl, isBot]);
-  const botPortrait = `${import.meta.env.BASE_URL}assets/ttt-girl-idle.png`;
-  const portrait = avatarUrl || (isBot ? botPortrait : '');
+  const portrait = avatarUrl || '';
   return (
     <div className="quiz-contestant relative">
       <motion.div
@@ -889,33 +889,17 @@ export const WiseOwlTreeQuizScene: React.FC<{
         onPointerLeave={parallax.onPointerLeave}
         style={{ perspective: 1100 }}
       >
-        <img className="quiz-forest-art" src={`${import.meta.env.BASE_URL}assets/wise-owl-forest-arena.svg`} alt="" aria-hidden="true" />
-        <VillageBackdrop layer={parallax.layer} />
-        <div className="quiz-forest-vignette" aria-hidden="true" style={{ zIndex: 2 }} />
-        <div className="quiz-forest-stars" aria-hidden="true"><i>✦</i><i>✧</i><i>·</i><i>✦</i><i>·</i><i>✧</i></div>
-        <div className="quiz-owl-halo" aria-hidden="true" />
-        {/* ground platform the contestants stand on */}
-        <StonePlatform
-          className="absolute pointer-events-none"
-          style={{ left: '50%', bottom: -34, width: 'min(92%,620px)', transform: 'translateX(-50%)', zIndex: 2, opacity: 0.92 }}
+        <OwlScene3D
+          mood={(cheeringKidId || flashedOpt?.correct === true
+            ? 'happy'
+            : owlDiving || flashedOpt?.correct === false
+              ? 'sad'
+              : 'asking') as OwlMood3D}
+          label={lang === 'my' ? 'ပညာရှိ ဇီးကွက် 3D' : 'Wise Owl 3D'}
+          className="absolute inset-0 w-full h-full"
         />
-        <motion.div
-          animate={
-            owlDiving && !reduce
-              ? { y: 74, x: '-50%', scale: 1.08, rotate: [0, -14, 14, 0] }
-              : { y: 0, x: '-50%', scale: 1, rotate: 0 }
-          }
-          transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-          className="quiz-owl-character v3d-preserve"
-        >
-          <div>
-            <div style={{ transform: `translate3d(${(parallax.p.x * 10).toFixed(1)}px, ${(parallax.p.y * 5).toFixed(1)}px, 46px)`, transition: 'transform .45s cubic-bezier(.2,.8,.3,1)' }}>
-              <WiseOwl3D mood={cheeringKidId ? 'happy' : owlDiving ? 'thinking' : 'asking'} questionNumber={idx + 1} />
-            </div>
-          </div>
-          {cheeringKidId && !reduce && <SparkBurst count={18} spread={105} confetti />}
-        </motion.div>
-        <div className="quiz-player-row" style={{ transform: 'translateZ(30px)' }}>
+        <div className="quiz-forest-vignette" aria-hidden="true" style={{ zIndex: 2, pointerEvents: 'none' }} />
+        <div className="quiz-player-row" style={{ transform: 'translateZ(30px)', paddingTop: 8 }}>
           {players.slice(0, 8).map((pl) => (
             <div key={pl.id} className={`quiz-player-seat ${pl.id === currentUser.id ? 'is-you' : ''}`}>
               <QuizContestantAvatar
@@ -1094,7 +1078,7 @@ export const VillageRpsScene: React.FC<{
       setShaking(false);
       setPendingChoice(null);
       onPick(choice);
-    }, 450);
+    }, 950);
   };
 
   const labelOf = (choice: string) =>
@@ -1111,49 +1095,8 @@ export const VillageRpsScene: React.FC<{
   const p1RoundWins = match.scores?.[p1.id] ?? 0;
   const p2RoundWins = match.scores?.[p2.id] ?? 0;
   const p1Avatar = p1.avatarUrl || currentUser.avatarUrl || '';
-  const p2Avatar = isPvp ? (p2.avatarUrl || '') : `${import.meta.env.BASE_URL}assets/ttt-girl-idle.png`;
+  const p2Avatar = isPvp ? (p2.avatarUrl || '') : '';
   const revealKey = lr ? `${round}:${lr.p1Choice}:${lr.p2Choice}:${lr.winnerId || ''}` : '';
-
-  const PlayerCard = ({ player, avatar, side, winner, loser, roundWins }: {
-    player: any; avatar: string; side: 'blue' | 'pink'; winner: boolean; loser: boolean; roundWins: number;
-  }) => (
-    <motion.div
-      className={`rps-competitor rps-competitor-${side} v3d-preserve ${winner ? 'is-winner' : ''} ${loser ? 'is-loser' : ''}`}
-      style={{ transformPerspective: 950, position: 'relative', zIndex: 3 }}
-      animate={
-        reduce
-          ? { y: 0, x: 0, scale: 1, rotateY: 0 }
-          : winner
-          ? { y: [0, -13, -6], x: 0, scale: 1.045, rotateY: side === 'blue' ? 5 : -5 }
-          : loser
-          ? { y: 9, x: [0, -4, 4, 0], scale: 0.955, rotateY: side === 'blue' ? 10 : -10 }
-          : { y: [0, -3, 0], x: 0, scale: 1, rotateY: side === 'blue' ? 7 : -7 }
-      }
-      transition={{
-        duration: winner ? 0.7 : loser ? 0.5 : 3,
-        repeat: !winner && !loser && !reduce ? Infinity : 0,
-        ease: 'easeInOut',
-      }}
-    >
-      {winner && !reduce && <span className="v3d-winner-glow" aria-hidden="true" />}
-      <div className="rps-competitor-art" style={{ transform: 'translateZ(34px)', boxShadow: '0 16px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22)' }}>
-        {avatar ? <img src={avatar} alt="" /> : <span>{(player.displayName || 'P').slice(0, 1).toUpperCase()}</span>}
-        {winner && <i>♛</i>}
-      </div>
-      <div className="rps-competitor-meta" style={{ transform: 'translateZ(22px)' }}>
-        <b>{player.displayName || (side === 'pink' ? 'မပုတု' : 'Player')}</b>
-        <small>{side === 'pink' && !isPvp ? 'BOT • MEDIUM' : side === 'blue' ? 'CHALLENGER' : 'PLAYER 02'}</small>
-        <span className="v3d-pips" aria-label={`${roundWins}/${winsNeeded}`}>
-          {Array.from({ length: winsNeeded }, (_, i) => (
-            <span key={i} className={`v3d-pip ${i < roundWins ? 'on' : ''}`} />
-          ))}
-        </span>
-        {winner && <em>{lang === 'my' ? 'အနိုင်ရသူ' : 'ROUND WINNER'}</em>}
-      </div>
-      <span className="v3d-contact-shadow" aria-hidden="true" />
-      {winner && !reduce && <SparkBurst count={14} spread={78} confetti />}
-    </motion.div>
-  );
 
   const ResultEmblem = ({ choice, state, flip }: { choice?: string; state: 'winner' | 'loser' | 'draw' | 'idle'; flip?: boolean }) => (
     <motion.span
@@ -1212,21 +1155,39 @@ export const VillageRpsScene: React.FC<{
         onPointerLeave={parallax.onPointerLeave}
         style={{ perspective: 1150 }}
       >
-        <VillageBackdrop layer={parallax.layer} />
-        <StonePlatform
-          className="absolute pointer-events-none"
-          style={{
-            left: '50%', bottom: 46, width: 'min(90%,680px)',
-            transform: `translateX(-50%) translate3d(${(parallax.p.x * 5).toFixed(1)}px,0,0)`,
-            transition: 'transform .45s cubic-bezier(.2,.8,.3,1)',
-            zIndex: 1,
-          }}
-        />
-        <div className="rps-competitors v3d-preserve" style={{ zIndex: 3 }}>
-          <PlayerCard player={p1} avatar={p1Avatar} side="blue" winner={p1Wins} loser={p2Wins} roundWins={p1RoundWins} />
+        <div className="relative flex-1 min-h-0 w-full" style={{ zIndex: 3 }}>
+          <RpsKids3D
+            phase={shaking ? 'pumping' : lr ? 'reveal' : 'idle'}
+            p1Choice={(lr?.p1Choice as RpsChoice3D) || null}
+            p2Choice={(lr?.p2Choice as RpsChoice3D) || null}
+            winner={lr ? (isDrawRound ? 'draw' : p1Wins ? 'p1' : p2Wins ? 'p2' : null) : null}
+            label={lang === 'my' ? '3D ကလေးနှစ်ယောက် ကျောက်တုံး စက္ကူ ကတ်ကြေး ဆော့နေသည်' : 'Two 3D kids playing rock paper scissors'}
+            className="absolute inset-0 w-full h-full"
+          />
+          {/* Name plates over the 3D kids */}
+          <div className="absolute left-2 sm:left-5 bottom-1.5 flex flex-col items-start gap-1 pointer-events-none" style={{ zIndex: 4 }}>
+            <span className="px-3 py-1 rounded-full bg-[#0c1734]/85 border border-sky-300/50 text-xs sm:text-[13px] font-bold text-sky-50 backdrop-blur-md shadow-[0_8px_20px_rgba(0,0,0,.55)]">
+              {p1.displayName || (lang === 'my' ? 'သင်' : 'You')}
+            </span>
+            <span className="v3d-pips ml-1" aria-label={`${p1RoundWins}/${winsNeeded}`}>
+              {Array.from({ length: winsNeeded }, (_, i) => (
+                <span key={i} className={`v3d-pip ${i < p1RoundWins ? 'on' : ''}`} />
+              ))}
+            </span>
+          </div>
+          <div className="absolute right-2 sm:right-5 bottom-1.5 flex flex-col items-end gap-1 pointer-events-none" style={{ zIndex: 4 }}>
+            <span className="px-3 py-1 rounded-full bg-[#0c1734]/85 border border-pink-300/50 text-xs sm:text-[13px] font-bold text-pink-50 backdrop-blur-md shadow-[0_8px_20px_rgba(0,0,0,.55)]">
+              {p2.displayName || (lang === 'my' ? 'မပုတု' : 'Ma Pu Tu')}
+            </span>
+            <span className="v3d-pips mr-1" aria-label={`${p2RoundWins}/${winsNeeded}`}>
+              {Array.from({ length: winsNeeded }, (_, i) => (
+                <span key={i} className={`v3d-pip ${i < p2RoundWins ? 'on' : ''}`} />
+              ))}
+            </span>
+          </div>
           <motion.div
-            className={`rps-versus ${shaking ? 'is-shaking' : ''}`}
-            style={{ transformPerspective: 700, transformStyle: 'preserve-3d', boxShadow: '0 0 0 5px rgba(11,23,56,.8),0 14px 28px rgba(0,0,0,.55),0 0 34px rgba(255,180,72,.5),inset 0 -8px 14px rgba(122,77,20,.6)' }}
+            className={`rps-versus absolute left-1/2 top-2 -translate-x-1/2 ${shaking ? 'is-shaking' : ''}`}
+            style={{ transformPerspective: 700, transformStyle: 'preserve-3d', zIndex: 4, boxShadow: '0 0 0 5px rgba(11,23,56,.8),0 14px 28px rgba(0,0,0,.55),0 0 34px rgba(255,180,72,.5),inset 0 -8px 14px rgba(122,77,20,.6)' }}
             animate={
               reduce
                 ? { rotateY: 0, scale: 1 }
@@ -1236,13 +1197,12 @@ export const VillageRpsScene: React.FC<{
                 ? { rotateY: [0, 360], scale: [1, 1.22, 1] }
                 : { rotateY: [0, 14, -14, 0], scale: 1 }
             }
-            transition={{ duration: shaking ? 0.45 : lr ? 0.7 : 4.5, repeat: !shaking && !lr && !reduce ? Infinity : 0, ease: 'easeInOut' }}
+            transition={{ duration: shaking ? 0.9 : lr ? 0.7 : 4.5, repeat: !shaking && !lr && !reduce ? Infinity : 0, ease: 'easeInOut' }}
             key={shaking ? 'shake' : revealKey || 'idle'}
           >
             <span style={{ transform: 'translateZ(20px)' }}>VS</span>
             <i />
           </motion.div>
-          <PlayerCard player={p2} avatar={p2Avatar} side="pink" winner={p2Wins} loser={p1Wins} roundWins={p2RoundWins} />
         </div>
         <div className="rps-result-panel v3d-plaque" aria-live="polite" style={{ zIndex: 4, overflow: 'visible' }}>
           {shaking ? (

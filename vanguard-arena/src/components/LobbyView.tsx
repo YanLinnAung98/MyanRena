@@ -177,11 +177,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   </div>
 
                   <div className="relative space-y-3 border-t border-amber-200/15 bg-[#0d1830]/95 px-3.5 py-3.5">
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col items-start gap-2">
                       <p className="min-w-0 text-sm leading-snug text-slate-200">
                         {isMy ? game.taglineMy : game.taglineEn}
                       </p>
-                      <span className="aaa-chip shrink-0 !px-2.5 !py-1">{isMy ? game.paceMy : game.paceEn}</span>
+                      <span className="aaa-chip shrink-0 self-start !px-2.5 !py-1">{isMy ? game.paceMy : game.paceEn}</span>
                     </div>
                     <span
                       aria-hidden="true"

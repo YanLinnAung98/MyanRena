@@ -47,8 +47,8 @@ export const ShareProfileModal: React.FC<ShareProfileModalProps> = ({
 
   const shareMessage =
     lang === 'my'
-      ? `⚔️ Vanguard Arena မှာ ${player.displayName} (${player.gameId}) နဲ့ လာရောက်ယှဉ်ပြိုင်လိုက်ပါ!\n🏆 Rank: ${player.rank || 'Silver'} | ${player.xp || 0} XP | Win Rate: ${winRate}%\n👉 ${shareUrl}`
-      : `⚔️ Challenge ${player.displayName} (${player.gameId}) on Vanguard Arena!\n🏆 Rank: ${player.rank || 'Silver'} | ${player.xp || 0} XP | Win Rate: ${winRate}%\n👉 ${shareUrl}`;
+      ? `✦ Vanguard Arena မှာ ${player.displayName} (${player.gameId}) နဲ့ လာရောက်ယှဉ်ပြိုင်လိုက်ပါ!\n★ Rank: ${player.rank || 'Silver'} | ${player.xp || 0} XP | Win Rate: ${winRate}%\n👉 ${shareUrl}`
+      : `✦ Challenge ${player.displayName} (${player.gameId}) on Vanguard Arena!\n★ Rank: ${player.rank || 'Silver'} | ${player.xp || 0} XP | Win Rate: ${winRate}%\n👉 ${shareUrl}`;
 
   const handleCopyLink = async () => {
     try {

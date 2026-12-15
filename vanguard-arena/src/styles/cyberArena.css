@@ -2529,3 +2529,167 @@ html[data-graphics='low'] .mr-legend-aura, html[data-graphics='low'] .mr-legend-
   .aaa-mode-card:hover:not(:disabled), .aaa-mode-card:active:not(:disabled),
   .aaa-bottomnav button:active { transform: none; }
 }
+
+/* ==========================================================================
+   AAA LAYER 2 (2026-12-15) — whole-game international AAA UI pass.
+   Every surface (landing, HUD, lobby, setup, VS, match HUD, result,
+   profile/settings/leaderboard/tournament/social, modals, toasts) shares
+   the ornate navy/antique-gold kit. Additive overrides only.
+   ========================================================================== */
+
+/* Burmese readability floor: nothing below 12px, shaping-safe */
+.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\] {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+.lang-my *, :lang(my) * { letter-spacing: normal !important; }
+
+/* Cinematic village-night backdrop for every screen */
+.cyber-bg {
+  background:
+    radial-gradient(ellipse 70% 46% at 50% -12%, rgba(242, 200, 120, .14), transparent 62%),
+    radial-gradient(ellipse 55% 42% at 88% 6%, rgba(64, 110, 190, .22), transparent 60%),
+    radial-gradient(ellipse 60% 46% at 6% 108%, rgba(20, 90, 80, .2), transparent 62%),
+    linear-gradient(180deg, #0b1526 0%, #070d1a 52%, #05080f 100%);
+}
+
+/* All panels become ornate navy/gold frames (modals, cards, sheets) */
+.cyber-panel {
+  border: 1px solid rgba(224, 170, 78, .34);
+  background:
+    linear-gradient(165deg, rgba(24, 40, 66, .94), rgba(10, 18, 34, .97) 58%, rgba(6, 11, 22, .98));
+  box-shadow:
+    var(--aaa-bevel),
+    0 18px 44px rgba(0, 0, 0, .48),
+    0 0 0 1px rgba(6, 11, 22, .85),
+    0 0 0 3px rgba(201, 140, 59, .1);
+}
+.cyber-panel:focus-within { border-color: rgba(242, 200, 120, .62); }
+
+/* Primary gold CTA everywhere (landing PLAY, setup START, result) */
+.cyber-cta-gold {
+  color: #241503;
+  background: linear-gradient(180deg, #ffe9b8 0%, #f2c878 34%, #e0aa4e 62%, #b97f2e 100%);
+  border: 1px solid #8a5a1d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .75),
+    inset 0 -3px 0 rgba(122, 74, 16, .55),
+    0 12px 30px rgba(201, 140, 59, .38),
+    0 2px 0 #6d4713;
+}
+.cyber-cta-gold:active:not(:disabled) {
+  transform: translateY(2px) scale(.985);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .6),
+    0 4px 14px rgba(201, 140, 59, .3), 0 0 0 #6d4713;
+}
+
+/* Lobby game cards: framed, lifting, lantern-lit on hover/press */
+.mr-game-card, .mr-interactive-card {
+  border: 1px solid rgba(224, 170, 78, .38) !important;
+  background: linear-gradient(165deg, rgba(24, 40, 66, .95), rgba(8, 14, 26, .98)) !important;
+  box-shadow: var(--aaa-bevel), 0 16px 38px rgba(0, 0, 0, .46) !important;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.mr-game-card:hover, .mr-interactive-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(242, 200, 120, .85) !important;
+  box-shadow: var(--aaa-bevel), 0 24px 48px rgba(0, 0, 0, .55),
+    0 0 32px rgba(242, 200, 120, .22) !important;
+}
+.mr-game-card:active, .mr-interactive-card:active { transform: scale(.97); }
+.mr-game-card:focus-visible, .mr-interactive-card:focus-visible {
+  outline: 3px solid var(--aaa-gold-200); outline-offset: 2px;
+}
+.mr-page-hero, .mr-arena-banner {
+  border: 1px solid rgba(224, 170, 78, .42) !important;
+  box-shadow: var(--aaa-bevel), 0 20px 46px rgba(0, 0, 0, .5),
+    inset 0 -40px 60px rgba(6, 11, 22, .45) !important;
+}
+
+/* Match HUD versus plates */
+.mr-match-scoreboard {
+  border: 1px solid rgba(224, 170, 78, .5) !important;
+  background:
+    radial-gradient(ellipse 55% 170% at 50% -60%, rgba(242, 200, 120, .2), transparent 62%),
+    linear-gradient(180deg, rgba(20, 34, 58, .96), rgba(7, 12, 22, .97)) !important;
+  box-shadow: var(--aaa-bevel), 0 16px 38px rgba(0, 0, 0, .52),
+    0 0 0 3px rgba(201, 140, 59, .12) !important;
+}
+.mr-player-score { text-shadow: 0 0 12px rgba(242, 200, 120, .45); }
+
+/* Inputs / selects / textareas: carved navy wells with gold focus */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, textarea {
+  border: 1px solid rgba(224, 170, 78, .34) !important;
+  background: linear-gradient(180deg, rgba(5, 9, 18, .92), rgba(10, 18, 34, .92)) !important;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, .65), inset 0 -1px 0 rgba(255, 243, 214, .07);
+  color: var(--aaa-ink);
+  min-height: 44px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none !important;
+  border-color: rgba(242, 200, 120, .85) !important;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, .65), 0 0 0 3px rgba(242, 200, 120, .22),
+    0 0 22px rgba(242, 200, 120, .18);
+}
+input[type="range"] { accent-color: #e0aa4e; }
+input[type="checkbox"], input[type="radio"] { accent-color: #e0aa4e; width: 20px; height: 20px; }
+
+/* Every button gets press feedback + visible focus, no exceptions */
+button { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled) { transition: transform .12s ease, filter .12s ease; }
+button:not(:disabled):active { transform: scale(.96); }
+button:focus-visible { outline: 3px solid var(--aaa-gold-200); outline-offset: 2px; }
+button:disabled { cursor: not-allowed; }
+
+/* Headings: antique-gold display treatment */
+h1, h2, .font-display {
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .55);
+}
+
+/* Gold scrollbar */
+* { scrollbar-width: thin; scrollbar-color: rgba(201, 140, 59, .65) rgba(8, 14, 26, .6); }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #e0aa4e, #8a5a1d);
+  border-radius: 999px; border: 2px solid rgba(8, 14, 26, .8);
+}
+*::-webkit-scrollbar-track { background: rgba(8, 14, 26, .55); }
+
+/* Selection + tap polish */
+::selection { background: rgba(242, 200, 120, .4); color: #fff8e6; }
+
+/* Result / ceremony panels glow */
+.quiz-finish-panel, .rps-result-panel {
+  border: 1px solid rgba(242, 200, 120, .6) !important;
+  box-shadow: var(--aaa-bevel), 0 20px 46px rgba(0, 0, 0, .55),
+    0 0 36px rgba(242, 200, 120, .2) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-game-card, .mr-interactive-card, button:not(:disabled) { transition: none !important; }
+  .mr-game-card:hover, .mr-interactive-card:hover,
+  .mr-game-card:active, .mr-interactive-card:active,
+  button:not(:disabled):active { transform: none; }
+  .cyber-cta-gold::after { display: none; }
+}
+
+/* Quiz stage: 3D owl scene fills the stage; contestant seats stay compact */
+.quiz-forest-stage::before, .quiz-forest-stage::after { display: none; }
+.quiz-player-row { padding: 6px 10px 26px !important; }
+.quiz-contestant-art { width: 52px !important; height: 58px !important; }
+@media (max-width: 650px) {
+  .quiz-contestant-art { width: 44px !important; height: 50px !important; }
+  .quiz-player-row { padding: 4px 6px 24px !important; }
+}
+.quiz-contestant { padding: 6px 8px 7px !important; }
+.quiz-contestant-name { font-size: 12px !important; }
+.quiz-contestant-art { width: 40px !important; height: 44px !important; }
+.quiz-player-row { padding-bottom: 20px !important; }
+.quiz-player-row { padding: 96px 10px 24px !important; }
+.quiz-forest-stage { min-height: 278px !important; }
+@media (max-width: 650px) {
+  .quiz-player-row { padding: 92px 6px 22px !important; }
+  .quiz-forest-stage { min-height: 262px !important; }
+}

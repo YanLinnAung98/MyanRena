@@ -7,7 +7,8 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { getPrimaryAssetBase, type ResolvedAsset } from '../config/connect4Assets.ts';
+import { MaPuTu3D } from './Lazy3D.tsx';
+import type { KidMood3D } from './Real3DStage.tsx';
 
 export interface TicTacToeBoardProps {
   lang?: 'my' | 'en' | string;
@@ -19,15 +20,21 @@ export interface TicTacToeBoardProps {
   onLeaveFinished?: () => void;
 }
 
-const TTT_ASSET_BASE = getPrimaryAssetBase();
-export const TTT_KID_BOT_AVATAR_DATA_URI = `${TTT_ASSET_BASE}ttt-girl-idle.png`;
+export const TTT_KID_BOT_AVATAR_DATA_URI =
+  'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' +
+    '<defs><radialGradient id="g" cx="38%" cy="30%" r="80%">' +
+    '<stop offset="0%" stop-color="#f6d98a"/><stop offset="55%" stop-color="#c9973f"/>' +
+    '<stop offset="100%" stop-color="#7c4a16"/></radialGradient></defs>' +
+    '<circle cx="48" cy="48" r="46" fill="url(#g)"/>' +
+    '<circle cx="48" cy="48" r="38" fill="#16244a"/>' +
+    '<text x="48" y="60" font-size="30" font-weight="900" fill="#f3cf7d" text-anchor="middle">✦</text></svg>');
 export function getTicTacToeBotName(lang: string, difficulty?: string): string {
   const base = lang === 'my' ? 'မပုတု' : 'Ma Pu Tu';
   return difficulty ? `${base} (${difficulty.toUpperCase()})` : base;
 }
 
 const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-const EMPTY: ResolvedAsset = { kind: 'none', url: null };
 const STARS = [
   [6,8],[14,20],[22,6],[31,14],[42,5],[55,11],[63,4],[71,16],[80,7],[88,18],
   [94,9],[10,32],[90,30],[36,22],[67,26],[48,18],[26,28],[76,34],
@@ -116,27 +123,8 @@ const PieceMark: React.FC<{ symbol: 'X' | 'O'; ghost?: boolean }> = ({ symbol, g
   </svg>
 );
 
-const CharacterMedia: React.FC<{ asset: ResolvedAsset; fallback?: string; mood: 'idle'|'win'|'lose'; reduced: boolean }> = ({ asset, fallback, mood, reduced }) => (
-  <motion.div
-    className="relative w-full flex items-end justify-center"
-    animate={reduced ? undefined : mood === 'win' ? { y:[0,-10,0], rotate:[0,-2,2,0] } : mood === 'lose' ? { y:[0,3,0] } : { y:[0,-4,0] }}
-    transition={{ duration: mood === 'idle' ? 3.8 : 0.8, repeat: mood === 'idle' ? Infinity : 0, ease: 'easeInOut' }}
-  >
-    {mood !== 'idle'
-      ? <img src={mood === 'win' ? `${TTT_ASSET_BASE}ttt-girl-dance.jpg` : `${TTT_ASSET_BASE}ttt-girl-cry.jpg`} alt="" className="w-full max-h-[34dvh] sm:max-h-[44dvh] object-contain object-bottom rounded-2xl drop-shadow-[0_16px_22px_rgba(0,0,0,0.65)]" />
-      : asset.kind === 'video' && asset.url
-        ? <video src={asset.url} autoPlay muted loop playsInline className="w-full max-h-[34dvh] sm:max-h-[44dvh] object-contain object-bottom drop-shadow-[0_16px_22px_rgba(0,0,0,0.65)]" />
-        : asset.kind === 'image' && asset.url
-          ? <img src={asset.url} alt="" className="w-full max-h-[34dvh] sm:max-h-[44dvh] object-contain object-bottom drop-shadow-[0_16px_22px_rgba(0,0,0,0.65)]" />
-          : fallback
-            ? <img src={fallback} alt="" className="w-full max-h-[34dvh] sm:max-h-[44dvh] object-contain object-bottom drop-shadow-[0_16px_22px_rgba(0,0,0,0.65)]" />
-            : <div className="text-4xl text-amber-300">✦</div>}
-  </motion.div>
-);
 
 export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match, currentUserId, onSelectCell, onCellClick, onMove, onLeaveFinished }) => {
-  const [scene, setScene] = useState<ResolvedAsset>(EMPTY);
-  const [kid, setKid] = useState<ResolvedAsset>(EMPTY);
   const reduced = useReducedMotion() ?? false;
 
   // Pointer parallax tilt (subtle; off for reduced motion / touch drag).
@@ -157,11 +145,6 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
   };
   const onPointerLeave = () => { px.set(0); py.set(0); };
 
-  useEffect(() => {
-    // Tic-Tac-Toe owns its own art direction and never borrows Connect 4 media.
-    setScene({ kind: 'image', url: `${TTT_ASSET_BASE}ttt-village-bg.jpg` });
-    setKid({ kind: 'image', url: TTT_KID_BOT_AVATAR_DATA_URI });
-  }, []);
 
   const board: Array<string|null> = useMemo(() => Array.isArray(match?.tttBoard) && match.tttBoard.length === 9 ? match.tttBoard : Array(9).fill(null), [match?.tttBoard]);
   const players = Array.isArray(match?.players) ? match.players : [];
@@ -197,7 +180,25 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
   // Mood is Ma Pu Tu's (the opponent), i.e. opposite the player's result:
   // player wins -> she cries ('lose'); player loses -> she dances ('win');
   // draw -> idle. (Previously inverted: she danced when beaten.)
-  const mood = isFinished ? isDraw ? 'idle' : didWin ? 'lose' : 'win' : 'idle';
+  // 3D Ma Pu Tu mood: dances on her win, cries on loss, thinks on her
+  // turn, placing gesture right after a piece lands.
+  const filledCount = board.filter(Boolean).length;
+  const prevFilledRef = useRef(filledCount);
+  const [placing, setPlacing] = useState(false);
+  useEffect(() => {
+    if (filledCount > prevFilledRef.current && !isFinished) {
+      setPlacing(true);
+      const t = window.setTimeout(() => setPlacing(false), 900);
+      prevFilledRef.current = filledCount;
+      return () => window.clearTimeout(t);
+    }
+    prevFilledRef.current = filledCount;
+  }, [filledCount, isFinished]);
+  const kidMood3D: KidMood3D = isFinished
+    ? isDraw ? 'draw' : didWin ? 'lose' : 'win'
+    : placing ? 'placing'
+    : !isMyTurn ? 'thinking'
+    : 'idle';
   const handlePress = (index:number) => {
     if (!isMyTurn || board[index] !== null) return;
     if (onSelectCell) onSelectCell(index);
@@ -214,12 +215,6 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
       className="relative isolate flex flex-col w-full h-full min-h-0 overflow-hidden select-none text-amber-50 px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5"
       aria-label="Tic-Tac-Toe game"
     >
-      {scene.url && (
-        <div
-          className="absolute inset-0 -z-20 bg-center bg-cover saturate-[0.9]"
-          style={{ backgroundImage: `linear-gradient(180deg,rgba(10,17,40,.42),rgba(10,17,40,.30) 40%,rgba(6,10,24,.72)),url("${scene.url}")` }}
-        />
-      )}
       <div className="absolute inset-0 -z-10"><VillageBackdrop reduced={reduced} driftX={driftX} driftY={driftY} /></div>
 
       <header className="relative z-10 flex items-center justify-between gap-3 shrink-0">
@@ -408,9 +403,9 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
         </motion.div>
 
         {/* Ma Pu Tu standing in the scene */}
-        <div className="flex flex-col items-center gap-2 w-16 sm:w-44 shrink-0 self-center">
-          <CharacterMedia asset={kid} fallback={TTT_KID_BOT_AVATAR_DATA_URI} mood={mood as any} reduced={reduced} />
-          <div className="w-[78%] h-2.5 -mt-1 rounded-[50%] bg-black/60 blur-[6px]" />
+        <div className="flex flex-col items-center gap-1 w-24 sm:w-52 shrink-0 self-center">
+          <MaPuTu3D mood={kidMood3D} label={opponentName}
+            className="w-full h-[36dvh] sm:h-[48dvh] max-h-[430px]" />
           <span className="max-w-full truncate px-2.5 py-1 rounded-full bg-[#0c1734]/80 border border-amber-200/30 text-xs font-semibold text-amber-50">{opponentName}</span>
         </div>
       </main>
