@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Language, UserProfile } from '../types.ts';
 import { WiseOwl3D } from './WiseOwl3D.tsx';
 import { soundEngine } from '../utils/sound.ts';
@@ -38,6 +38,367 @@ const RpsHand: React.FC<{ choice?: string; className?: string }> = ({ choice, cl
     </svg>
   );
 };
+
+/* ============================================================================
+   3D AAA VILLAGE-NIGHT KIT (CSS 3D + SVG, no WebGL)
+   Scoped styles live here because cyberArena.css is owned elsewhere.
+   All rules are prefixed .v3d- or hang off .v3d-root / .v3d-my.
+============================================================================ */
+const V3D_STYLE = `
+.v3d-root{perspective:1200px}
+.v3d-layer{position:absolute;inset:-4%;pointer-events:none;will-change:transform}
+.v3d-preserve{transform-style:preserve-3d}
+@keyframes v3dSway{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg)}}
+@keyframes v3dTwinkle{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes v3dBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes v3dShock{0%{transform:translate(-50%,-50%) scale(.25);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.9);opacity:0}}
+@keyframes v3dSpark{0%{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot,0deg)) scale(.15);opacity:0}}
+@keyframes v3dConfetti{0%{transform:translate(-50%,-50%) rotate(0deg);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--spin,540deg));opacity:0}}
+@keyframes v3dGlowPulse{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(1)}50%{opacity:.95;transform:translate(-50%,-50%) scale(1.14)}}
+@keyframes v3dLanternFlicker{0%,100%{opacity:.82}45%{opacity:1}70%{opacity:.9}}
+.v3d-sway{transform-origin:50% 0;animation:v3dSway 5.5s ease-in-out infinite}
+.v3d-sway-slow{transform-origin:50% 0;animation:v3dSway 8s ease-in-out infinite}
+.v3d-twinkle{animation:v3dTwinkle 2.6s ease-in-out infinite}
+.v3d-bob{animation:v3dBob 3.2s ease-in-out infinite}
+.v3d-flicker{animation:v3dLanternFlicker 3.4s ease-in-out infinite}
+.v3d-shockwave{position:absolute;left:50%;top:50%;width:150px;height:150px;border-radius:50%;border:3px solid rgba(255,214,130,.9);box-shadow:0 0 24px rgba(255,190,80,.65),inset 0 0 24px rgba(255,190,80,.45);pointer-events:none;animation:v3dShock .85s cubic-bezier(.16,.84,.44,1) forwards}
+.v3d-spark{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:2px;pointer-events:none;animation:v3dSpark .85s cubic-bezier(.16,.84,.44,1) forwards}
+.v3d-confetti{position:absolute;left:50%;top:38%;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:v3dConfetti 1.5s cubic-bezier(.2,.7,.4,1) forwards}
+.v3d-winner-glow{position:absolute;left:50%;top:50%;width:118%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,205,95,.38),rgba(255,170,50,.12) 45%,transparent 70%);pointer-events:none;animation:v3dGlowPulse 1.6s ease-in-out infinite}
+/* Floating plaque thickness: extruded bottom edge + contact shadow */
+.v3d-plaque{transform-style:preserve-3d;box-shadow:inset 0 1px 0 rgba(255,240,200,.28),inset 0 -10px 18px rgba(0,0,0,.35),0 7px 0 rgba(24,14,6,.85),0 18px 30px rgba(0,0,0,.5),0 26px 44px rgba(0,0,0,.35)}
+.v3d-plaque-edge{position:absolute;left:6px;right:6px;bottom:-7px;height:8px;border-radius:0 0 14px 14px;background:linear-gradient(180deg,#6b4a22,#2c1a0a);transform:rotateX(-58deg);transform-origin:top;pointer-events:none}
+/* Carved-wood question sign with gold trim */
+.v3d-wood{position:relative;background:linear-gradient(180deg,rgba(92,58,28,.97),rgba(58,36,17,.98) 55%,rgba(40,24,11,.99))!important;border:2px solid rgba(232,185,92,.75)!important;box-shadow:inset 0 1px 0 rgba(255,230,170,.35),inset 0 0 0 4px rgba(30,17,7,.55),inset 0 -14px 24px rgba(0,0,0,.4),0 7px 0 rgba(20,11,4,.9),0 20px 36px rgba(0,0,0,.5)!important}
+.v3d-wood::after{content:"";position:absolute;inset:5px;border:1px solid rgba(255,214,130,.35);border-radius:13px;pointer-events:none}
+.v3d-rivet{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9b0,#d99a35 55%,#7a4d14);box-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;z-index:2}
+.v3d-chain{position:absolute;top:-15px;width:5px;height:16px;border-radius:3px;background:repeating-linear-gradient(180deg,#e8b95c 0 3px,#7a4d14 3px 6px);opacity:.85;pointer-events:none}
+.v3d-answer{overflow:visible!important;transform-style:preserve-3d}
+.v3d-answer .quiz-answer-index{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;color:#3a2408;background:radial-gradient(circle at 35% 30%,#ffedb5,#e8b95c 55%,#9a6a24);box-shadow:inset 0 -3px 6px rgba(90,55,10,.55),0 4px 10px rgba(0,0,0,.45);transform:translateZ(26px)}
+.v3d-answer .quiz-answer-text{transform:translateZ(18px)}
+.v3d-answer .quiz-answer-arrow{transform:translateZ(18px)}
+.v3d-check-badge{position:absolute;top:-13px;right:-9px;z-index:5;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:#06281a;font-size:16px;font-weight:1000;background:radial-gradient(circle at 35% 30%,#c9ffe2,#3ddc97 60%,#12995f);box-shadow:0 0 18px rgba(61,220,151,.75),0 5px 12px rgba(0,0,0,.45);pointer-events:none}
+.v3d-cross-badge{position:absolute;top:-13px;right:-9px;z-index:5;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:#fff;font-size:15px;font-weight:1000;background:radial-gradient(circle at 35% 30%,#ffc2cd,#f0446a 60%,#9c1230);box-shadow:0 0 18px rgba(240,68,106,.7),0 5px 12px rgba(0,0,0,.45);pointer-events:none}
+.v3d-contact-shadow{position:absolute;left:50%;bottom:-9px;width:78%;height:16px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.62),transparent 70%);pointer-events:none}
+.v3d-pips{display:flex;gap:5px;align-items:center}
+.v3d-pip{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(255,214,130,.65);background:rgba(10,16,34,.85)}
+.v3d-pip.on{background:radial-gradient(circle at 35% 30%,#fff3c4,#f5bd4e 60%,#a8741f);box-shadow:0 0 10px rgba(245,189,78,.85)}
+/* Burmese: never below 12px, never letter-spaced (shaping safety) */
+.v3d-my .rps-roundbar strong,.v3d-my .rps-competitor-meta b,.v3d-my .rps-competitor-meta em,
+.v3d-my .rps-result-panel b,.v3d-my .rps-result-panel small,.v3d-my .rps-prompt,
+.v3d-my .rps-choice-heading,.v3d-my .rps-choice-heading small,.v3d-my .rps-choice-card b,
+.v3d-my .rps-choice-card small,.v3d-my .rps-arena-footnote,
+.v3d-my .quiz-brandmark strong,.v3d-my .quiz-round-chip>span,.v3d-my .quiz-stage-caption,
+.v3d-my .quiz-question-label,.v3d-my .quiz-answer-heading,.v3d-my .quiz-answer-heading small,
+.v3d-my .quiz-waiting-card,.v3d-my .quiz-arena-footer,.v3d-my .quiz-contestant-name,
+.v3d-my .quiz-you-tag,.v3d-my .quiz-finish-copy small,.v3d-my .quiz-finish-copy strong,
+.v3d-my .quiz-finish-copy>span{font-size:12px!important;letter-spacing:normal!important;line-height:1.45}
+.v3d-my .rps-choice-card small{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){
+  .v3d-sway,.v3d-sway-slow,.v3d-twinkle,.v3d-bob,.v3d-flicker,.v3d-winner-glow{animation:none!important}
+  .v3d-shockwave,.v3d-spark,.v3d-confetti{display:none!important}
+}
+`;
+
+const V3DStyle: React.FC = () => <style>{V3D_STYLE}</style>;
+
+/** Subtle pointer parallax (mouse/pen only; touch keeps native scrolling). */
+const useParallax = (enabled: boolean) => {
+  const [p, setP] = React.useState({ x: 0, y: 0 });
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (!enabled || e.pointerType === 'touch') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    setP({
+      x: ((e.clientX - r.left) / r.width - 0.5) * 2,
+      y: ((e.clientY - r.top) / r.height - 0.5) * 2,
+    });
+  };
+  const onPointerLeave = () => setP({ x: 0, y: 0 });
+  const layer = (depth: number): React.CSSProperties => ({
+    transform: `translate3d(${(p.x * depth).toFixed(1)}px, ${(p.y * depth * 0.55).toFixed(1)}px, 0) scale(1.07)`,
+    transition: 'transform .45s cubic-bezier(.2,.8,.3,1)',
+  });
+  return { p, onPointerMove, onPointerLeave, layer };
+};
+
+/* Deterministic particle burst (sparks / confetti), replayed by remount key. */
+const SPARK_COLORS = ['#ffd97a', '#f5a83c', '#fff3c4', '#7dd3fc', '#f9a8d4'];
+const SparkBurst: React.FC<{ count?: number; spread?: number; confetti?: boolean }> = ({
+  count = 16,
+  spread = 92,
+  confetti = false,
+}) => (
+  <span className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ zIndex: 6 }}>
+    {Array.from({ length: count }, (_, i) => {
+      const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.37;
+      const dist = spread * (0.55 + ((i * 37) % 10) / 16);
+      const dx = confetti ? Math.cos(angle) * dist * 0.8 : Math.cos(angle) * dist;
+      const dy = confetti ? 70 + ((i * 53) % 70) : Math.sin(angle) * dist - 14;
+      return (
+        <span
+          key={i}
+          className={confetti ? 'v3d-confetti' : 'v3d-spark'}
+          style={
+            {
+              background: SPARK_COLORS[i % SPARK_COLORS.length],
+              boxShadow: `0 0 9px ${SPARK_COLORS[i % SPARK_COLORS.length]}`,
+              animationDelay: `${(i % 5) * 0.045}s`,
+              '--dx': `${dx.toFixed(0)}px`,
+              '--dy': `${dy.toFixed(0)}px`,
+              '--rot': `${(i * 47) % 180}deg`,
+              '--spin': `${360 + ((i * 71) % 360)}deg`,
+            } as React.CSSProperties
+          }
+        />
+      );
+    })}
+  </span>
+);
+
+/* Sculpted RPS emblems — faceted stone / layered parchment / metallic blades. */
+const RpsEmblem: React.FC<{ choice?: string; className?: string }> = ({ choice, className = 'w-16 h-16' }) => {
+  const uid = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  if (choice === 'paper') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
+        <defs>
+          <linearGradient id={`${uid}parch`} x1="0" y1="0" x2="0.7" y2="1">
+            <stop offset="0%" stopColor="#fff6d8" /><stop offset="45%" stopColor="#f3d894" />
+            <stop offset="100%" stopColor="#c99a4b" />
+          </linearGradient>
+          <linearGradient id={`${uid}parchBack`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#d9b26a" /><stop offset="100%" stopColor="#8a5f27" />
+          </linearGradient>
+          <radialGradient id={`${uid}seal`} cx="38%" cy="32%" r="75%">
+            <stop offset="0%" stopColor="#ff9d9d" /><stop offset="55%" stopColor="#d63a4e" />
+            <stop offset="100%" stopColor="#7f1024" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="48" cy="88" rx="30" ry="5.5" fill="rgba(0,0,0,.45)" />
+        <g transform="rotate(-9 48 48)">
+          <path d="M24 14 h46 l8 10 v52 a6 6 0 0 1 -6 6 H24 a6 6 0 0 1 -6 -6 V20 a6 6 0 0 1 6 -6Z" fill={`url(#${uid}parchBack)`} stroke="#6e4a1c" strokeWidth="2" />
+        </g>
+        <g transform="rotate(4 48 48)">
+          <path d="M26 10 h40 l12 13 v53 a6 6 0 0 1 -6 6 H26 a6 6 0 0 1 -6 -6 V16 a6 6 0 0 1 6 -6Z" fill={`url(#${uid}parch)`} stroke="#8a5f27" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M66 10 v13 h12Z" fill="#e8c87e" stroke="#8a5f27" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M66 10 l12 13 H70 a4 4 0 0 1 -4 -4Z" fill="#fff0c0" opacity=".75" />
+          <g stroke="#9a6a24" strokeWidth="2.6" strokeLinecap="round" opacity=".72">
+            <path d="M30 32 h34" /><path d="M30 42 h38" /><path d="M30 52 h30" />
+          </g>
+          <path d="M24 18 q24 -6 44 2" fill="none" stroke="#fffbe8" strokeWidth="3" strokeLinecap="round" opacity=".65" />
+          <circle cx="62" cy="68" r="11" fill={`url(#${uid}seal)`} stroke="#6d0d1f" strokeWidth="1.8" />
+          <path d="M62 61 l2.1 4.4 4.8.6 -3.5 3.3 1 4.7 -4.4 -2.4 -4.4 2.4 1 -4.7 -3.5 -3.3 4.8 -.6Z" fill="#ffe9a8" />
+          <path d="M20 76 v-52" stroke="#fff6d8" strokeWidth="2.4" strokeLinecap="round" opacity=".8" />
+        </g>
+      </svg>
+    );
+  }
+  if (choice === 'scissors') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
+        <defs>
+          <linearGradient id={`${uid}blade`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#f4f9ff" /><stop offset="42%" stopColor="#a9c2dc" />
+            <stop offset="72%" stopColor="#5f7d9e" /><stop offset="100%" stopColor="#d7e6f5" />
+          </linearGradient>
+          <linearGradient id={`${uid}grip`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ffe9a8" /><stop offset="55%" stopColor="#d99a35" />
+            <stop offset="100%" stopColor="#7a4d14" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="48" cy="89" rx="29" ry="5.5" fill="rgba(0,0,0,.45)" />
+        {/* rear blade */}
+        <path d="M52 52 L84 8 q3 -4 2 2 L60 58Z" fill={`url(#${uid}blade)`} stroke="#42597a" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M55 50 L82 12" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity=".8" />
+        {/* front blade */}
+        <path d="M44 52 L12 8 q-3 -4 -2 2 L36 58Z" fill={`url(#${uid}blade)`} stroke="#42597a" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M41 50 L14 12" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity=".9" />
+        <path d="M44 54 L34 66 M52 54 L62 66" stroke="#8a5f27" strokeWidth="6" strokeLinecap="round" />
+        {/* finger rings */}
+        <ellipse cx="30" cy="76" rx="13" ry="11" fill="none" stroke={`url(#${uid}grip)`} strokeWidth="6.5" transform="rotate(-18 30 76)" />
+        <ellipse cx="66" cy="76" rx="13" ry="11" fill="none" stroke={`url(#${uid}grip)`} strokeWidth="6.5" transform="rotate(18 66 76)" />
+        <ellipse cx="30" cy="76" rx="13" ry="11" fill="none" stroke="#fff3c4" strokeWidth="1.6" opacity=".65" transform="rotate(-18 30 76)" />
+        {/* pivot screw */}
+        <circle cx="48" cy="54" r="7" fill={`url(#${uid}grip)`} stroke="#6e4a1c" strokeWidth="1.8" />
+        <path d="M44.5 54 h7" stroke="#5c3a10" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="45.5" cy="51.5" r="1.8" fill="#fffbe8" />
+      </svg>
+    );
+  }
+  /* rock — faceted stone */
+  return (
+    <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={`${uid}stone`} x1="0" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stopColor="#b8c7dd" /><stop offset="45%" stopColor="#7186a3" />
+          <stop offset="100%" stopColor="#3c4c63" />
+        </linearGradient>
+        <linearGradient id={`${uid}stoneHi`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#e8f1fd" /><stop offset="100%" stopColor="#93a9c4" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="48" cy="87" rx="32" ry="6" fill="rgba(0,0,0,.5)" />
+      <path d="M18 72 L12 44 L30 20 L56 10 L80 26 L86 54 L74 78 L40 84Z" fill={`url(#${uid}stone)`} stroke="#26344a" strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M30 20 L56 10 L62 34 L42 44 L24 38Z" fill={`url(#${uid}stoneHi)`} opacity=".95" />
+      <path d="M56 10 L80 26 L74 50 L62 34Z" fill="#8499b5" />
+      <path d="M12 44 L24 38 L42 44 L38 70 L18 72Z" fill="#5a6f8c" />
+      <path d="M42 44 L62 34 L74 50 L66 76 L38 70Z" fill="#46586f" />
+      <path d="M74 50 L86 54 L74 78 L66 76Z" fill="#33445c" />
+      <path d="M38 70 L66 76 L74 78 L40 84 L18 72Z" fill="#2b3a50" />
+      <g stroke="#26344a" strokeWidth="1.7" strokeLinecap="round" opacity=".75" fill="none">
+        <path d="M42 44 L48 58 L44 68" /><path d="M62 34 L58 48" /><path d="M30 20 L34 32" />
+      </g>
+      <path d="M24 34 L38 18" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity=".75" />
+      <g fill="#ffd97a">
+        <circle cx="52" cy="24" r="2" /><circle cx="68" cy="42" r="1.7" /><circle cx="34" cy="56" r="1.6" />
+      </g>
+      <path d="M14 66 q34 14 68 2" fill="none" stroke="#f5a83c" strokeWidth="2.4" strokeLinecap="round" opacity=".55" />
+    </svg>
+  );
+};
+
+/* Village-night backdrop layers: moon+stars / pagoda+hills / lantern strings.
+   Each layer is parallax-shifted by depth from the parent. */
+const LanternString: React.FC<{ className?: string; count?: number; sag?: number }> = ({
+  className = '',
+  count = 7,
+  sag = 26,
+}) => (
+  <svg viewBox="0 0 400 90" className={className} aria-hidden="true" preserveAspectRatio="none">
+    <path d={`M-6 4 Q200 ${4 + sag * 2} 406 4`} fill="none" stroke="rgba(20,14,8,.85)" strokeWidth="2.4" />
+    {Array.from({ length: count }, (_, i) => {
+      const t = (i + 0.5) / count;
+      const x = -6 + t * 412;
+      const y = 4 + 4 * sag * t * (1 - t);
+      const warm = i % 3 !== 1;
+      return (
+        <g key={i} className="v3d-flicker" style={{ animationDelay: `${i * 0.45}s` }}>
+          <line x1={x} y1={y} x2={x} y2={y + 7} stroke="rgba(20,14,8,.9)" strokeWidth="1.8" />
+          <ellipse cx={x} cy={y + 19} rx="10" ry="12.5" fill={warm ? '#f6b73c' : '#e85d75'} opacity=".96" />
+          <ellipse cx={x} cy={y + 19} rx="4.6" ry="12.5" fill={warm ? '#ffd97a' : '#ffb3c0'} />
+          <ellipse cx={x} cy={y + 19} rx="16" ry="17" fill={warm ? 'rgba(246,183,60,.22)' : 'rgba(232,93,117,.2)'} />
+          <rect x={x - 4} y={y + 5} width="8" height="3.4" rx="1.4" fill="#7a4d14" />
+          <path d={`M${x} ${y + 31.5} v6`} stroke="#d99a35" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+    })}
+  </svg>
+);
+
+const PagodaSilhouette: React.FC<{ className?: string; fill?: string }> = ({
+  className = '',
+  fill = 'rgba(8,16,36,.92)',
+}) => (
+  <svg viewBox="0 0 200 190" className={className} aria-hidden="true">
+    <g fill={fill}>
+      <path d="M100 2 l3.5 16 h-7Z" />
+      <circle cx="100" cy="24" r="4.5" />
+      <path d="M100 28 q26 8 34 24 q-34 -9 -68 0 q8 -16 34 -24Z" />
+      <rect x="82" y="52" width="36" height="14" rx="2" />
+      <path d="M100 62 q34 10 44 30 q-44 -12 -88 0 q10 -20 44 -30Z" />
+      <rect x="74" y="92" width="52" height="16" rx="2" />
+      <path d="M100 104 q42 12 54 36 q-54 -14 -108 0 q12 -24 54 -36Z" />
+      <path d="M64 140 h72 l8 50 h-88Z" />
+    </g>
+    <g fill="#ffd97a" opacity=".9">
+      <rect x="95" y="150" width="10" height="16" rx="4" />
+      <circle cx="78" cy="158" r="2.6" /><circle cx="122" cy="158" r="2.6" />
+      <circle cx="100" cy="99" r="2.4" /><circle cx="100" cy="59" r="2.2" />
+    </g>
+    <path d="M100 28 q26 8 34 24 M100 62 q34 10 44 30 M100 104 q42 12 54 36" fill="none" stroke="rgba(255,205,110,.5)" strokeWidth="1.8" />
+  </svg>
+);
+
+const VillageBackdrop: React.FC<{ layer: (depth: number) => React.CSSProperties }> = ({ layer }) => (
+  <>
+    {/* far: moon + stars */}
+    <div className="v3d-layer" style={{ ...layer(-7), zIndex: 0 }} aria-hidden="true">
+      <div
+        className="absolute rounded-full"
+        style={{
+          top: '4%', right: '9%', width: 54, height: 54,
+          background: 'radial-gradient(circle at 38% 34%,#fffbe8,#f7e3ac 58%,#d9b26a)',
+          boxShadow: '0 0 34px 12px rgba(247,227,172,.35),0 0 90px 34px rgba(247,227,172,.16)',
+        }}
+      />
+      {[
+        [8, 12], [20, 6], [34, 16], [52, 8], [66, 18], [80, 6], [14, 30], [90, 26], [44, 26], [72, 34],
+      ].map(([l, t], i) => (
+        <span
+          key={i}
+          className="absolute v3d-twinkle"
+          style={{
+            left: `${l}%`, top: `${t}%`, width: i % 3 === 0 ? 4 : 2.6, height: i % 3 === 0 ? 4 : 2.6,
+            borderRadius: '50%', background: '#ffe9b0', boxShadow: '0 0 8px #ffd97a',
+            animationDelay: `${i * 0.35}s`,
+          }}
+        />
+      ))}
+    </div>
+    {/* mid: pagoda + hills */}
+    <div className="v3d-layer" style={{ ...layer(-13), zIndex: 0 }} aria-hidden="true">
+      <svg viewBox="0 0 800 220" className="absolute bottom-0 left-0 w-full" style={{ height: '46%' }} preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 150 Q140 84 300 128 T620 108 T800 138 V220 H0Z" fill="rgba(10,26,44,.72)" />
+        <path d="M0 186 Q180 128 380 164 T800 168 V220 H0Z" fill="rgba(6,18,34,.88)" />
+      </svg>
+      <div className="absolute" style={{ left: '6%', bottom: '19%', width: '15%', maxWidth: 118, opacity: 0.95 }}>
+        <PagodaSilhouette className="w-full h-auto" />
+      </div>
+      <div className="absolute" style={{ right: '5%', bottom: '16%', width: '11%', maxWidth: 86, opacity: 0.8 }}>
+        <PagodaSilhouette className="w-full h-auto" fill="rgba(10,22,46,.85)" />
+      </div>
+    </div>
+    {/* near: lantern strings */}
+    <div className="v3d-layer" style={{ ...layer(9), zIndex: 1 }} aria-hidden="true">
+      <div className="v3d-sway absolute top-0 left-0" style={{ width: 'min(62%,560px)' }}>
+        <LanternString className="w-full" count={6} sag={20} />
+      </div>
+      <div className="v3d-sway-slow absolute top-0 right-0" style={{ width: 'min(62%,560px)' }}>
+        <LanternString className="w-full" count={6} sag={24} />
+      </div>
+    </div>
+    {/* warm lantern wash + vignette so foreground belongs in the scene */}
+    <div
+      className="absolute inset-0 pointer-events-none"
+      style={{
+        zIndex: 1,
+        background:
+          'radial-gradient(ellipse at 50% 88%,rgba(245,168,60,.20),transparent 55%),radial-gradient(ellipse at 12% 8%,rgba(246,183,60,.13),transparent 42%),radial-gradient(ellipse at 88% 8%,rgba(246,183,60,.13),transparent 42%),linear-gradient(180deg,transparent 55%,rgba(3,8,20,.55))',
+      }}
+      aria-hidden="true"
+    />
+  </>
+);
+
+/* Raised circular stone duel platform (perspective ellipses + gold ring). */
+const StonePlatform: React.FC<{ className?: string; style?: React.CSSProperties }> = ({ className = '', style }) => (
+  <svg viewBox="0 0 640 210" className={className} style={style} aria-hidden="true">
+    <defs>
+      <radialGradient id="v3dStoneTop" cx="50%" cy="42%" r="65%">
+        <stop offset="0%" stopColor="#4d5f7d" /><stop offset="55%" stopColor="#33445e" />
+        <stop offset="100%" stopColor="#1d2a40" />
+      </radialGradient>
+      <linearGradient id="v3dStoneWall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#2c3c56" /><stop offset="100%" stopColor="#101b2e" />
+      </linearGradient>
+    </defs>
+    <ellipse cx="320" cy="188" rx="300" ry="20" fill="rgba(0,0,0,.55)" />
+    <path d="M36 96 a284 74 0 0 0 568 0 l-14 52 a270 62 0 0 1 -540 0Z" fill="url(#v3dStoneWall)" />
+    <g stroke="rgba(140,170,210,.28)" strokeWidth="2">
+      <path d="M110 148 v34 M200 162 v34 M320 168 v34 M440 162 v34 M530 148 v34" />
+    </g>
+    <ellipse cx="320" cy="96" rx="284" ry="74" fill="url(#v3dStoneTop)" stroke="#5f789c" strokeWidth="2.5" />
+    <ellipse cx="320" cy="96" rx="252" ry="63" fill="none" stroke="rgba(232,185,92,.9)" strokeWidth="3.5" />
+    <ellipse cx="320" cy="96" rx="252" ry="63" fill="none" stroke="rgba(255,233,176,.85)" strokeWidth="7" strokeDasharray="3 26" />
+    <ellipse cx="320" cy="96" rx="196" ry="47" fill="none" stroke="rgba(150,180,220,.4)" strokeWidth="2" />
+    <ellipse cx="320" cy="96" rx="128" ry="30" fill="rgba(245,168,60,.10)" stroke="rgba(232,185,92,.55)" strokeWidth="2" />
+    <g stroke="rgba(150,180,220,.3)" strokeWidth="2">
+      <path d="M320 26 v18 M320 148 v18 M92 96 h34 M514 96 h34 M160 48 l22 12 M458 132 l22 12 M480 48 l-22 12 M182 132 l-22 12" />
+    </g>
+    <ellipse cx="320" cy="92" rx="210" ry="52" fill="rgba(255,214,140,.07)" />
+  </svg>
+);
 
 /* ============================================================================
    HELPER: Cute 3D-Styled Myanmar Village Kid Character (Dance / Cry / Bonked)
@@ -396,7 +757,7 @@ export const VillageTicTacToeScene: React.FC<{
 };
 
 /* ============================================================================
-   2. WISE OWL TREE QUIZ (Tree Owl + Seated Kids + Dive-Down Head Bonk!)
+   2. WISE OWL TREE QUIZ — 3D village-night stage, owl perch, floating plaques
 ============================================================================ */
 const QuizContestantAvatar: React.FC<{
   name: string;
@@ -405,15 +766,24 @@ const QuizContestantAvatar: React.FC<{
   state: 'idle' | 'dancing' | 'bonked';
 }> = ({ name, avatarUrl, isBot = false, state }) => {
   const [imageFailed, setImageFailed] = React.useState(false);
+  const reduce = useReducedMotion();
   React.useEffect(() => setImageFailed(false), [avatarUrl, isBot]);
   const botPortrait = `${import.meta.env.BASE_URL}assets/ttt-girl-idle.png`;
   const portrait = avatarUrl || (isBot ? botPortrait : '');
   return (
-    <div className="quiz-contestant">
+    <div className="quiz-contestant relative">
       <motion.div
-        className={`quiz-contestant-art ${state === 'bonked' ? 'is-bonked' : ''}`}
-        animate={state === 'dancing' ? { y: [0, -9, 0, -6, 0], rotate: [-4, 4, -4, 4, 0] } : state === 'bonked' ? { y: [0, 5, -2, 0], rotate: [0, -8, 8, 0], scaleY: [1, .86, 1] } : { y: [0, -3, 0] }}
-        transition={{ duration: state === 'dancing' ? .65 : state === 'bonked' ? .5 : 3, repeat: state === 'idle' ? Infinity : 0, ease: 'easeInOut' }}
+        className={`quiz-contestant-art relative ${state === 'bonked' ? 'is-bonked' : ''}`}
+        animate={
+          reduce
+            ? { y: 0, rotate: 0 }
+            : state === 'dancing'
+            ? { y: [0, -9, 0, -6, 0], rotate: [-4, 4, -4, 4, 0] }
+            : state === 'bonked'
+            ? { y: [0, 5, -2, 0], rotate: [0, -8, 8, 0], scaleY: [1, 0.86, 1] }
+            : { y: [0, -3, 0] }
+        }
+        transition={{ duration: state === 'dancing' ? 0.65 : state === 'bonked' ? 0.5 : 3, repeat: state === 'idle' && !reduce ? Infinity : 0, ease: 'easeInOut' }}
       >
         {portrait && !imageFailed ? (
           <img
@@ -431,7 +801,9 @@ const QuizContestantAvatar: React.FC<{
           </div>
         )}
         <span className="quiz-contestant-spark" aria-hidden="true">✦</span>
+        {state === 'dancing' && !reduce && <SparkBurst count={10} spread={52} />}
       </motion.div>
+      <span className="v3d-contact-shadow" aria-hidden="true" style={{ bottom: 22 }} />
       <span className="quiz-contestant-name">{name}</span>
     </div>
   );
@@ -444,6 +816,8 @@ export const WiseOwlTreeQuizScene: React.FC<{
   isPvp: boolean;
   onAnswer: (oIdx: number) => void;
 }> = ({ lang, match, currentUser, isPvp, onAnswer }) => {
+  const reduce = useReducedMotion();
+  const parallax = useParallax(!reduce);
   const players: any[] = match.players || [currentUser];
   const riddles = match.riddles || [];
   const idx = Math.min(match.riddleIndex || 0, Math.max(0, riddles.length - 1));
@@ -452,6 +826,21 @@ export const WiseOwlTreeQuizScene: React.FC<{
   const [cheeringKidId, setCheeringKidId] = React.useState<string | null>(null);
   const [owlDiving, setOwlDiving] = React.useState(false);
   const [flashedOpt, setFlashedOpt] = React.useState<{ idx: number; correct: boolean | null } | null>(null);
+
+  /* Display-only countdown ring, read from the same deadline MatchArena uses. */
+  const turnDeadline: number | null = typeof match.turnDeadline === 'number' ? match.turnDeadline : null;
+  const [nowMs, setNowMs] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    if (!turnDeadline || match.status === 'finished') return;
+    setNowMs(Date.now());
+    const t = window.setInterval(() => setNowMs(Date.now()), 250);
+    return () => window.clearInterval(t);
+  }, [turnDeadline, match.status]);
+  const secondsLeft = turnDeadline && match.status !== 'finished'
+    ? Math.max(0, Math.ceil((turnDeadline - nowMs) / 1000))
+    : null;
+  const timerTotal = typeof match.turnTimeLimit === 'number' && match.turnTimeLimit > 0 ? match.turnTimeLimit : 30;
+  const timerFrac = secondsLeft === null ? 1 : Math.min(1, Math.max(0, secondsLeft / timerTotal));
 
   if (!current) return null;
   const questionText = lang === 'my' ? current.questionMy || current.question : current.questionEn || current.question;
@@ -481,27 +870,53 @@ export const WiseOwlTreeQuizScene: React.FC<{
     }
   };
 
+  const ringR = 15.5;
+  const ringC = 2 * Math.PI * ringR;
+  const timerUrgent = secondsLeft !== null && secondsLeft <= 5;
+
   return (
-    <div className="quiz-arena">
+    <div className={`quiz-arena v3d-root ${lang === 'my' ? 'v3d-my' : ''}`}>
+      <V3DStyle />
       <div className="quiz-topline">
         <div className="quiz-brandmark"><span>✦</span><div><small>MYANRENA · KNOWLEDGE ARENA</small><strong>{lang === 'my' ? 'ပညာရှိ ဇီးကွက် ဉာဏ်စမ်း' : 'WISE OWL CHALLENGE'}</strong></div></div>
         <div className="quiz-round-chip"><span>{lang === 'my' ? 'အဆင့်' : 'QUESTION'}</span><b>{idx + 1}<i>/{riddles.length}</i></b></div>
       </div>
 
-      <section className="quiz-forest-stage" aria-label={lang === 'my' ? 'ပညာရှိဇီးကွက် ဉာဏ်စမ်းကွင်း' : 'Wise Owl knowledge arena'}>
+      <section
+        className="quiz-forest-stage"
+        aria-label={lang === 'my' ? 'ပညာရှိဇီးကွက် ဉာဏ်စမ်းကွင်း' : 'Wise Owl knowledge arena'}
+        onPointerMove={parallax.onPointerMove}
+        onPointerLeave={parallax.onPointerLeave}
+        style={{ perspective: 1100 }}
+      >
         <img className="quiz-forest-art" src={`${import.meta.env.BASE_URL}assets/wise-owl-forest-arena.svg`} alt="" aria-hidden="true" />
-        <div className="quiz-forest-vignette" aria-hidden="true" />
+        <VillageBackdrop layer={parallax.layer} />
+        <div className="quiz-forest-vignette" aria-hidden="true" style={{ zIndex: 2 }} />
         <div className="quiz-forest-stars" aria-hidden="true"><i>✦</i><i>✧</i><i>·</i><i>✦</i><i>·</i><i>✧</i></div>
         <div className="quiz-owl-halo" aria-hidden="true" />
+        {/* ground platform the contestants stand on */}
+        <StonePlatform
+          className="absolute pointer-events-none"
+          style={{ left: '50%', bottom: -34, width: 'min(92%,620px)', transform: 'translateX(-50%)', zIndex: 2, opacity: 0.92 }}
+        />
         <motion.div
-          animate={owlDiving ? { y: 74, x: 0, scale: 1.08, rotate: [0, -14, 14, 0] } : { y: 0, x: 0, scale: 1, rotate: 0 }}
+          animate={
+            owlDiving && !reduce
+              ? { y: 74, x: '-50%', scale: 1.08, rotate: [0, -14, 14, 0] }
+              : { y: 0, x: '-50%', scale: 1, rotate: 0 }
+          }
           transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-          className="quiz-owl-character"
+          className="quiz-owl-character v3d-preserve"
         >
-          <WiseOwl3D mood={cheeringKidId ? 'happy' : owlDiving ? 'thinking' : 'asking'} questionNumber={idx + 1} />
+          <div>
+            <div style={{ transform: `translate3d(${(parallax.p.x * 10).toFixed(1)}px, ${(parallax.p.y * 5).toFixed(1)}px, 46px)`, transition: 'transform .45s cubic-bezier(.2,.8,.3,1)' }}>
+              <WiseOwl3D mood={cheeringKidId ? 'happy' : owlDiving ? 'thinking' : 'asking'} questionNumber={idx + 1} />
+            </div>
+          </div>
+          {cheeringKidId && !reduce && <SparkBurst count={18} spread={105} confetti />}
         </motion.div>
-        <div className="quiz-player-row">
-          {players.slice(0, 8).map((pl, sIdx) => (
+        <div className="quiz-player-row" style={{ transform: 'translateZ(30px)' }}>
+          {players.slice(0, 8).map((pl) => (
             <div key={pl.id} className={`quiz-player-seat ${pl.id === currentUser.id ? 'is-you' : ''}`}>
               <QuizContestantAvatar
                 name={pl.displayName}
@@ -517,20 +932,65 @@ export const WiseOwlTreeQuizScene: React.FC<{
       </section>
 
       <AnimatePresence mode="wait">
-        <motion.section key={idx} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="quiz-question-panel">
-          <div className="quiz-question-top">
+        <motion.section
+          key={idx}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, rotateX: -14 }}
+          animate={{ opacity: 1, y: 0, rotateX: 0 }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10, rotateX: 10 }}
+          transition={{ type: 'spring', stiffness: 240, damping: 24 }}
+          style={{ transformPerspective: 900 }}
+          className="quiz-question-panel v3d-wood"
+        >
+          <span className="v3d-chain" style={{ left: 34 }} aria-hidden="true" />
+          <span className="v3d-chain" style={{ right: 34 }} aria-hidden="true" />
+          <span className="v3d-rivet" style={{ top: 8, left: 8 }} aria-hidden="true" />
+          <span className="v3d-rivet" style={{ top: 8, right: 8 }} aria-hidden="true" />
+          <span className="v3d-rivet" style={{ bottom: 8, left: 8 }} aria-hidden="true" />
+          <span className="v3d-rivet" style={{ bottom: 8, right: 8 }} aria-hidden="true" />
+          <div className="quiz-question-top relative" style={{ zIndex: 1 }}>
             <span className="quiz-question-label"><span>✦</span>{lang === 'my' ? 'ဉာဏ်စမ်းမေးခွန်း' : 'BRAIN TEASER'}</span>
-            <span className="quiz-score-pill">{score.toLocaleString()} <i>PTS</i></span>
+            <span className="flex items-center gap-2">
+              {secondsLeft !== null && (
+                <span
+                  className="relative grid place-items-center"
+                  role="timer"
+                  aria-label={lang === 'my' ? `ကျန်ချိန် ${secondsLeft} စက္ကန့်` : `${secondsLeft} seconds left`}
+                  style={{ width: 42, height: 42, filter: timerUrgent ? 'drop-shadow(0 0 9px rgba(240,68,106,.85))' : 'drop-shadow(0 3px 7px rgba(0,0,0,.5))' }}
+                >
+                  <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full" style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
+                    <circle cx="20" cy="20" r={ringR} fill="rgba(20,12,4,.72)" stroke="rgba(255,220,150,.28)" strokeWidth="4" />
+                    <circle
+                      cx="20" cy="20" r={ringR} fill="none"
+                      stroke={timerUrgent ? '#f0446a' : '#f5bd4e'} strokeWidth="4" strokeLinecap="round"
+                      strokeDasharray={ringC} strokeDashoffset={ringC * (1 - timerFrac)}
+                      style={{ transition: 'stroke-dashoffset .25s linear, stroke .3s' }}
+                    />
+                  </svg>
+                  <motion.b
+                    key={secondsLeft}
+                    initial={reduce ? false : { scale: timerUrgent ? 1.35 : 1.12 }}
+                    animate={{ scale: 1 }}
+                    className="relative text-[13px] font-black tabular-nums"
+                    style={{ color: timerUrgent ? '#ffb3c0' : '#ffe4a5' }}
+                  >
+                    {secondsLeft}
+                  </motion.b>
+                </span>
+              )}
+              <span className="quiz-score-pill">{score.toLocaleString()} <i>PTS</i></span>
+            </span>
           </div>
-          <p>{questionText}</p>
-          <div className="quiz-progress-track"><span style={{ width: `${riddles.length ? ((idx + 1) / riddles.length) * 100 : 0}%` }} /></div>
+          <p className="relative" style={{ zIndex: 1, textShadow: '0 2px 6px rgba(0,0,0,.55)' }}>{questionText}</p>
+          <div className="quiz-progress-track relative" style={{ zIndex: 1, height: 6, borderRadius: 6, boxShadow: 'inset 0 1px 3px rgba(0,0,0,.6)' }}>
+            <span style={{ width: `${riddles.length ? ((idx + 1) / riddles.length) * 100 : 0}%` }} />
+          </div>
         </motion.section>
       </AnimatePresence>
 
-      <section className="quiz-answer-section">
+      <section className="quiz-answer-section" style={{ perspective: 1000 }}>
         <div className="quiz-answer-heading"><span>{isFinished ? (lang === 'my' ? 'ပွဲရလဒ်' : 'MATCH RESULT') : lang === 'my' ? 'အဖြေမှန်ကို ရွေးချယ်ပါ' : 'CHOOSE YOUR ANSWER'}</span><small>{isFinished ? (lang === 'my' ? 'အောင်မြင်မှု' : 'FINAL STANDING') : lang === 'my' ? 'တစ်ခုသာ ရွေးပါ' : 'SELECT ONE OPTION'}</small></div>
         {isFinished ? (
-          <motion.div initial={{ opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="quiz-finish-panel">
+          <motion.div initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="quiz-finish-panel v3d-plaque relative">
             <div className="quiz-finish-medal"><span>♛</span></div>
             <div className="quiz-finish-copy">
               <small>{lang === 'my' ? 'ဉာဏ်စမ်း ပြီးဆုံးပါပြီ' : 'CHALLENGE COMPLETE'}</small>
@@ -538,6 +998,7 @@ export const WiseOwlTreeQuizScene: React.FC<{
               <span>{lang === 'my' ? 'သင့်ရဲ့ စုစုပေါင်းရမှတ်' : 'YOUR FINAL SCORE'} · <b>{score.toLocaleString()} PTS</b></span>
             </div>
             <div className="quiz-finish-xp"><b>{match.isDraw ? '+25' : match.winnerId === currentUser.id ? '+75' : '-20'}</b><small>XP</small></div>
+            {match.winnerId === currentUser.id && !reduce && <SparkBurst count={20} spread={130} confetti />}
           </motion.div>
         ) : alreadyAnswered ? (
           <div className="quiz-waiting-card"><span className="quiz-waiting-pulse" />{lang === 'my' ? 'အခြားကစားသမားများ ဖြေဆိုသည်ကို စောင့်နေပါသည်...' : 'Waiting for other players...'}</div>
@@ -545,10 +1006,43 @@ export const WiseOwlTreeQuizScene: React.FC<{
           <div className="quiz-answer-grid">
             {opts.map((opt, oIdx) => {
               const flash = flashedOpt?.idx === oIdx;
-              const cls = flash ? flashedOpt.correct === true ? 'is-correct' : flashedOpt.correct === false ? 'is-wrong' : 'is-selected' : '';
-              return <motion.button key={`${idx}_${oIdx}`} whileTap={{ scale: 0.975 }} type="button" disabled={Boolean(flashedOpt)} onClick={() => handleSelectOption(oIdx)} className={`quiz-answer-card ${cls}`}>
-                <span className="quiz-answer-index">{String(oIdx + 1).padStart(2, '0')}</span><span className="quiz-answer-text">{opt}</span><span className="quiz-answer-arrow">↗</span>
-              </motion.button>;
+              const cls = flash ? (flashedOpt.correct === true ? 'is-correct' : flashedOpt.correct === false ? 'is-wrong' : 'is-selected') : '';
+              const dimmed = Boolean(flashedOpt) && !flash;
+              return (
+                <motion.button
+                  key={`${idx}_${oIdx}`}
+                  type="button"
+                  disabled={Boolean(flashedOpt)}
+                  onClick={() => handleSelectOption(oIdx)}
+                  className={`quiz-answer-card v3d-answer v3d-plaque ${cls}`}
+                  style={{ transformPerspective: 850, minHeight: 60 }}
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, rotateX: -16 }}
+                  animate={
+                    flash && flashedOpt?.correct === false && !reduce
+                      ? { opacity: 1, y: 2, x: [0, -9, 9, -6, 6, 0], rotateX: 4, scale: 0.985 }
+                      : flash && flashedOpt?.correct === true
+                      ? { opacity: 1, y: reduce ? 0 : -7, x: 0, rotateX: reduce ? 0 : -7, scale: reduce ? 1 : 1.035 }
+                      : flash
+                      ? { opacity: 1, y: reduce ? 0 : -4, x: 0, rotateX: reduce ? 0 : -5, scale: 1.015 }
+                      : { opacity: dimmed ? 0.5 : 1, y: 0, x: 0, rotateX: 0, scale: dimmed ? 0.98 : 1, filter: dimmed ? 'saturate(.55)' : 'saturate(1)' }
+                  }
+                  transition={{ type: 'spring', stiffness: 320, damping: 22, delay: flashedOpt ? 0 : oIdx * 0.06 }}
+                  whileHover={!flashedOpt && !reduce ? { y: -5, rotateX: -7, rotateY: oIdx % 2 === 0 ? 3 : -3, scale: 1.015 } : undefined}
+                  whileTap={!flashedOpt ? { scale: 0.965, rotateX: 5, y: 2 } : undefined}
+                >
+                  <span className="v3d-plaque-edge" aria-hidden="true" />
+                  <span className="quiz-answer-index">{String(oIdx + 1).padStart(2, '0')}</span>
+                  <span className="quiz-answer-text">{opt}</span>
+                  <span className="quiz-answer-arrow">↗</span>
+                  {flash && flashedOpt?.correct === true && (
+                    <>
+                      <span className="v3d-check-badge" aria-hidden="true">✓</span>
+                      {!reduce && <SparkBurst count={16} spread={86} />}
+                    </>
+                  )}
+                  {flash && flashedOpt?.correct === false && <span className="v3d-cross-badge" aria-hidden="true">✕</span>}
+                </motion.button>
+              );
             })}
           </div>
         )}
@@ -559,7 +1053,7 @@ export const WiseOwlTreeQuizScene: React.FC<{
 };
 
 /* ============================================================================
-   3. VILLAGE RPS 3D SCENE (Two Myanmar Kids + Winner Bonks Loser's Head!)
+   3. VILLAGE RPS — 3D duel arena: stone platform, sculpted emblems, clash FX
 ============================================================================ */
 export const VillageRpsScene: React.FC<{
   lang: Language;
@@ -568,13 +1062,17 @@ export const VillageRpsScene: React.FC<{
   isPvp: boolean;
   onPick: (choice: string) => void;
 }> = ({ lang, match, currentUser, isPvp, onPick }) => {
+  const reduce = useReducedMotion();
+  const parallax = useParallax(!reduce);
   const players = match.players || [currentUser];
   const p1 = players[0] || currentUser;
   const rawP2 = players[1] || { id: 'aegis_bot', displayName: 'မပုတု' };
   const p2 = isPvp ? rawP2 : { ...rawP2, displayName: lang === 'my' ? 'မပုတု' : 'Ma Pu Tu' };
   const isFinished = match.status === 'finished';
   const myPicked = Boolean(isPvp && match.rpsPicks?.[currentUser.id]);
+  const myChoice = typeof match.rpsPicks?.[currentUser.id] === 'string' ? match.rpsPicks[currentUser.id] : null;
   const [shaking, setShaking] = React.useState(false);
+  const [pendingChoice, setPendingChoice] = React.useState<string | null>(null);
 
   const lastRevealRef = React.useRef<string>('');
   React.useEffect(() => {
@@ -590,48 +1088,115 @@ export const VillageRpsScene: React.FC<{
   const handleChoose = (choice: string) => {
     if (shaking || isFinished || myPicked) return;
     soundEngine.playClick();
+    setPendingChoice(choice);
     setShaking(true);
     window.setTimeout(() => {
       setShaking(false);
+      setPendingChoice(null);
       onPick(choice);
     }, 450);
   };
 
-  const iconOf = (choice?: string) => <RpsHand choice={choice} className="w-11 h-11" />;
   const labelOf = (choice: string) =>
     choice === 'rock' ? (lang === 'my' ? 'ကျောက်တုံး' : 'Rock')
       : choice === 'paper' ? (lang === 'my' ? 'စက္ကူ' : 'Paper')
       : (lang === 'my' ? 'ကတ်ကြေး' : 'Scissors');
-  const p1Wins = match.rpsLastRound?.winnerId === p1.id;
-  const p2Wins = match.rpsLastRound?.winnerId === p2.id;
+  const lr = match.rpsLastRound;
+  const isDrawRound = Boolean(lr && (lr.winnerId === 'draw' || lr.isDraw));
+  const p1Wins = Boolean(lr && !isDrawRound && lr.winnerId === p1.id);
+  const p2Wins = Boolean(lr && !isDrawRound && lr.winnerId === p2.id);
   const round = match.round || 1;
   const bestOf = match.bestOf || 3;
+  const winsNeeded = Math.ceil(bestOf / 2);
+  const p1RoundWins = match.scores?.[p1.id] ?? 0;
+  const p2RoundWins = match.scores?.[p2.id] ?? 0;
   const p1Avatar = p1.avatarUrl || currentUser.avatarUrl || '';
   const p2Avatar = isPvp ? (p2.avatarUrl || '') : `${import.meta.env.BASE_URL}assets/ttt-girl-idle.png`;
+  const revealKey = lr ? `${round}:${lr.p1Choice}:${lr.p2Choice}:${lr.winnerId || ''}` : '';
 
-  const PlayerCard = ({ player, avatar, side, winner, loser }: {
-    player: any; avatar: string; side: 'blue' | 'pink'; winner: boolean; loser: boolean;
+  const PlayerCard = ({ player, avatar, side, winner, loser, roundWins }: {
+    player: any; avatar: string; side: 'blue' | 'pink'; winner: boolean; loser: boolean; roundWins: number;
   }) => (
     <motion.div
-      className={`rps-competitor rps-competitor-${side} ${winner ? 'is-winner' : ''} ${loser ? 'is-loser' : ''}`}
-      animate={winner ? { y: [0, -7, 0] } : loser ? { x: [0, -3, 3, 0] } : { y: [0, -3, 0] }}
-      transition={{ duration: winner ? .65 : 3, repeat: winner ? 1 : Infinity }}
+      className={`rps-competitor rps-competitor-${side} v3d-preserve ${winner ? 'is-winner' : ''} ${loser ? 'is-loser' : ''}`}
+      style={{ transformPerspective: 950, position: 'relative', zIndex: 3 }}
+      animate={
+        reduce
+          ? { y: 0, x: 0, scale: 1, rotateY: 0 }
+          : winner
+          ? { y: [0, -13, -6], x: 0, scale: 1.045, rotateY: side === 'blue' ? 5 : -5 }
+          : loser
+          ? { y: 9, x: [0, -4, 4, 0], scale: 0.955, rotateY: side === 'blue' ? 10 : -10 }
+          : { y: [0, -3, 0], x: 0, scale: 1, rotateY: side === 'blue' ? 7 : -7 }
+      }
+      transition={{
+        duration: winner ? 0.7 : loser ? 0.5 : 3,
+        repeat: !winner && !loser && !reduce ? Infinity : 0,
+        ease: 'easeInOut',
+      }}
     >
-      <div className="rps-competitor-art">
-        {avatar ? <img src={avatar} alt="" /> : <span>{(player.displayName || 'P').slice(0,1).toUpperCase()}</span>}
+      {winner && !reduce && <span className="v3d-winner-glow" aria-hidden="true" />}
+      <div className="rps-competitor-art" style={{ transform: 'translateZ(34px)', boxShadow: '0 16px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22)' }}>
+        {avatar ? <img src={avatar} alt="" /> : <span>{(player.displayName || 'P').slice(0, 1).toUpperCase()}</span>}
         {winner && <i>♛</i>}
       </div>
-      <div className="rps-competitor-meta">
+      <div className="rps-competitor-meta" style={{ transform: 'translateZ(22px)' }}>
         <b>{player.displayName || (side === 'pink' ? 'မပုတု' : 'Player')}</b>
         <small>{side === 'pink' && !isPvp ? 'BOT • MEDIUM' : side === 'blue' ? 'CHALLENGER' : 'PLAYER 02'}</small>
+        <span className="v3d-pips" aria-label={`${roundWins}/${winsNeeded}`}>
+          {Array.from({ length: winsNeeded }, (_, i) => (
+            <span key={i} className={`v3d-pip ${i < roundWins ? 'on' : ''}`} />
+          ))}
+        </span>
         {winner && <em>{lang === 'my' ? 'အနိုင်ရသူ' : 'ROUND WINNER'}</em>}
       </div>
+      <span className="v3d-contact-shadow" aria-hidden="true" />
+      {winner && !reduce && <SparkBurst count={14} spread={78} confetti />}
     </motion.div>
   );
 
+  const ResultEmblem = ({ choice, state, flip }: { choice?: string; state: 'winner' | 'loser' | 'draw' | 'idle'; flip?: boolean }) => (
+    <motion.span
+      className="rps-result-icon relative grid place-items-center v3d-preserve"
+      style={{ width: 74, height: 74, transformPerspective: 700 }}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.4, y: 16, rotateY: flip ? -70 : 70 }}
+      animate={
+        reduce
+          ? { opacity: state === 'loser' ? 0.55 : 1, scale: 1, y: 0, rotateY: 0 }
+          : state === 'winner'
+          ? { opacity: 1, scale: [0.4, 1.28, 1.08], y: [16, -14, -8], rotateY: 0 }
+          : state === 'loser'
+          ? { opacity: 0.5, scale: [0.4, 1.05, 0.86], y: [16, 2, 12], rotateY: flip ? 24 : -24, filter: 'saturate(.45)' }
+          : { opacity: 1, scale: [0.4, 1.15, 1], y: [16, -4, 0], rotateY: 0 }
+      }
+      transition={{ duration: 0.62, ease: [0.16, 0.84, 0.44, 1] }}
+    >
+      {state === 'winner' && !reduce && <span className="v3d-winner-glow" aria-hidden="true" />}
+      <span
+        className="absolute inset-0 rounded-full"
+        aria-hidden="true"
+        style={{
+          background: state === 'winner'
+            ? 'radial-gradient(circle at 38% 30%,rgba(255,240,190,.95),rgba(232,185,92,.85) 58%,rgba(122,77,20,.9))'
+            : 'radial-gradient(circle at 38% 30%,rgba(70,92,128,.95),rgba(26,40,66,.95) 62%,rgba(10,18,36,.98))',
+          border: `2px solid ${state === 'winner' ? '#ffe9a8' : 'rgba(150,180,220,.5)'}`,
+          boxShadow: state === 'winner'
+            ? '0 0 30px rgba(255,195,80,.8),0 14px 26px rgba(0,0,0,.55),inset 0 -8px 14px rgba(122,77,20,.55)'
+            : '0 12px 22px rgba(0,0,0,.55),inset 0 -8px 14px rgba(0,0,0,.5)',
+          transform: 'translateZ(-14px)',
+        }}
+      />
+      <span style={{ transform: `translateZ(30px) ${flip ? 'scaleX(-1)' : ''}`, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.5))' }}>
+        <RpsEmblem choice={choice} className="w-14 h-14 sm:w-16 sm:h-16" />
+      </span>
+      <span className="v3d-contact-shadow" aria-hidden="true" style={{ bottom: -12 }} />
+    </motion.span>
+  );
+
   return (
-    <div className="rps-arena w-full" aria-label="Rock Paper Scissors arena">
-      <div className="rps-roundbar">
+    <div className={`rps-arena v3d-root w-full ${lang === 'my' ? 'v3d-my' : ''}`} aria-label="Rock Paper Scissors arena">
+      <V3DStyle />
+      <div className="rps-roundbar v3d-plaque">
         <span className="rps-round-kicker">{lang === 'my' ? 'ပွဲတိုးတက်မှု' : 'MATCH PROGRESS'}</span>
         <strong>{lang === 'my' ? `အချီ ${round}` : `ROUND ${round}`} <i>·</i> BEST OF {bestOf}</strong>
         <div className="rps-round-dots">
@@ -641,34 +1206,88 @@ export const VillageRpsScene: React.FC<{
         </div>
       </div>
 
-      <section className="rps-battle-stage">
-        <div className="rps-stage-grid" aria-hidden="true">
-          <span /><span /><span /><span /><span /><span />
-        </div>
-        <div className="rps-competitors">
-          <PlayerCard player={p1} avatar={p1Avatar} side="blue" winner={Boolean(p1Wins)} loser={Boolean(p2Wins)} />
-          <div className={`rps-versus ${shaking ? 'is-shaking' : ''}`}>
-            <span>VS</span>
+      <section
+        className="rps-battle-stage"
+        onPointerMove={parallax.onPointerMove}
+        onPointerLeave={parallax.onPointerLeave}
+        style={{ perspective: 1150 }}
+      >
+        <VillageBackdrop layer={parallax.layer} />
+        <StonePlatform
+          className="absolute pointer-events-none"
+          style={{
+            left: '50%', bottom: 46, width: 'min(90%,680px)',
+            transform: `translateX(-50%) translate3d(${(parallax.p.x * 5).toFixed(1)}px,0,0)`,
+            transition: 'transform .45s cubic-bezier(.2,.8,.3,1)',
+            zIndex: 1,
+          }}
+        />
+        <div className="rps-competitors v3d-preserve" style={{ zIndex: 3 }}>
+          <PlayerCard player={p1} avatar={p1Avatar} side="blue" winner={p1Wins} loser={p2Wins} roundWins={p1RoundWins} />
+          <motion.div
+            className={`rps-versus ${shaking ? 'is-shaking' : ''}`}
+            style={{ transformPerspective: 700, transformStyle: 'preserve-3d', boxShadow: '0 0 0 5px rgba(11,23,56,.8),0 14px 28px rgba(0,0,0,.55),0 0 34px rgba(255,180,72,.5),inset 0 -8px 14px rgba(122,77,20,.6)' }}
+            animate={
+              reduce
+                ? { rotateY: 0, scale: 1 }
+                : shaking
+                ? { rotateY: [0, 180, 360], scale: [1, 1.18, 1] }
+                : lr
+                ? { rotateY: [0, 360], scale: [1, 1.22, 1] }
+                : { rotateY: [0, 14, -14, 0], scale: 1 }
+            }
+            transition={{ duration: shaking ? 0.45 : lr ? 0.7 : 4.5, repeat: !shaking && !lr && !reduce ? Infinity : 0, ease: 'easeInOut' }}
+            key={shaking ? 'shake' : revealKey || 'idle'}
+          >
+            <span style={{ transform: 'translateZ(20px)' }}>VS</span>
             <i />
-          </div>
-          <PlayerCard player={p2} avatar={p2Avatar} side="pink" winner={Boolean(p2Wins)} loser={Boolean(p1Wins)} />
+          </motion.div>
+          <PlayerCard player={p2} avatar={p2Avatar} side="pink" winner={p2Wins} loser={p1Wins} roundWins={p2RoundWins} />
         </div>
-        <div className="rps-result-panel" aria-live="polite">
+        <div className="rps-result-panel v3d-plaque" aria-live="polite" style={{ zIndex: 4, overflow: 'visible' }}>
           {shaking ? (
-            <motion.div animate={{ scale: [1, 1.12, 1], rotate: [0, -4, 4, 0] }} transition={{ duration: .45 }}>
-              <span className="rps-result-icon"><RpsHand choice="rock" className="w-11 h-11" /></span><b>{lang === 'my' ? 'အသင့်ပြင်…' : 'READY…'}</b><span className="rps-result-icon"><RpsHand choice="rock" className="w-11 h-11 -scale-x-100" /></span>
+            <motion.div
+              className="relative flex items-center justify-center"
+              style={{ gap: 18 }}
+              animate={reduce ? {} : { scale: [1, 1.06, 1, 1.06, 1] }}
+              transition={{ duration: 0.45 }}
+            >
+              <motion.span
+                animate={reduce ? {} : { y: [0, -13, 0, -13, 0], rotate: [-7, 5, -7, 5, 0] }}
+                transition={{ duration: 0.45 }}
+                style={{ filter: 'drop-shadow(0 10px 12px rgba(0,0,0,.55))' }}
+              >
+                <RpsEmblem choice="rock" className="w-12 h-12 sm:w-14 sm:h-14" />
+              </motion.span>
+              <b>{lang === 'my' ? 'အသင့်ပြင်…' : 'READY…'}</b>
+              <motion.span
+                animate={reduce ? {} : { y: [0, -13, 0, -13, 0], rotate: [7, -5, 7, -5, 0] }}
+                transition={{ duration: 0.45, delay: 0.05 }}
+                style={{ filter: 'drop-shadow(0 10px 12px rgba(0,0,0,.55))' }}
+              >
+                <span className="block" style={{ transform: 'scaleX(-1)' }}>
+                  <RpsEmblem choice="rock" className="w-12 h-12 sm:w-14 sm:h-14" />
+                </span>
+              </motion.span>
             </motion.div>
-          ) : match.rpsLastRound ? (
-            <>
-              <span className="rps-result-icon">{iconOf(match.rpsLastRound.p1Choice)}</span>
-              <div>
-                <b>{match.rpsLastRound.winnerId === 'draw' || match.rpsLastRound.isDraw
-                  ? (lang === 'my' ? 'သရေကျသည်' : 'DRAW ROUND')
-                  : (lang === 'my' ? 'အချီရလဒ်' : 'ROUND RESULT')}</b>
-                <small>{labelOf(match.rpsLastRound.p1Choice)} <i>VS</i> {labelOf(match.rpsLastRound.p2Choice)}</small>
+          ) : lr ? (
+            <motion.div
+              key={revealKey}
+              className="relative flex items-center justify-center"
+              style={{ gap: 'clamp(10px,3vw,26px)' }}
+              initial={reduce ? { opacity: 0 } : { scale: 1.14 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 17 }}
+            >
+              {!reduce && <span className="v3d-shockwave" aria-hidden="true" />}
+              {!reduce && <SparkBurst count={18} spread={104} />}
+              <ResultEmblem choice={lr.p1Choice} state={isDrawRound ? 'draw' : p1Wins ? 'winner' : 'loser'} />
+              <div className="relative text-center" style={{ zIndex: 2 }}>
+                <b>{isDrawRound ? (lang === 'my' ? 'သရေကျသည်' : 'DRAW ROUND') : (lang === 'my' ? 'အချီရလဒ်' : 'ROUND RESULT')}</b>
+                <small>{labelOf(lr.p1Choice)} <i>VS</i> {labelOf(lr.p2Choice)}</small>
               </div>
-              <span className="rps-result-icon">{iconOf(match.rpsLastRound.p2Choice)}</span>
-            </>
+              <ResultEmblem choice={lr.p2Choice} state={isDrawRound ? 'draw' : p2Wins ? 'winner' : 'loser'} flip />
+            </motion.div>
           ) : (
             <div className="rps-prompt">
               <span>✦</span>
@@ -679,34 +1298,67 @@ export const VillageRpsScene: React.FC<{
         </div>
       </section>
 
-      <section className="rps-choice-section">
+      <section className="rps-choice-section" style={{ perspective: 1050 }}>
         <div className="rps-choice-heading">
           <span>{lang === 'my' ? 'သင်၏ လက်နက်ကို ရွေးချယ်ပါ' : 'CHOOSE YOUR WEAPON'}</span>
           <small>{myPicked ? (lang === 'my' ? 'ရွေးချယ်ပြီးပါပြီ' : 'CHOICE LOCKED') : (lang === 'my' ? 'တစ်ခုရွေးပါ' : 'SELECT ONE')}</small>
         </div>
         <div className="rps-choice-grid">
           {[
-            { id: 'rock', label: lang === 'my' ? 'ကျောက်တုံး' : 'ROCK', sub: lang === 'my' ? 'ခိုင်မာသောအား' : 'POWER' },
-            { id: 'paper', label: lang === 'my' ? 'စက္ကူ' : 'PAPER', sub: lang === 'my' ? 'ကာကွယ်မှု' : 'DEFENSE' },
-            { id: 'scissors', label: lang === 'my' ? 'ကတ်ကြေး' : 'SCISSORS', sub: lang === 'my' ? 'တိကျသောဖြတ်ချက်' : 'PRECISION' },
-          ].map((item) => (
-            <motion.button
-              key={item.id}
-              whileHover={!isFinished && !myPicked ? { y: -5, scale: 1.025 } : undefined}
-              whileTap={!isFinished && !myPicked ? { scale: .96 } : undefined}
-              type="button"
-              disabled={isFinished || myPicked || shaking}
-              onClick={() => handleChoose(item.id)}
-              className={`rps-choice-card rps-choice-${item.id}`}
-              aria-label={item.label}
-            >
-              <span className="rps-choice-number">{item.id === 'rock' ? '01' : item.id === 'paper' ? '02' : '03'}</span>
-              <span className="rps-choice-symbol"><RpsHand choice={item.id} className="w-16 h-16 sm:w-20 sm:h-20" /></span>
-              <b>{item.label}</b>
-              <small>{item.sub}</small>
-              <i className="rps-choice-glint" />
-            </motion.button>
-          ))}
+            { id: 'rock', label: lang === 'my' ? 'ကျောက်တုံး' : 'ROCK', sub: lang === 'my' ? 'ခိုင်မာသောအား' : 'POWER', tilt: 9 },
+            { id: 'paper', label: lang === 'my' ? 'စက္ကူ' : 'PAPER', sub: lang === 'my' ? 'ကာကွယ်မှု' : 'DEFENSE', tilt: 0 },
+            { id: 'scissors', label: lang === 'my' ? 'ကတ်ကြေး' : 'SCISSORS', sub: lang === 'my' ? 'တိကျသောဖြတ်ချက်' : 'PRECISION', tilt: -9 },
+          ].map((item, i) => {
+            const isPending = pendingChoice === item.id;
+            const isLockedChoice = myChoice === item.id;
+            const dimmed = (myPicked && myChoice !== null && !isLockedChoice) || (shaking && !isPending);
+            return (
+              <motion.button
+                key={item.id}
+                type="button"
+                disabled={isFinished || myPicked || shaking}
+                onClick={() => handleChoose(item.id)}
+                className={`rps-choice-card rps-choice-${item.id} v3d-plaque`}
+                aria-label={item.label}
+                aria-pressed={isLockedChoice || isPending}
+                style={{
+                  transformPerspective: 850,
+                  overflow: 'visible',
+                  ...(isLockedChoice || isPending
+                    ? { borderColor: '#ffe9a8', boxShadow: 'inset 0 1px 0 rgba(255,240,200,.4),0 0 0 2px rgba(255,217,122,.65),0 7px 0 rgba(24,14,6,.85),0 20px 36px rgba(0,0,0,.55),0 0 34px rgba(255,195,80,.45)' }
+                    : {}),
+                }}
+                animate={
+                  reduce
+                    ? { y: 0, rotateX: 0, rotateY: 0, scale: 1, opacity: dimmed ? 0.55 : 1 }
+                    : isPending
+                    ? { y: -12, rotateX: -10, rotateY: item.tilt, scale: 1.06, opacity: 1 }
+                    : { y: 0, rotateX: 0, rotateY: item.tilt * 0.45, scale: 1, opacity: dimmed ? 0.55 : 1 }
+                }
+                transition={{ type: 'spring', stiffness: 300, damping: 21 }}
+                whileHover={!isFinished && !myPicked && !shaking && !reduce
+                  ? { y: -10, rotateX: -9, rotateY: item.tilt, scale: 1.04 }
+                  : undefined}
+                whileTap={!isFinished && !myPicked && !shaking ? { scale: 0.95, rotateX: 6, y: 3 } : undefined}
+              >
+                <span className="v3d-plaque-edge" aria-hidden="true" />
+                <span className="rps-choice-number">{item.id === 'rock' ? '01' : item.id === 'paper' ? '02' : '03'}</span>
+                <span
+                  className={`rps-choice-symbol relative ${reduce ? '' : 'v3d-bob'}`}
+                  style={{
+                    transform: 'translateZ(42px)',
+                    animationDelay: `${i * 0.55}s`,
+                    filter: 'drop-shadow(0 14px 14px rgba(0,0,0,.55))',
+                  }}
+                >
+                  <RpsEmblem choice={item.id} className="w-[68px] h-[68px] sm:w-24 sm:h-24" />
+                </span>
+                <b style={{ transform: 'translateZ(28px)' }}>{item.label}</b>
+                <small style={{ transform: 'translateZ(22px)' }}>{item.sub}</small>
+                <span className="v3d-contact-shadow" aria-hidden="true" style={{ bottom: 6, width: '62%' }} />
+              </motion.button>
+            );
+          })}
         </div>
       </section>
       <div className="rps-arena-footnote">
