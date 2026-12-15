@@ -559,7 +559,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
   );
 
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-3.5">
+    <div className="aaa-screen max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-3.5">
       {/* Top Banner */}
       <div className="cyber-panel rounded-2xl p-3.5 border border-amber-500/20 flex flex-wrap items-center justify-between gap-3">
         <div>

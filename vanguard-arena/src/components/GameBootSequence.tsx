@@ -12,6 +12,7 @@ import {
   type BootMediaAsset,
 } from '../config/bootAssets.ts';
 import type { Language } from '../types.ts';
+import { MyanRenaCrestIcon } from './PremiumIcons.tsx';
 
 interface GameBootSequenceProps {
   lang: Language;
@@ -145,7 +146,7 @@ export const GameBootSequence: React.FC<GameBootSequenceProps> = ({ lang, onComp
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4 }}
-          className="fixed inset-0 z-[100] bg-[#050811] text-white overflow-hidden select-none"
+          className="aaa-boot fixed inset-0 z-[100] bg-[#050811] text-white overflow-hidden select-none"
         >
           <AnimatePresence mode="wait">
             {/* STAGE 2: GAME LOADING & IN-GAME DATA DOWNLOAD */}
@@ -203,7 +204,13 @@ export const GameBootSequence: React.FC<GameBootSequenceProps> = ({ lang, onComp
                 </div>
 
                 {/* Bottom MLBB-Style Loading Bar */}
-                <div className="relative z-10 w-full max-w-md mx-auto px-6 pb-[max(40px,env(safe-area-inset-bottom))] space-y-3">
+                <div className="aaa-boot-card relative z-10 w-full max-w-[calc(100vw-2rem)] sm:max-w-md mx-auto px-5 sm:px-6 py-5 mb-[max(24px,env(safe-area-inset-bottom))] rounded-3xl space-y-3">
+                  <div className="flex flex-col items-center gap-1.5 pb-1 text-center">
+                    <MyanRenaCrestIcon className="aaa-boot-logo h-16 w-16 sm:h-20 sm:w-20" />
+                    <div className="aaa-ornament-rule w-full max-w-[220px] text-amber-300" aria-hidden="true">
+                      <span className="h-1.5 w-1.5 rotate-45 bg-amber-300 shadow-[0_0_10px_rgba(242,200,120,.9)]" />
+                    </div>
+                  </div>
                   <div className="flex items-center justify-between text-[13px]">
                     <div className="flex items-center gap-2 text-amber-200 font-medium truncate pr-2">
                       {downloadBadge && <CloudDownload className="w-4 h-4 text-amber-400 animate-bounce shrink-0" />}
@@ -213,9 +220,9 @@ export const GameBootSequence: React.FC<GameBootSequenceProps> = ({ lang, onComp
                   </div>
 
                   {/* Progress Track */}
-                  <div className="relative h-2.5 w-full rounded-full bg-white/10 border border-amber-400/25 overflow-hidden backdrop-blur-sm">
+                  <div className="aaa-boot-track relative h-2.5 w-full rounded-full bg-white/10 border border-amber-400/25 overflow-hidden backdrop-blur-sm" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
                     <motion.div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-200 shadow-[0_0_16px_rgba(251,191,36,0.8)]"
+                      className="aaa-boot-fill h-full rounded-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-200 shadow-[0_0_16px_rgba(251,191,36,0.8)]"
                       initial={{ width: '0%' }}
                       animate={{ width: `${progress}%` }}
                       transition={{ duration: 0.25, ease: 'easeOut' }}

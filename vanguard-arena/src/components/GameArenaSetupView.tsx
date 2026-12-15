@@ -300,7 +300,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
   ];
 
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-7 min-h-[calc(100dvh-7.5rem)] flex flex-col gap-3 sm:gap-5 overflow-visible">
+    <div className="aaa-screen max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-7 min-h-[calc(100dvh-7.5rem)] flex flex-col gap-3 sm:gap-5 overflow-visible">
       {/* COMPACT GAME TITLE HEADER (No giant image banner) */}
       <div className="aaa-frame aaa-night relative overflow-hidden rounded-3xl px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-3 shrink-0">
         <VillageNightBackdrop className="opacity-50" />
@@ -323,7 +323,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
           </div>
 
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-2xl font-display font-black text-white truncate leading-tight drop-shadow">
+            <h1 className="aaa-gold-text text-lg sm:text-2xl font-display font-black truncate leading-tight drop-shadow">
               {lang === 'my' ? meta.titleMy : meta.titleEn}
             </h1>
             <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300/90 mt-1">

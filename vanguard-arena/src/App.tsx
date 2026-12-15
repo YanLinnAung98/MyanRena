@@ -741,7 +741,7 @@ function VanguardAppCore() {
                   displayName={user.displayName}
                   size="md"
                 />
-                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-amber-200/70 bg-[#241503] px-1.5 py-px text-[11px] font-black leading-tight text-amber-200 shadow">
+                <span className="aaa-level-badge absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-amber-200/70 bg-[#241503] px-1.5 py-px text-[11px] font-black leading-tight text-amber-200 shadow">
                   Lv.{rankInfo.level}
                 </span>
               </span>
@@ -1240,7 +1240,7 @@ function ToastStack({ toasts }: { toasts: { id: string; level: string; message: 
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            className={`px-4 py-3 rounded-xl border text-xs font-medium shadow-xl pointer-events-auto flex items-center gap-2 ${
+            className={`aaa-toast px-4 py-3 rounded-xl border text-xs font-medium shadow-xl pointer-events-auto flex items-center gap-2 ${
               t.level === 'error'
                 ? 'bg-rose-950/95 border-rose-500/40 text-rose-100'
                 : t.level === 'success'

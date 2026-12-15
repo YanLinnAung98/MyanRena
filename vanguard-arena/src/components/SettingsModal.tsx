@@ -142,7 +142,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.94, y: 16, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl cyber-panel border border-amber-400/45 p-5 space-y-4 shadow-2xl"
+            className="aaa-modal w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl cyber-panel border border-amber-400/45 p-5 space-y-4 shadow-2xl"
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-white/10 pb-3">

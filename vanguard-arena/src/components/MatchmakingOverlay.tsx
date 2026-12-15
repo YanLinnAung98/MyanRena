@@ -87,12 +87,12 @@ export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
         </div>
 
         {/* VS splash: player plate vs searching rival */}
-        <div className="relative flex items-center justify-between gap-2 px-1 py-1 sm:px-3">
+        <div className="aaa-vs-stage relative flex items-center justify-between gap-2 px-1 py-1 sm:px-3">
           <motion.div
             initial={{ opacity: 0, x: -44 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.08 }}
-            className="flex w-[38%] flex-col items-center gap-2 text-center"
+            className="aaa-vs-plate flex w-[38%] flex-col items-center gap-2 text-center"
           >
             <div className="aaa-medallion flex h-24 w-24 items-center justify-center sm:h-28 sm:w-28">
               <AvatarWithFrame
@@ -115,7 +115,7 @@ export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
             initial={{ opacity: 0, scale: 0.4, rotate: -14 }}
             animate={{ opacity: 1, scale: 1, rotate: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 17, delay: 0.22 }}
-            className="aaa-medallion z-10 flex h-16 w-16 shrink-0 items-center justify-center sm:h-[4.5rem] sm:w-[4.5rem]"
+            className="aaa-medallion aaa-vs-medallion z-10 flex h-16 w-16 shrink-0 items-center justify-center sm:h-[4.5rem] sm:w-[4.5rem]"
             aria-hidden="true"
           >
             <span className="bg-gradient-to-b from-[#fff3d6] via-[#f2c878] to-[#b97f2e] bg-clip-text text-2xl font-black italic tracking-tight text-transparent drop-shadow">
@@ -127,7 +127,7 @@ export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
             initial={{ opacity: 0, x: 44 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.08 }}
-            className="flex w-[38%] flex-col items-center gap-2 text-center"
+            className="aaa-vs-plate flex w-[38%] flex-col items-center gap-2 text-center"
           >
             <div
               className={`aaa-medallion flex h-24 w-24 items-center justify-center sm:h-28 sm:w-28 ${

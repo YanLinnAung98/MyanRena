@@ -64,7 +64,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-3 pb-6 pt-3 sm:space-y-5 sm:px-6 sm:pt-5">
+    <div className="aaa-screen mx-auto max-w-7xl space-y-4 px-3 pb-6 pt-3 sm:space-y-5 sm:px-6 sm:pt-5">
       {/* Village-night hall banner */}
       <motion.section
         initial={{ opacity: 0, y: 14 }}
@@ -78,7 +78,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <div className="text-xs font-extrabold uppercase tracking-[.22em] text-amber-300">
               {isMy ? 'မြန်မာရွာည • ဂိမ်းခန်းမ' : 'MYANRENA • GAME HALL'}
             </div>
-            <h1 className="mt-1.5 text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_3px_10px_rgba(0,0,0,.6)] sm:text-4xl">
+            <h1 className="aaa-gold-text mt-1.5 text-3xl font-black leading-tight tracking-tight drop-shadow-[0_3px_10px_rgba(0,0,0,.6)] sm:text-4xl">
               {isMy ? 'ဂိမ်းခန်းမ' : 'Game Hall'}
             </h1>
             <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-300">
@@ -185,7 +185,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     </div>
                     <span
                       aria-hidden="true"
-                      className={`aaa-btn-gold flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl text-base font-black tracking-wide ${
+                      className={`aaa-btn-gold aaa-play-cta flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl text-base font-black tracking-wide ${
                         locked ? 'opacity-50 saturate-50' : ''
                       }`}
                     >

@@ -137,3 +137,11 @@
 :lang(my), .lang-my, .lang-my * {
   letter-spacing: 0 !important;
 }
+
+/* AAA layer 3 base polish: lantern ambience + crisp focus */
+.mr-lantern-string { filter: drop-shadow(0 0 10px rgba(247,185,85,.35)); }
+:focus-visible { outline: 3px solid #ffe1a0; outline-offset: 2px; }
+::selection { background: rgba(242,200,120,.45); color: #fff8e6; }
+@media (prefers-reduced-motion: reduce) {
+  .mr-lantern-string, .mr-star, .mr-play-shine::after { animation: none !important; }
+}

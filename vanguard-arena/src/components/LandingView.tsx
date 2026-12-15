@@ -832,7 +832,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
-            className="relative lg:col-span-7 overflow-hidden rounded-[1.75rem] border border-amber-200/20 shadow-[0_30px_80px_rgba(0,0,0,.5)]"
+            className="aaa-landing-hero relative lg:col-span-7 overflow-hidden rounded-[1.75rem] border border-amber-200/20 shadow-[0_30px_80px_rgba(0,0,0,.5)]"
           >
             <img
               src={owlArt}
@@ -842,11 +842,11 @@ export const LandingView: React.FC<LandingViewProps> = ({
             <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(5,10,20,.96)_30%,rgba(5,10,20,.72)_58%,rgba(5,10,20,.25)_100%)]" />
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_18%_0%,rgba(232,185,92,.22),transparent_45%)]" />
 
-            <div className="relative p-5 sm:p-8 xl:p-10 space-y-4 sm:space-y-5">
+            <div className="aaa-rise relative z-[2] p-5 sm:p-8 xl:p-10 space-y-4 sm:space-y-5">
               <div className="flex items-center gap-3">
                 <MyanRenaCrestIcon className="w-14 h-14 sm:w-20 sm:h-20 shrink-0 drop-shadow-[0_6px_18px_rgba(232,185,92,.45)]" />
                 <div className="min-w-0">
-                  <div className="font-display text-3xl sm:text-5xl font-black tracking-wide text-transparent bg-clip-text bg-[linear-gradient(180deg,#fff3cf,#e9bd68_55%,#b57e35)] leading-none">
+                  <div className="aaa-gold-text aaa-landing-title font-display text-3xl sm:text-5xl font-black tracking-wide leading-none">
                     MYANRENA
                   </div>
                   <div className="mt-1.5 text-xs sm:text-sm font-bold tracking-[.18em] text-amber-200/90 uppercase">
@@ -862,7 +862,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 <button
                   type="button"
                   onClick={handleGuestPlay}
-                  className="mr-play-shine relative overflow-hidden min-h-16 sm:min-w-72 px-8 py-3 rounded-2xl bg-[linear-gradient(180deg,#ffe9ae,#e9bd68_45%,#c98f3d)] border border-amber-100/70 shadow-[0_14px_36px_rgba(201,143,61,.45),inset_0_1px_0_rgba(255,255,255,.8),inset_0_-3px_0_rgba(120,72,20,.55)] text-slate-950 cursor-pointer transition active:scale-[.97]"
+                  className="mr-play-shine aaa-landing-play relative overflow-hidden min-h-16 sm:min-w-72 px-8 py-3 rounded-2xl bg-[linear-gradient(180deg,#ffe9ae,#e9bd68_45%,#c98f3d)] border border-amber-100/70 shadow-[0_14px_36px_rgba(201,143,61,.45),inset_0_1px_0_rgba(255,255,255,.8),inset_0_-3px_0_rgba(120,72,20,.55)] text-slate-950 cursor-pointer transition active:scale-[.97]"
                 >
                   <span className="flex items-center justify-center gap-2.5 font-display text-2xl font-black tracking-wide leading-none">
                     <Play className="w-7 h-7 fill-slate-950" />
@@ -873,7 +873,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 <button
                   type="button"
                   onClick={scrollToAuth}
-                  className="min-h-12 px-6 py-2.5 rounded-2xl border border-amber-200/35 bg-[#0a1322]/75 backdrop-blur text-amber-100 text-sm font-bold cursor-pointer transition active:scale-95"
+                  className="aaa-landing-secondary min-h-12 px-6 py-2.5 rounded-2xl border border-amber-200/35 bg-[#0a1322]/75 backdrop-blur text-amber-100 text-sm font-bold cursor-pointer transition active:scale-95"
                 >
                   {lang === 'my' ? 'အကောင့်ဖြင့် ဝင်မည်' : 'Sign in with account'}
                 </button>
@@ -891,7 +891,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.12 + index * 0.07 }}
-                      className="rounded-2xl border border-white/12 bg-[#070d1a]/72 backdrop-blur p-2 text-center"
+                      className="aaa-landing-tile rounded-2xl border border-white/12 bg-[#070d1a]/72 backdrop-blur p-2 text-center"
                     >
                       <img src={GAME_ARTWORKS[nid]} alt={title} className="w-full h-16 sm:h-20 object-cover rounded-xl mb-1.5" />
                       <div className="text-xs font-bold text-white leading-snug min-h-8 flex items-center justify-center">{title}</div>
@@ -904,7 +904,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
 
           {/* ── Auth sheet (secondary) ─────────────────────────────────── */}
           <section id="auth-card" className="lg:col-span-5 w-full max-w-md mx-auto scroll-mt-20">
-            <div className="p-5 sm:p-7 rounded-[1.5rem] border border-amber-200/25 bg-[linear-gradient(165deg,rgba(16,27,45,.94),rgba(7,12,22,.96))] shadow-[0_24px_65px_rgba(0,0,0,.45)] space-y-5">
+            <div className="aaa-auth-card p-5 sm:p-7 rounded-[1.5rem] border border-amber-200/25 bg-[linear-gradient(165deg,rgba(16,27,45,.94),rgba(7,12,22,.96))] shadow-[0_24px_65px_rgba(0,0,0,.45)] space-y-5">
               <div className="space-y-3">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-display font-bold text-white leading-snug">

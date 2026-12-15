@@ -19,7 +19,7 @@ export const AvatarWithFrame: React.FC<AvatarWithFrameProps> = ({ avatarUrl, fra
   const fallbackSrc = createAvatarSvg(displayName);
   const isLegend = tpl.id === 'legend';
   return (
-    <div className={'relative inline-flex items-center justify-center shrink-0 ' + dims.box + (isLegend ? ' mr-legend-frame' : '')}>
+    <div className={'aaa-avatar-ring relative inline-flex items-center justify-center shrink-0 ' + dims.box + (isLegend ? ' mr-legend-frame' : '')}>
       {isLegend && <svg viewBox="0 0 120 120" className="mr-legend-aura absolute inset-[-13%] w-[126%] h-[126%] pointer-events-none z-0 overflow-visible" aria-hidden="true">
         <defs>
           <linearGradient id={'legendOrbit_' + size} x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#fff4bd" stopOpacity="0" /><stop offset="48%" stopColor="#ffd66e" /><stop offset="72%" stopColor="#ff526e" /><stop offset="100%" stopColor="#fff4bd" stopOpacity="0" /></linearGradient>
@@ -51,7 +51,7 @@ export const AvatarWithFrame: React.FC<AvatarWithFrameProps> = ({ avatarUrl, fra
       <div className={'relative z-[1] w-full h-full rounded-full overflow-hidden bg-[#0b101d] ' + dims.pad + (isLegend ? ' mr-legend-avatar' : '')}>
         <img src={avatarUrl || fallbackSrc} alt={displayName} onError={(e) => { (e.currentTarget as HTMLImageElement).src = fallbackSrc; }} className="w-full h-full rounded-full object-cover" />
       </div>
-      {status === 'online' ? <span className="absolute bottom-0 right-0 z-20 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0a0e17]" /> : <span className={'absolute z-20 leading-none drop-shadow ' + dims.badge + (isLegend ? ' mr-legend-badge' : '')}>{isLegend ? '✦' : tpl.badgeIcon}</span>}
+      {status === 'online' ? <span className="absolute bottom-0 right-0 z-20 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0a0e17]" /> : <span className={'aaa-avatar-badge absolute z-20 leading-none drop-shadow ' + dims.badge + (isLegend ? ' mr-legend-badge' : '')}>{isLegend ? '✦' : tpl.badgeIcon}</span>}
     </div>
   );
 };

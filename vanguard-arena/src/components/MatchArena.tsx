@@ -109,7 +109,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
         {Array.from({ length: pipTarget }, (_, i) => (
           <span
             key={i}
-            className={`h-2 w-2 rounded-full border ${i < score ? activeClass : 'border-white/25 bg-white/5'}`}
+            className={`aaa-score-pip h-2 w-2 rounded-full border ${i < score ? activeClass : 'border-white/25 bg-white/5'}`}
           />
         ))}
       </span>
@@ -138,7 +138,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
             : 'cyber-panel mr-match-scoreboard flex items-center justify-between gap-3 px-3 sm:px-5 py-3 rounded-2xl border border-amber-300/20 shrink-0 shadow-[0_12px_36px_rgba(0,0,0,.24)]'
         }
       >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="aaa-versus-plate flex items-center gap-2.5 min-w-0 flex-1">
           <div className={myTurn ? 'rounded-full ring-2 ring-amber-300 ring-offset-2 ring-offset-slate-950 shadow-[0_0_18px_rgba(251,191,36,.55)]' : 'rounded-full'}>
             <AvatarWithFrame
               avatarUrl={p1.avatarUrl}
@@ -172,7 +172,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
           </span>
           {!isFinished && (myTurn || rivalTurn || secondsLeft !== null) && (
             <span
-              className={`px-2.5 py-0.5 rounded-full border text-xs font-bold tabular-nums ${
+              className={`aaa-turn-chip px-2.5 py-0.5 rounded-full border text-xs font-bold tabular-nums ${secondsLeft !== null && secondsLeft <= 5 ? 'aaa-timer-urgent ' : ''}${
                 secondsLeft !== null && secondsLeft <= 5
                   ? 'border-rose-400/60 bg-rose-500/20 text-rose-200 animate-pulse'
                   : myTurn
@@ -191,7 +191,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 min-w-0 flex-1 justify-end">
+        <div className="aaa-versus-plate flex items-center gap-2.5 min-w-0 flex-1 justify-end">
           <div className="text-right min-w-0">
             <div className="text-[13px] sm:text-sm font-bold text-white truncate max-w-[26vw] sm:max-w-[190px]" title={p2.displayName}>
               {p2.displayName}
@@ -351,7 +351,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
         <motion.div
           initial={{ y: 40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="absolute inset-x-4 bottom-16 z-20 rounded-2xl cyber-panel border border-amber-400/60 px-4 py-3 flex items-center justify-between gap-3 shadow-2xl"
+          className="aaa-result absolute inset-x-4 bottom-16 z-20 rounded-2xl cyber-panel border border-amber-400/60 px-4 py-3 flex items-center justify-between gap-3 shadow-2xl"
         >
           <div className="flex items-center gap-3">
             <span className="relative grid place-items-center w-14 h-14 shrink-0" aria-hidden="true">
@@ -371,7 +371,7 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
                   />
                 ))}
               </motion.svg>
-              <Award className={`relative w-8 h-8 ${match.isDraw ? 'text-slate-300' : didWin ? 'text-amber-300' : 'text-slate-400'}`} />
+              <Award className={`aaa-trophy-glow relative w-8 h-8 ${match.isDraw ? 'text-slate-300' : didWin ? 'text-amber-300' : 'text-slate-400'}`} />
             </span>
             <div>
               <h3 className="text-sm sm:text-base font-display font-bold text-white">

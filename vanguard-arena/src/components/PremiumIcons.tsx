@@ -23,14 +23,24 @@ export const RankTierIcon: React.FC<{ tier?: string; className?: string }> = ({
   const uid = `rank_${key}_${React.useId().replace(/:/g, '')}`;
 
   return (
-    <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 64 64" className={`aaa-rank-crest ${className}`} fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id={uid} x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor={c1} />
           <stop offset="55%" stopColor={c2} />
           <stop offset="100%" stopColor={c3} />
         </linearGradient>
+        <radialGradient id={`${uid}_gem`} cx="35%" cy="28%" r="80%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="45%" stopColor={c1} />
+          <stop offset="100%" stopColor={c2} />
+        </radialGradient>
       </defs>
+      {/* swept wings behind the shield */}
+      <path d="M12 22C6 18 2.5 12 2 5c6 1.5 11 5 14 10l-4 7Z" fill={`url(#${uid})`} stroke={c1} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M52 22c6-4 9.5-10 10-17-6 1.5-11 5-14 10l4 7Z" fill={`url(#${uid})`} stroke={c1} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M11 30c-4.5-1-8-3.5-10-7 4.5.5 8.5 2.5 11 6l-1 1Z" fill={c2} opacity="0.85" />
+      <path d="M53 30c4.5-1 8-3.5 10-7-4.5.5-8.5 2.5-11 6l1 1Z" fill={c2} opacity="0.85" />
       <path
         d="M32 4L54 14V31C54 45.2 44.5 55.6 32 60C19.5 55.6 10 45.2 10 31V14L32 4Z"
         fill={`url(#${uid})`}
@@ -58,6 +68,11 @@ export const RankTierIcon: React.FC<{ tier?: string; className?: string }> = ({
           fill={c1}
         />
       )}
+      {/* gloss sweep, laurel ticks, base gem + banner */}
+      <path d="M18 13 30 8v44c-7-3-12-10-12-20V13Z" fill="#ffffff" opacity="0.14" />
+      <path d="M15 38c1.5 5 4.5 9 9 12M49 38c-1.5 5-4.5 9-9 12" stroke={c1} strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2.5 3" opacity="0.8" />
+      <polygon points="32,47 36,51 32,55 28,51" fill={`url(#${uid}_gem)`} stroke={c1} strokeWidth="1" />
+      <circle cx="32" cy="8.5" r="2.4" fill={`url(#${uid}_gem)`} stroke={c1} strokeWidth="0.9" />
     </svg>
   );
 };
