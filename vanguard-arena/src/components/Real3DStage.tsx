@@ -960,7 +960,7 @@ function buildOwl(): OwlRig {
 ============================================================================ */
 function buildLantern(scale = 1): THREE.Group {
   const g = new THREE.Group();
-  const glow = emissiveMat(0xffc46b, 0xff9d2e, 1.9);
+  const glow = emissiveMat(0xffb84d, 0xff8c1a, 1.5);
   const body = sph(0.16, glow, 0, 0, 0, 1, 1.18, 1);
   body.castShadow = false;
   g.add(body);
@@ -978,10 +978,10 @@ function buildLantern(scale = 1): THREE.Group {
   g.add(sph(0.02, GOLD_LIGHT(), 0, -0.235, 0));
   // additive halo sprite — flickers in animateEnvironment
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex(), color: 0xffc46b, transparent: true, opacity: 0.55,
+    map: glowTex(), color: 0xffc46b, transparent: true, opacity: 0.62,
     blending: THREE.AdditiveBlending, depthWrite: false,
   }));
-  halo.scale.setScalar(1.05);
+  halo.scale.setScalar(1.45);
   g.add(halo);
   g.userData.glowMat = glow;
   g.userData.halo = halo;
@@ -991,12 +991,12 @@ function buildLantern(scale = 1): THREE.Group {
 
 function buildPagoda(scale = 1): THREE.Group {
   const g = new THREE.Group();
-  const stone = stoneMat(0xa8875e);
-  const stoneDark = stoneMat(0x85683f);
+  const stone = stoneMat(0xc49a63);
+  const stoneDark = stoneMat(0xa37c46);
   const goldDome = cached('pagodaGold', () => new THREE.MeshPhysicalMaterial({
-    color: 0xc9973f, map: goldTex(), bumpMap: goldTex(), bumpScale: 0.35,
-    roughness: 0.38, metalness: 0.7, clearcoat: 0.18, envMapIntensity: 1.25,
-    emissive: new THREE.Color(0x7a4d10), emissiveIntensity: 0.85,
+    color: 0xdda845, map: goldTex(), bumpMap: goldTex(), bumpScale: 0.35,
+    roughness: 0.32, metalness: 0.65, clearcoat: 0.25, envMapIntensity: 1.5,
+    emissive: new THREE.Color(0x7a4a0c), emissiveIntensity: 0.48,
   }));
   // terraced base with moulding trims on every tier
   [[2.6, 0.34, 0.17], [2.15, 0.32, 0.5], [1.72, 0.3, 0.81]].forEach(([w, h, y], i) => {
@@ -1043,7 +1043,7 @@ function buildPagoda(scale = 1): THREE.Group {
   // spire rings + hti umbrella + jewel
   g.add(cyl(0.035, 0.05, 0.55, GOLD(), 0, 2.62, 0));
   for (let i = 0; i < 5; i++) {
-    const ring = torus(0.16 - i * 0.022, 0.028, GOLD(), 0, 2.48 + i * 0.13, 0);
+    const ring = torus(0.125 - i * 0.017, 0.02, GOLD(), 0, 2.48 + i * 0.13, 0);
     ring.rotation.x = Math.PI / 2;
     g.add(ring);
   }
@@ -1099,7 +1099,7 @@ function buildHut(wall: number, roof: number): THREE.Group {
   });
   // glowing windows with frames + mullion crosses
   [-0.32, 0.32].forEach((x) => {
-    const win = box(0.24, 0.3, 0.035, emissiveMat(0xffc46b, 0xff9d2e, 1.55), x, 1.0, 0.455);
+    const win = box(0.24, 0.3, 0.035, emissiveMat(0xffd98a, 0xffa63e, 2.3), x, 1.0, 0.455);
     win.castShadow = false;
     g.add(win);
     g.add(box(0.3, 0.04, 0.055, stilts, x, 1.17, 0.46));
@@ -1134,7 +1134,7 @@ function buildHut(wall: number, roof: number): THREE.Group {
   return g;
 }
 
-function buildTree(scale = 1, foliage = 0x1d5c33): THREE.Group {
+function buildTree(scale = 1, foliage = 0x17502c): THREE.Group {
   const g = new THREE.Group();
   const bark = woodMat(0x5d3f1e);
   const trunk = cyl(0.09, 0.17, 1.2, bark, 0, 0.6, 0);
@@ -1149,7 +1149,7 @@ function buildTree(scale = 1, foliage = 0x1d5c33): THREE.Group {
     g.add(tubeBetween(v3(0, 0.16, 0), v3(Math.cos(a) * 0.26, 0.01, Math.sin(a) * 0.26), 0.04, bark));
   }
   const leafA = leafMat(foliage);
-  const leafB = leafMat(0x2a7a44);
+  const leafB = leafMat(0x1f6034);
   const leafC = leafMat(0x17452a);
   const clusters: Array<[number, number, number, number]> = [
     [0, 1.55, 0, 0.6], [-0.44, 1.32, 0.1, 0.44], [0.44, 1.38, -0.05, 0.47],
@@ -2047,7 +2047,9 @@ export const MaPuTu3D: React.FC<{ mood: KidMood3D; className?: string; label?: s
         const moodTime = s.since ? (performance.now() - s.since) / 1000 : 9;
         animateKid(kid, t, dt, s.mood, moodTime);
         animateEnvironment(env, t);
-        camera.position.x = 0.18 + Math.sin(t * 0.32) * 0.12;
+        const asp = camera.aspect || 1;
+        camera.position.z = asp >= 0.62 ? 5.9 : Math.min(10, 5.9 * (0.62 / Math.max(asp, 0.3)));
+        camera.position.x = 0.1 + Math.sin(t * 0.32) * 0.08;
         camera.lookAt(0, 1.08, 0);
       },
     };
@@ -2088,8 +2090,10 @@ export const PhoThar3D: React.FC<{ mood: PhoTharMood3D; className?: string; labe
         const moodTime = s.since ? (performance.now() - s.since) / 1000 : 9;
         animateKid(kid, t, dt, map[s.mood as PhoTharMood3D] || 'idle', moodTime);
         animateEnvironment(env, t);
-        camera.position.x = -0.5 + Math.sin(t * 0.3) * 0.15;
-        camera.lookAt(0, 1.12, 0);
+        const asp = camera.aspect || 1;
+        camera.position.z = asp >= 0.8 ? 5.4 : Math.min(10.5, 5.4 * (0.8 / Math.max(asp, 0.3)));
+        camera.position.x = -0.25 + Math.sin(t * 0.3) * 0.1;
+        camera.lookAt(0, 1.05, 0);
       },
     };
   }, []);
@@ -2349,31 +2353,32 @@ export const Hall3D: React.FC<{ className?: string; label?: string }> = ({
   const stateRef = React.useRef<any>({ hall: true });
   const build = React.useCallback((): StageHandle => {
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a1830);
+    scene.background = null; // CSS gradient sky shows through
     setupLighting(scene);
-    scene.add(new THREE.AmbientLight(0xffe0b8, 0.55));
-    const pagodaGlow = new THREE.PointLight(0xffb84d, 90, 26, 1.8);
+    scene.fog = new THREE.Fog(0x16294d, 20, 46); // pagoda must not fog out
+    scene.add(new THREE.AmbientLight(0xffe0b8, 0.85));
+    const pagodaGlow = new THREE.PointLight(0xffb84d, 160, 30, 1.7);
     pagodaGlow.position.set(0, 4.5, -5.5);
     scene.add(pagodaGlow);
-    const frontGlow = new THREE.PointLight(0xffd9a0, 40, 18, 1.8);
+    const frontGlow = new THREE.PointLight(0xffd9a0, 70, 20, 1.7);
     frontGlow.position.set(0, 3.5, 5.5);
     scene.add(frontGlow);
-    const pagodaSpot = new THREE.SpotLight(0xffc46b, 260, 34, 0.5, 0.65, 1.6);
+    const pagodaSpot = new THREE.SpotLight(0xffc46b, 175, 40, 0.55, 0.65, 1.5);
     pagodaSpot.position.set(0, 6.5, 2.5);
     pagodaSpot.target.position.set(0, 2.6, -10.5);
     scene.add(pagodaSpot, pagodaSpot.target);
     // custom hall ground + sky (no clutter env)
-    const ground = mesh(new THREE.CircleGeometry(16, 56),
+    const ground = mesh(new THREE.CircleGeometry(26, 56),
       cached('hallGround', () => new THREE.MeshStandardMaterial({
-        color: 0x24402a, map: groundTex(), bumpMap: groundTex(), bumpScale: 0.5,
+        color: 0x274c30, map: groundTex(), bumpMap: groundTex(), bumpScale: 0.5,
         roughness: 0.98, envMapIntensity: 0.25,
       })), 0, -0.02, -2);
     ground.rotation.x = -Math.PI / 2;
     ground.castShadow = false;
     scene.add(ground);
-    const plaza = mesh(new THREE.CircleGeometry(4.6, 48),
+    const plaza = mesh(new THREE.CircleGeometry(4.15, 48),
       cached('hallPlaza', () => new THREE.MeshStandardMaterial({
-        color: 0x6e5636, map: groundTex(), roughness: 0.95, transparent: true, opacity: 0.55,
+        color: 0x8a6c3e, map: groundTex(), roughness: 0.95, transparent: true, opacity: 0.5,
       })), 0, 0.0, 0.2);
     plaza.rotation.x = -Math.PI / 2;
     plaza.castShadow = false;
@@ -2391,7 +2396,7 @@ export const Hall3D: React.FC<{ className?: string; label?: string }> = ({
       color: 0xffe9b8, size: 0.09, map: glowTex(), transparent: true, opacity: 0.9,
       depthWrite: false, blending: THREE.AdditiveBlending,
     })));
-    const moon = sph(0.85, emissiveMat(0xfff3d6, 0xfde9b8, 0.9), 5.6, 7.6, -14);
+    const moon = sph(0.8, emissiveMat(0xfff3d6, 0xfde9b8, 1.25), 3.9, 8.6, -14);
     moon.castShadow = false;
     scene.add(moon);
     const ffPos = new Float32Array(70 * 3);
@@ -2403,28 +2408,35 @@ export const Hall3D: React.FC<{ className?: string; label?: string }> = ({
     const ffGeo = new THREE.BufferGeometry();
     ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
     const fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({
-      color: 0xffd98a, size: 0.11, map: glowTex(), transparent: true, opacity: 0.9,
+      color: 0xffd98a, size: 0.16, map: glowTex(), transparent: true, opacity: 0.9,
       depthWrite: false, blending: THREE.AdditiveBlending,
     }));
     scene.add(fireflies);
     // hero pagoda centre-back (target sheet)
-    const pagoda = buildPagoda(1.85);
-    pagoda.position.set(0, 0, -10.5);
+    const pagoda = buildPagoda(2.25);
+    pagoda.position.set(0, 0, -9.2);
     scene.add(pagoda);
+    const pagodaHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex(), color: 0xffb84d, transparent: true, opacity: 0.2,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    pagodaHalo.scale.set(11, 9, 1);
+    pagodaHalo.position.set(0, 3.4, -10.2);
+    scene.add(pagodaHalo);
     const hutL = buildHut(0xb07f47, 0x8a4a22);
-    hutL.position.set(-4.4, 0, -3.4); hutL.rotation.y = 0.5; hutL.scale.setScalar(1.35);
+    hutL.position.set(-3.55, 0, -3.5); hutL.rotation.y = 0.45; hutL.scale.setScalar(1.55);
     scene.add(hutL);
     const hutR = buildHut(0xba8a4f, 0x7c4218);
-    hutR.position.set(4.4, 0, -3.4); hutR.rotation.y = -0.5; hutR.scale.setScalar(1.35);
+    hutR.position.set(3.55, 0, -3.5); hutR.rotation.y = -0.45; hutR.scale.setScalar(1.55);
     scene.add(hutR);
-    [[-4.2, -6.2, 1.25], [4.2, -6.2, 1.25], [-5.8, -1.6, 0.95], [5.8, -1.6, 0.95]].forEach(([x, z, sc]) => {
+    [[-3.6, -6.4, 1.5], [3.6, -6.4, 1.5], [-4.9, -1.2, 1.15], [4.9, -1.2, 1.15], [-2.6, -7.6, 1.1], [2.6, -7.6, 1.1]].forEach(([x, z, sc]) => {
       const tree = buildTree(sc);
       tree.position.set(x, 0, z);
       scene.add(tree);
     });
     // stone path centre
     for (let i = 0; i < 7; i++) {
-      const stone = cyl(0.55 - i * 0.03, 0.6 - i * 0.03, 0.07, stoneMat(0x8a7a5c),
+      const stone = cyl(0.62 - i * 0.03, 0.68 - i * 0.03, 0.07, stoneMat(0xb59a6e),
         (i % 2 ? 0.22 : -0.22), 0.035, 2.6 - i * 0.95, 9);
       stone.scale.z = 0.75;
       scene.add(stone);
@@ -2444,22 +2456,22 @@ export const Hall3D: React.FC<{ className?: string; label?: string }> = ({
       scene.add(line);
       for (let i = 0; i < n; i++) {
         const u = (i + 0.5) / n;
-        const lantern = buildLantern(0.85);
+        const lantern = buildLantern(1.05);
         lantern.position.set(-5.2 + u * 10.4, y - Math.sin(u * Math.PI) * sag - 0.32, z);
         lantern.userData.phase = i * 0.9 + z;
         scene.add(lantern);
         hallLanterns.push(lantern);
       }
     };
-    stringRow(4.6, -2.6, 0.75, 7);
-    stringRow(5.3, -5.2, 0.9, 8);
+    stringRow(5.0, -2.4, 0.7, 7);
+    stringRow(5.9, -5.4, 0.85, 8);
 
     // podium spot with gold rings + spotlight cone + sparkles
     const sparkles: THREE.Points[] = [];
     const makePodium = (x: number, z: number, r: number, lift = 0) => {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
-      const base = cyl(r, r * 1.18, 0.3 + lift, stoneMat(0x7a5c33), 0, (0.3 + lift) / 2, 0, 44);
+      const base = cyl(r, r * 1.18, 0.3 + lift, stoneMat(0x9a7440), 0, (0.3 + lift) / 2, 0, 44);
       g.add(base);
       const topDisc = cyl(r * 0.92, r * 0.98, 0.1, GOLD(), 0, 0.34 + lift, 0, 44);
       g.add(topDisc);
@@ -2472,7 +2484,7 @@ export const Hall3D: React.FC<{ className?: string; label?: string }> = ({
       const coneGlow = mesh(
         new THREE.ConeGeometry(r * 1.25, 3.4, 36, 1, true),
         new THREE.MeshBasicMaterial({
-          color: 0xffd98a, transparent: true, opacity: 0.028,
+          color: 0xffd98a, transparent: true, opacity: 0.05,
           blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
         }), 0, 2.05 + lift, 0,
       );
@@ -2501,43 +2513,43 @@ export const Hall3D: React.FC<{ className?: string; label?: string }> = ({
 
     // 2x2 spots: back C4 boy / TTT girl, front RPS kids / Owl
     const spots = [
-      { x: -1.52, z: -2.3, r: 0.9 },
-      { x: 1.52, z: -2.3, r: 0.9 },
-      { x: -1.62, z: 1.45, r: 1.02 },
-      { x: 1.62, z: 1.45, r: 1.02 },
+      { x: -1.38, z: -2.05, r: 0.88 },
+      { x: 1.38, z: -2.05, r: 0.88 },
+      { x: -1.42, z: 2.0, r: 0.98 },
+      { x: 1.42, z: 2.0, r: 0.98 },
     ];
-    spots.forEach((sp, i) => makePodium(sp.x, sp.z, sp.r, i < 2 ? 1.15 : 0));
+    spots.forEach((sp, i) => makePodium(sp.x, sp.z, sp.r, i < 2 ? 1.9 : 0));
 
     const pho = buildKid(PHO_THAR);
-    pho.group.position.set(spots[0].x, 1.55, spots[0].z);
-    pho.group.scale.setScalar(0.98);
-    pho.group.userData.baseY = 1.55; pho.group.userData.baseRotY = pho.group.rotation.y;
+    pho.group.position.set(spots[0].x, 2.3, spots[0].z);
+    pho.group.scale.setScalar(1.06);
+    pho.group.userData.baseY = 2.3; pho.group.userData.baseRotY = pho.group.rotation.y;
     scene.add(pho.group);
     const pu = buildKid(MA_PU_TU);
-    pu.group.position.set(spots[1].x, 1.55, spots[1].z);
-    pu.group.scale.setScalar(0.98);
-    pu.group.userData.baseY = 1.55; pu.group.userData.baseRotY = pu.group.rotation.y;
+    pu.group.position.set(spots[1].x, 2.3, spots[1].z);
+    pu.group.scale.setScalar(1.06);
+    pu.group.userData.baseY = 2.3; pu.group.userData.baseRotY = pu.group.rotation.y;
     scene.add(pu.group);
     const rpsA = buildKid(RPS_PLAYER_KID);
     rpsA.group.position.set(spots[2].x - 0.52, 0.4, spots[2].z);
-    rpsA.group.scale.setScalar(0.8);
+    rpsA.group.scale.setScalar(0.88);
     rpsA.group.rotation.y = 0.35;
     rpsA.group.userData.baseY = 0.4; rpsA.group.userData.baseRotY = 0.35;
     scene.add(rpsA.group);
     const rpsB = buildKid(RPS_RIVAL_KID);
     rpsB.group.position.set(spots[2].x + 0.52, 0.4, spots[2].z);
-    rpsB.group.scale.setScalar(0.8);
+    rpsB.group.scale.setScalar(0.88);
     rpsB.group.rotation.y = -0.35;
     rpsB.group.userData.baseY = 0.4; rpsB.group.userData.baseRotY = -0.35;
     scene.add(rpsB.group);
     const owl = buildOwl();
     owl.group.position.set(spots[3].x, 0.4, spots[3].z);
-    owl.group.scale.setScalar(1.02);
+    owl.group.scale.setScalar(1.12);
     scene.add(owl.group);
 
-    const camera = new THREE.PerspectiveCamera(46, 0.5, 0.1, 80);
-    camera.position.set(0, 5.6, 13.6);
-    camera.lookAt(0, 1.6, -1.1);
+    const camera = new THREE.PerspectiveCamera(48, 0.5, 0.1, 80);
+    camera.position.set(0, 5.0, 12.4);
+    camera.lookAt(0, 1.85, -1.1);
 
     const wave = (kid: KidRig, t: number, dt: number, phase: number) => {
       animateKid(kid, t + phase, dt, 'idle', 9);
@@ -2571,9 +2583,9 @@ export const Hall3D: React.FC<{ className?: string; label?: string }> = ({
         rpsB.foreL.rotation.x = damp(rpsB.foreL.rotation.x, -0.5, 10, dt);
         animateOwl(owl, t, dt, 'asking');
         const asp = camera.aspect || 0.5;
-        const camZ = asp > 1 ? 8.6 : asp > 0.62 ? 11.5 : 13.6;
-        const camY = asp > 1 ? 4.2 : 5.6;
-        const lookY = asp > 1 ? 1.7 : asp > 0.5 ? 1.12 : 1.6;
+        const camZ = asp > 1 ? 8.8 : asp > 0.62 ? 11.2 : 12.4;
+        const camY = asp > 1 ? 4.0 : 5.0;
+        const lookY = asp > 1 ? 1.75 : 1.85;
         camera.position.x = Math.sin(t * 0.22) * 0.35;
         camera.position.y = camY + Math.sin(t * 0.3) * 0.12;
         camera.position.z = camZ;

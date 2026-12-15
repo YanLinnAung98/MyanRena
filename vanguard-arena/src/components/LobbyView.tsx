@@ -46,6 +46,13 @@ function pressFeedback() {
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
 }
 
+const HALL_TITLES: Record<string, { my: string; en: string }> = {
+  connect4: { my: '၄ လုံးတန်း', en: '4 in a Row' },
+  tictactoe: { my: 'X/O အကွက်ချ', en: 'Tic-Tac-Toe' },
+  rps: { my: 'ကျောက် စက္ကူ ကတ်ကြေး', en: 'Rock Paper Scissors' },
+  sakarhtar: { my: 'ဇီးကွက် ဉာဏ်စမ်း', en: 'Wise Owl Quiz' },
+};
+
 const CHAR_NAMES: Record<string, { my: string; en: string }> = {
   connect4: { my: 'မောင်ဖိုးသားနှင့်', en: 'vs Maung Pho Thar' },
   tictactoe: { my: 'မပုတုနှင့်', en: 'vs Ma Pu Tu' },
@@ -99,6 +106,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           {FULL_GAME_CARDS.map((game, index) => {
             const locked = Boolean(featureLocks?.[game.id]);
             const title = isMy ? game.titleMy : game.titleEn;
+            const hallTitle = isMy ? HALL_TITLES[game.id].my : HALL_TITLES[game.id].en;
             const charName = isMy ? CHAR_NAMES[game.id].my : CHAR_NAMES[game.id].en;
             return (
               <motion.button
@@ -115,14 +123,14 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <span className="hall-zone-char" aria-hidden="true" />
                 <span className="hall-nameplate">
                   <GameBadgeIcon gameType={game.id} className="hall-nameplate-icon" />
-                  <span className="min-w-0">
-                    <span className="hall-game-title">{title}</span>
+                  <span className="hall-plate-text">
+                    <span className="hall-game-title">{hallTitle}</span>
                     <span className="hall-char-name">{charName}</span>
                   </span>
-                </span>
-                <span aria-hidden="true" className={`aaa-btn-gold hall-play ${locked ? 'opacity-50 saturate-50' : ''}`}>
-                  {locked ? <Lock className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}
-                  {locked ? (isMy ? 'ပိတ်ထားသည်' : 'Locked') : isMy ? 'ကစားမည်' : 'PLAY'}
+                  <span aria-hidden="true" className={`aaa-btn-gold hall-play ${locked ? 'opacity-50 saturate-50' : ''}`}>
+                    {locked ? <Lock className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+                    {locked ? (isMy ? 'ပိတ်ထားသည်' : 'Locked') : isMy ? 'ကစားမည်' : 'PLAY'}
+                  </span>
                 </span>
               </motion.button>
             );

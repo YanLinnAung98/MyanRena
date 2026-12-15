@@ -267,7 +267,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
             <span className="h-px w-7 sm:w-10 bg-gradient-to-l from-transparent to-amber-300/80" />
           </div>
 
-          <div className="relative" style={{ transformStyle: 'preserve-3d', width: 'min(56vw, 412px, 50dvh)' }}>
+          <div className="relative" style={{ transformStyle: 'preserve-3d', width: 'min(52vw, 412px, 50dvh)' }}>
             {/* Warm lantern light pool + contact shadow on the ground */}
             <div className="absolute left-1/2 -translate-x-1/2 -bottom-9 w-[118%] h-16 rounded-[50%] bg-[radial-gradient(ellipse,rgba(251,191,36,0.28)_0%,rgba(251,146,60,0.10)_48%,transparent_72%)] blur-md pointer-events-none" />
             <div className="absolute left-1/2 -translate-x-1/2 -bottom-7 w-[104%] h-11 rounded-[50%] bg-black/70 blur-lg pointer-events-none" />
@@ -281,7 +281,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
 
               {/* Lacquered wood frame with gold trim */}
               <div className="relative rounded-[26px] p-[5px] bg-gradient-to-b from-[#f3d48c] via-[#c79d4b] to-[#8c6827] shadow-[0_-8px_26px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,248,212,0.8)]" style={{ transform: 'translateZ(14px)', transformStyle: 'preserve-3d' }}>
-                <div className="relative rounded-[21px] p-2 sm:p-3 bg-[linear-gradient(160deg,#6b4a24_0%,#4e3418_38%,#3a2611_72%,#2b1b0c_100%)] shadow-[inset_0_5px_16px_rgba(0,0,0,0.7),inset_0_-2px_6px_rgba(255,214,140,0.18)]">
+                <div className="relative rounded-[21px] p-2 sm:p-3 bg-[linear-gradient(160deg,#7d5527_0%,#5c3d1a_38%,#452b12_72%,#33200d_100%)] shadow-[inset_0_5px_16px_rgba(0,0,0,0.7),inset_0_-2px_6px_rgba(255,214,140,0.18)]">
                   {/* Wood grain sheen */}
                   <div className="absolute inset-0 rounded-[21px] pointer-events-none bg-[repeating-linear-gradient(93deg,transparent_0_26px,rgba(0,0,0,0.13)_26px_27px,transparent_27px_54px,rgba(255,220,160,0.05)_54px_55px)]" />
                   <div className="absolute inset-0 rounded-[21px] pointer-events-none bg-[radial-gradient(ellipse_at_50%_-12%,rgba(255,224,160,0.30)_0%,transparent_55%)]" />
@@ -303,8 +303,8 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
                           style={{
                             transformStyle: 'preserve-3d',
                             background: won
-                              ? 'linear-gradient(155deg,#8a6428 0%,#6e4f1c 45%,#4c3510 100%)'
-                              : 'linear-gradient(155deg,#7d5a30 0%,#5d401e 48%,#402a12 100%)',
+                              ? 'radial-gradient(ellipse at 50% 0%,rgba(255,224,160,.5),transparent 60%),linear-gradient(155deg,#a87c34 0%,#86601f 45%,#5c4013 100%)'
+                              : 'radial-gradient(ellipse at 50% 0%,rgba(255,224,160,.34),transparent 58%),repeating-linear-gradient(93deg,transparent 0 18px,rgba(0,0,0,.12) 18px 19px),linear-gradient(155deg,#96682e 0%,#744e1e 48%,#4e3312 100%)',
                             boxShadow: won
                               ? '0 7px 0 #241608, 0 14px 26px rgba(0,0,0,0.65), inset 0 2px 3px rgba(255,240,200,0.55), inset 0 -6px 10px rgba(0,0,0,0.5), 0 0 26px rgba(251,191,36,0.65)'
                               : '0 7px 0 #241608, 0 13px 22px rgba(0,0,0,0.6), inset 0 2px 3px rgba(255,240,200,0.42), inset 0 -6px 10px rgba(0,0,0,0.52)',
@@ -403,7 +403,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
         </motion.div>
 
         {/* Ma Pu Tu standing in the scene */}
-        <div className="flex flex-col items-center gap-1 w-24 sm:w-52 shrink-0 self-center">
+        <div className="flex flex-col items-center gap-1 w-[7.5rem] sm:w-52 shrink-0 self-center">
           <MaPuTu3D mood={kidMood3D} label={opponentName}
             className="w-full h-[36dvh] sm:h-[48dvh] max-h-[430px]" />
           <span className="max-w-full truncate px-2.5 py-1 rounded-full bg-[#0c1734]/80 border border-amber-200/30 text-xs font-semibold text-amber-50">{opponentName}</span>

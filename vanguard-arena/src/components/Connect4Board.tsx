@@ -332,7 +332,7 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
               ease: 'easeInOut',
             },
           }}
-          className="relative z-10 w-[66%] sm:w-[63%] aspect-square -mb-[26%] sm:-mb-[25%] pointer-events-none flex items-end justify-center"
+          className="relative z-10 w-[62%] sm:w-[60%] aspect-square -mb-[17%] sm:-mb-[16%] pointer-events-none flex items-end justify-center"
         >
           <PhoThar3D mood={kidMood} label={lang === 'my' ? 'မောင်ဖိုးသား' : 'Maung Pho Thar'}
             className="w-full h-full" />
