@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Gift, Lock, Play, Target, Users, Volume2, VolumeX } from 'lucide-react';
+import { Check, Copy, Facebook, Gift, Lock, Play, Share2, Target, Users, Volume2, VolumeX } from 'lucide-react';
 import type { GameType, LandingContent, Language, UserProfile } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
@@ -9,6 +9,7 @@ import { Hall3D, CHARACTER_IMAGES } from './CharacterSprites.tsx';
 import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
+import { copyShareLink, facebookShareUrl, nativeShare } from '../lib/share.ts';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 type TurnTimeLimit = 15 | 20 | 30;
@@ -78,6 +79,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [selectedGame, setSelectedGame] = React.useState<GameType | null>(null);
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
   const [dailyOpen, setDailyOpen] = React.useState(false);
+  const [shareOpen, setShareOpen] = React.useState(false);
+  const [linkCopied, setLinkCopied] = React.useState(false);
   const [daily, setDaily] = React.useState<DailyState>(() => loadDaily());
   const [muted, setMuted] = React.useState(() => soundEngine.isMuted());
   React.useEffect(() => {
@@ -140,6 +143,41 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 onClick={() => { const next = !muted; soundEngine.setMuted(next); if (!next) soundEngine.unlockAudio(); setMuted(next); }}>
                 {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
               </button>
+              <span className="hall-share-wrap">
+                <button type="button" className="hall-daily-btn" aria-label={isMy ? 'မျှဝေမည်' : 'Share MyanRena'}
+                  aria-expanded={shareOpen}
+                  onClick={() => { pressFeedback(); setShareOpen((v) => !v); }}>
+                  <Share2 className="h-5 w-5" />
+                </button>
+                {shareOpen && (
+                  <span className="hall-share-pop" role="menu">
+                    <button type="button" role="menuitem" className="hall-share-item"
+                      onClick={async () => {
+                        pressFeedback();
+                        const r = await nativeShare(lang);
+                        if (r === 'unavailable') await copyShareLink();
+                        setShareOpen(false);
+                      }}>
+                      <Share2 className="h-4 w-4" /> {isMy ? 'မျှဝေမည်' : 'Share'}
+                    </button>
+                    <a role="menuitem" className="hall-share-item" href={facebookShareUrl()}
+                      target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}>
+                      <Facebook className="h-4 w-4" /> Facebook
+                    </a>
+                    <button type="button" role="menuitem" className="hall-share-item"
+                      onClick={async () => {
+                        pressFeedback();
+                        if (await copyShareLink()) {
+                          setLinkCopied(true);
+                          setTimeout(() => { setLinkCopied(false); setShareOpen(false); }, 1200);
+                        }
+                      }}>
+                      {linkCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                      {linkCopied ? (isMy ? 'ကူးပြီးပါပြီ' : 'Copied') : (isMy ? 'လင့်ခ်ကူးမည်' : 'Copy Link')}
+                    </button>
+                  </span>
+                )}
+              </span>
             </span>
             <span className="aaa-chip hall-chip">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.9)]" />

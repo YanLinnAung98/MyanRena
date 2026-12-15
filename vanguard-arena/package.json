@@ -1,7 +1,7 @@
 {
   "name": "myanrena",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,9 +10,13 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/games/engine.test.ts src/games/stage2.test.ts src/games/stage3.test.ts src/data/myanmarTownships.test.ts src/data/myanmarTowns.test.ts"
+    "test": "tsx --test src/games/engine.test.ts src/games/stage2.test.ts src/games/stage3.test.ts src/data/myanmarTownships.test.ts src/data/myanmarTowns.test.ts src/lib/stage4.test.ts",
+    "cap:resources": "node scripts/extract-android-resources.mjs",
+    "cap:sync": "npm run build && npm run cap:resources && npx cap sync android"
   },
   "dependencies": {
+    "@capacitor/core": "^6.2.1",
+    "@capacitor/splash-screen": "^6.0.3",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/ws": "^8.18.2",
@@ -32,6 +36,9 @@
     "ws": "^8.23.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",

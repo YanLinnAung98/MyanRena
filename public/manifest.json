@@ -1,7 +1,7 @@
 {
-  "name": "MyanRena",
+  "name": "MyanRena — မြန်မာ့ ဂိမ်းကွင်း",
   "short_name": "MyanRena",
-  "description": "Myanmar mini-game arena: Connect Four, Tic-Tac-Toe, RPS and Wise Owl Quiz",
+  "description": "Myanmar mini-game arena: 6 free games — 4 in a Row, Tic-Tac-Toe, Rock Paper Scissors, Wise Owl Quiz, Memory Match, Myanmar Proverbs.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,10 +10,29 @@
   "theme_color": "#0a0e17",
   "icons": [
     {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
-  ]
+  ],
+  "lang": "my"
 }

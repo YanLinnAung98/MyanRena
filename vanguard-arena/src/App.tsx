@@ -58,6 +58,7 @@ import { SocialHub } from './components/SocialHub.tsx';
 import { ProfileView } from './components/ProfileView.tsx';
 import { PlayerProfileModal } from './components/PlayerProfileModal.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
+import { SwUpdateBanner } from './components/ShareInstallPanel.tsx';
 
 const AdminPanel = React.lazy(() =>
   import('./components/AdminPanel.tsx').then((m) => ({ default: m.AdminPanel }))
@@ -1181,6 +1182,8 @@ function VanguardAppCore() {
           </motion.div>
         </div>
       )}
+
+      <SwUpdateBanner lang={lang} />
 
       <SettingsModal
         open={settingsOpen}

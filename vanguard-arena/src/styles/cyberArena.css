@@ -3830,3 +3830,14 @@ p { text-wrap: pretty; }
 .s3-profile-code{font-size:.9rem;color:#cbd5e1}
 .s3-profile-code b{font-family:ui-monospace,monospace;color:#fde68a;letter-spacing:.08em}
 @media (prefers-reduced-motion:reduce){.s3-ttt-cell,.s3-rps-btn{transition:none}}
+
+/* Stage 4: hall share popover */
+.hall-share-wrap{position:relative;display:inline-grid}
+.hall-share-pop{position:absolute;top:calc(100% + .45rem);right:0;z-index:60;display:flex;flex-direction:column;gap:.25rem;min-width:11rem;padding:.45rem;border-radius:1rem;border:1px solid rgba(242,200,120,.55);background:linear-gradient(180deg,rgba(16,22,44,.97),rgba(7,11,20,.97));box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.hall-share-item{display:flex;align-items:center;gap:.55rem;padding:.55rem .7rem;border-radius:.7rem;border:1px solid transparent;background:transparent;color:#f6d98a;font-size:.82rem;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}
+.hall-share-item:hover{background:rgba(242,200,120,.14);border-color:rgba(242,200,120,.35)}
+/* Stage 4: keep hall title on one line now the share button joins the chips */
+.hall-title{white-space:nowrap}
+.hall-titlebar>div:first-child{flex-shrink:0}
+@media (max-width:480px){.hall-title{font-size:1.25rem}}
+.hall-titlebar{position:relative;z-index:40}

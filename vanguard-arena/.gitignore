@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+android/
+apk-output/
+resources/icon.png
+resources/splash.png
+package-lock.json

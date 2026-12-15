@@ -3,12 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#060b16" />
+    <meta name="theme-color" content="#0a0e17" />
     <meta
       name="description"
-      content="MyanRena — မြန်မာ့ရိုးရာ ဂိမ်းကွင်း။ ၄ လုံးတန်း၊ Tic-Tac-Toe၊ ကျောက်တုံး စက္ကူ ကတ်ကြေးနှင့် ပညာရှိ ဇီးကွက် ဉာဏ်စမ်းပဟေဠိ။"
+      content="MyanRena — မြန်မာ့ ဂိမ်းကွင်း။ ၄ လုံးတန်း၊ X/O၊ ကျောက် စက္ကူ ကတ်ကြေး၊ ဇီးကွက် ဉာဏ်စမ်း၊ မှတ်ဉာဏ် ကတ်တွဲနှင့် စကားပုံ — ဂိမ်း ၆ မျိုး အခမဲ့ ကစားပါ။ Myanmar mini-game arena with 6 free games."
     />
-    <title>MyanRena</title>
+    <title>MyanRena — မြန်မာ့ ဂိမ်းကွင်း</title>
+    <!-- Stage 4 share cards (Facebook / Messenger / Twitter) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MyanRena" />
+    <meta property="og:title" content="MyanRena — မြန်မာ့ ဂိမ်းကွင်း" />
+    <meta
+      property="og:description"
+      content="၄ လုံးတန်း၊ X/O၊ ကျောက် စက္ကူ ကတ်ကြေး၊ ဇီးကွက် ဉာဏ်စမ်း — မြန်မာ့ဂိမ်း ၆ မျိုး အခမဲ့ ကစားပါ။ ဖုန်းတွင် အက်ပ်အဖြစ်လည်း ထည့်သွင်းနိုင်သည်။"
+    />
+    <meta property="og:url" content="https://yanlinnaung98.github.io/MyanRena/" />
+    <meta property="og:image" content="https://yanlinnaung98.github.io/MyanRena/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MyanRena — Wise Owl in the Myanmar village-night game hall" />
+    <meta property="og:locale" content="my_MM" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MyanRena — မြန်မာ့ ဂိမ်းကွင်း" />
+    <meta
+      name="twitter:description"
+      content="Myanmar mini-game arena: 4 in a Row, Tic-Tac-Toe, Rock Paper Scissors, Wise Owl Quiz, Memory Match and Myanmar Proverbs — free to play, installable as an app."
+    />
+    <meta name="twitter:image" content="https://yanlinnaung98.github.io/MyanRena/og-image.jpg" />
+    <link rel="canonical" href="https://yanlinnaung98.github.io/MyanRena/" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MyanRena" />
     <link rel="manifest" href="./manifest.json" />
     <!-- Fonts: Noto Sans Myanmar (Burmese) + Outfit (display/Latin).
          Google Fonts with display=swap; bundling subset woff2 was avoided
@@ -19,27 +48,6 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <script>
-      // Auto-purge stale Service Workers & broken CSS caches on version upgrade
-      (function () {
-        var APP_VER = 'v9_clean';
-        try {
-          if (localStorage.getItem('myanrena_cache_ver') !== APP_VER) {
-            localStorage.setItem('myanrena_cache_ver', APP_VER);
-            if ('serviceWorker' in navigator) {
-              navigator.serviceWorker.getRegistrations().then(function (regs) {
-                regs.forEach(function (r) { r.unregister(); });
-              });
-            }
-            if ('caches' in window) {
-              caches.keys().then(function (keys) {
-                keys.forEach(function (k) { caches.delete(k); });
-              });
-            }
-          }
-        } catch (e) {}
-      })();
-    </script>
   </head>
   <body class="bg-[#060b16] text-slate-100 antialiased">
     <div id="root"></div>

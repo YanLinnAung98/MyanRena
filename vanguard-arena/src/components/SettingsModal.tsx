@@ -20,6 +20,7 @@ import { updatePassword } from 'firebase/auth';
 import { auth } from '../lib/firebase.ts';
 import type { Language, UserProfile } from '../types.ts';
 import { soundEngine, type GraphicsQuality, type UserGameSettings } from '../utils/sound.ts';
+import { ShareInstallPanel } from './ShareInstallPanel.tsx';
 
 const LOCAL_HASH_ITERATIONS = 310_000;
 
@@ -389,6 +390,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <span>Open Master Admin Panel</span>
               </button>
             )}
+
+            {/* Stage 4: Install PWA & share */}
+            <ShareInstallPanel lang={lang} onNotify={onNotify} />
 
             {/* System Actions: Clear Cache & Logout */}
             <div className="grid grid-cols-2 gap-2.5 pt-1">
