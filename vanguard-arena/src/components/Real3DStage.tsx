@@ -443,31 +443,29 @@ interface KidOptions {
   flower?: number;
 }
 
-function buildEye(skin: number, girl = false, irisColor = 0x4a2c14): THREE.Group {
+/* CUTE CHIBI EYE — huge glossy Pixar-style eye, no sunken lid. */
+function buildEye(skin: number, girl = false, irisColor = 0x5a3418): THREE.Group {
   const eye = new THREE.Group();
-  const skinM = skinMat(skin);
-  const white = sph(0.085, glossMat(0xffffff, 0.16), 0, 0, 0, 0.92, 1.18, 0.55);
+  const white = sph(0.135, glossMat(0xffffff, 0.08), 0, 0, 0, 0.88, 1.12, 0.5);
   const pupil = new THREE.Group();
-  const iris = sph(0.052, glossMat(irisColor, 0.1), 0, -0.004, 0.036, 1, 1.15, 0.5);
-  const pupilCore = sph(0.028, glossMat(0x140b06, 0.08), 0, -0.004, 0.058, 1, 1.2, 0.5);
-  const hi1 = sph(0.016, emissiveMat(0xffffff, 0xffffff, 0.9), -0.018, 0.028, 0.075, 1, 1, 0.5);
-  const hi2 = sph(0.008, emissiveMat(0xffffff, 0xffffff, 0.8), 0.02, -0.026, 0.075, 1, 1, 0.5);
+  const iris = sph(0.088, glossMat(irisColor, 0.06), 0, -0.008, 0.045, 1, 1.12, 0.45);
+  const irisRing = torus(0.082, 0.012, glossMat(0x2a1608, 0.15), 0, -0.008, 0.07);
+  irisRing.scale.set(1, 1.12, 0.5);
+  const pupilCore = sph(0.048, glossMat(0x120a05, 0.05), 0, -0.008, 0.075, 1, 1.15, 0.45);
+  const hi1 = sph(0.032, emissiveMat(0xffffff, 0xffffff, 1.2), -0.03, 0.045, 0.105, 1, 1, 0.4);
+  const hi2 = sph(0.016, emissiveMat(0xffffff, 0xffffff, 1.0), 0.035, -0.045, 0.105, 1, 1, 0.4);
   hi1.castShadow = hi2.castShadow = false;
-  pupil.add(iris, pupilCore, hi1, hi2);
-  // upper eyelid cap + lash line + lower lid rim
-  const lid = sph(0.088, skinM, 0, 0.07, 0.004, 0.98, 0.58, 0.58);
-  const lashLine = torus(0.082, girl ? 0.013 : 0.009, mat(0x241611, 0.55), 0, 0.008, 0.038, Math.PI * 0.78);
-  lashLine.rotation.z = Math.PI * 0.11;
-  lashLine.scale.set(1, 1.14, 0.6);
-  const lowerLid = torus(0.078, 0.008, skinM, 0, -0.006, 0.036, Math.PI * 0.7);
-  lowerLid.rotation.z = Math.PI * 1.15;
-  lowerLid.scale.set(1, 1.12, 0.6);
-  eye.add(white, pupil, lid, lashLine, lowerLid);
+  pupil.add(iris, irisRing, pupilCore, hi1, hi2);
+  // soft upper lash arc only (no eyelid cap burying the eye)
+  const lashLine = torus(0.125, girl ? 0.02 : 0.014, mat(0x2a1a10, 0.5), 0, 0.015, 0.055, Math.PI * 0.82);
+  lashLine.rotation.z = Math.PI * 0.09;
+  lashLine.scale.set(0.92, 1.14, 0.5);
+  eye.add(white, pupil, lashLine);
   if (girl) {
-    [-0.055, -0.02, 0.02, 0.058].forEach((dx, i) => {
-      const lash = capsule(0.008, 0.038, mat(0x1c110a, 0.5), dx, 0.098, 0.042);
-      lash.rotation.z = (i - 1.5) * -0.42;
-      lash.rotation.x = -0.35;
+    [-0.085, -0.03, 0.03, 0.09].forEach((dx, i) => {
+      const lash = capsule(0.011, 0.045, mat(0x241611, 0.5), dx, 0.145, 0.06);
+      lash.rotation.z = (i - 1.5) * -0.5;
+      lash.rotation.x = -0.3;
       eye.add(lash);
     });
   }
@@ -475,67 +473,38 @@ function buildEye(skin: number, girl = false, irisColor = 0x4a2c14): THREE.Group
   return eye;
 }
 
+/* Chunky cute hand — short stubby fingers, no nails/creases. */
 function buildHand(choice: RpsChoice3D | 'open' | 'fist', skin: number): THREE.Group {
   const hand = new THREE.Group();
   const skinM = skinMat(skin);
-  const nailM = glossMat(0xf6cdb4, 0.22);
-  const finger = (x: number, y: number, len: number, tilt: number, r = 0.026) => {
-    const f = new THREE.Group();
-    f.position.set(x, y, 0.005);
+  const finger = (x: number, y: number, len: number, tilt: number, r = 0.037) => {
+    const f = capsule(r, len, skinM, x, y + len / 2, 0.01);
     f.rotation.z = tilt;
-    const seg1 = capsule(r, len * 0.52, skinM, 0, len * 0.3, 0);
-    const knuckle = sph(r * 1.12, skinM, 0, len * 0.58, 0.002, 1, 0.9, 0.95);
-    const seg2 = capsule(r * 0.92, len * 0.4, skinM, 0, len * 0.8, 0);
-    const tip = sph(r * 0.98, skinM, 0, len + 0.012, 0);
-    const nail = sph(r * 0.72, nailM, 0, len + 0.008, r * 0.78, 1, 1.35, 0.38);
-    nail.castShadow = false;
-    f.add(seg1, knuckle, seg2, tip, nail);
-    return f;
+    const tip = sph(r, skinM, x - Math.sin(tilt) * len, y + len, 0.01);
+    const g = new THREE.Group();
+    g.add(f, tip);
+    return g;
   };
   if (choice === 'paper' || choice === 'open') {
-    hand.add(sph(0.105, skinM, 0, 0, 0, 1.05, 1.18, 0.52));
-    // palm creases
-    [-0.03, 0.035].forEach((y, i) => {
-      const crease = torus(0.062, 0.006, mat(shade(skin, 0.78), 0.7), 0, y, 0.052, Math.PI * 0.8);
-      crease.rotation.z = Math.PI * (1.08 + i * 0.06);
-      crease.scale.set(1.1, 0.6, 0.4);
-      crease.castShadow = false;
-      hand.add(crease);
-    });
-    const fingerX = [-0.072, -0.025, 0.024, 0.07];
-    const fingerLen = [0.1, 0.13, 0.12, 0.09];
-    fingerX.forEach((fx, i) => hand.add(finger(fx, 0.105, fingerLen[i], (i - 1.5) * -0.08)));
-    const thumb = finger(-0.1, -0.035, 0.1, 0.95, 0.03);
-    hand.add(thumb);
+    hand.add(sph(0.115, skinM, 0, 0, 0, 1.05, 1.1, 0.55));
+    [-0.075, -0.026, 0.026, 0.075].forEach((fx, i) =>
+      hand.add(finger(fx, 0.09, [0.075, 0.1, 0.095, 0.07][i], (i - 1.5) * -0.09)));
+    hand.add(finger(-0.11, -0.03, 0.07, 0.95, 0.04));
   } else if (choice === 'scissors') {
-    hand.add(sph(0.1, skinM, 0, -0.01, 0, 1.05, 1.1, 0.55));
-    hand.add(finger(-0.04, 0.07, 0.17, 0.3, 0.027));
-    hand.add(finger(0.04, 0.07, 0.17, -0.3, 0.027));
-    // folded ring/pinky with nails showing
-    [0.045, -0.008].forEach((fx, i) => {
-      hand.add(sph(0.045 - i * 0.003, skinM, fx, 0.05, 0.045, 1, 0.85, 0.8));
-      const nail = sph(0.02, nailM, fx, 0.062, 0.082, 1, 1.25, 0.4);
-      nail.castShadow = false;
-      hand.add(nail);
-    });
-    hand.add(finger(-0.085, -0.05, 0.085, 1.05, 0.028));
+    hand.add(sph(0.11, skinM, 0, -0.01, 0, 1.05, 1.05, 0.58));
+    hand.add(finger(-0.045, 0.06, 0.14, 0.32, 0.038));
+    hand.add(finger(0.045, 0.06, 0.14, -0.32, 0.038));
+    hand.add(sph(0.05, skinM, 0.045, 0.045, 0.05, 1, 0.85, 0.8));
+    hand.add(sph(0.046, skinM, -0.005, 0.045, 0.05, 1, 0.85, 0.8));
+    hand.add(finger(-0.09, -0.05, 0.06, 1.05, 0.04));
   } else {
-    // Rock / fist: knuckle row, folded finger segments, thumb wrap, nails
-    hand.add(sph(0.115, skinM, 0, 0, 0, 1.08, 0.98, 0.92));
-    [-0.07, -0.024, 0.024, 0.068].forEach((fx, i) => {
-      hand.add(sph(0.044, skinM, fx, 0.082, 0.045, 1, 0.92, 0.92));
-      hand.add(sph(0.038, skinM, fx, 0.028, 0.088, 1, 0.9, 0.85));
-      const nail = sph(0.019, nailM, fx, 0.048 + (i % 2) * 0.004, 0.118, 1, 1.3, 0.4);
-      nail.castShadow = false;
-      hand.add(nail);
+    hand.add(sph(0.125, skinM, 0, 0, 0, 1.08, 0.98, 0.92));
+    [-0.075, -0.026, 0.026, 0.072].forEach((fx) => {
+      hand.add(sph(0.05, skinM, fx, 0.085, 0.05, 1, 0.9, 0.9));
     });
-    const thumb = capsule(0.032, 0.08, skinM, -0.055, -0.045, 0.085);
+    const thumb = capsule(0.04, 0.07, skinM, -0.06, -0.04, 0.09);
     thumb.rotation.z = 1.25;
-    thumb.rotation.x = -0.3;
     hand.add(thumb);
-    const thumbNail = sph(0.02, nailM, -0.098, -0.028, 0.1, 1, 1.3, 0.4);
-    thumbNail.rotation.z = 0.9;
-    hand.add(thumbNail);
   }
   return hand;
 }
@@ -543,389 +512,235 @@ function buildHand(choice: RpsChoice3D | 'open' | 'fist', skin: number): THREE.G
 function buildKid(o: KidOptions): KidRig {
   const skinM = skinMat(o.skin);
   const hairM = hairMat(o.hair);
+  const hairLight = hairMat(shade(o.hair, 1.55));
   const shirtM = shirtMat(o.shirt);
-  const shirtDark = shirtMat(shade(o.shirt, 0.72));
   const trimM = shirtMat(o.shirtTrim);
   const longyiM = longyiMat(o.longyi);
-  const longyiDark = longyiMat(shade(o.longyi, 0.68));
   const stripeM = shirtMat(o.longyiStripe);
   const sway: THREE.Object3D[] = [];
-
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
 
-  /* ---- longyi: woven wrap, pleats, waistband, knot with tails ---- */
-  const longyi = cyl(0.295, 0.4, 0.66, longyiM, 0, 0.47, 0, 40);
+  /* ---- acheik longyi: short chunky wrap ---- */
+  const longyi = cyl(0.3, 0.42, 0.52, longyiM, 0, 0.38, 0, 40);
   longyi.scale.z = 0.88;
   body.add(longyi);
-  for (let i = 0; i < 13; i++) { // vertical pleat ridges around the wrap
-    const a = -1.25 + (i / 12) * 2.5;
-    const rTop = 0.3; const rBot = 0.405;
-    const pleat = tubeBetween(
-      v3(Math.sin(a) * rBot, 0.155, Math.cos(a) * rBot * 0.88),
-      v3(Math.sin(a) * rTop, 0.79, Math.cos(a) * rTop * 0.88),
-      0.017, i % 2 ? longyiDark : longyiM,
-    );
-    body.add(pleat);
-  }
-  [0.2, 0.34, 0.62].forEach((y, i) => {
-    const r = 0.4 - (y - 0.14) * 0.16;
-    const ring = torus(r, 0.016, i === 1 ? GOLD() : stripeM, 0, y, 0);
+  [0.17, 0.3, 0.52].forEach((y, i) => {
+    const r = 0.42 - (y - 0.12) * 0.23;
+    const ring = torus(r, 0.018, i === 1 ? GOLD_LIGHT() : stripeM, 0, y, 0);
     ring.rotation.x = Math.PI / 2;
     ring.scale.set(1, 0.88, 1);
     body.add(ring);
   });
-  const waist = torus(0.3, 0.032, stripeM, 0, 0.795, 0);
-  waist.rotation.x = Math.PI / 2;
-  waist.scale.set(1, 0.88, 1);
+  const waist = torus(0.305, 0.035, stripeM, 0, 0.63, 0);
+  waist.rotation.x = Math.PI / 2; waist.scale.set(1, 0.88, 1);
   body.add(waist);
-  const fold = box(0.13, 0.58, 0.035, stripeM, 0.1, 0.46, 0.315);
-  fold.rotation.x = 0.06;
-  body.add(fold);
-  sway.push(fold);
-  const knot = sph(0.075, stripeM, 0.16, 0.8, 0.24, 1.15, 0.8, 0.8);
+  const knot = sph(0.08, stripeM, 0.14, 0.64, 0.23, 1.15, 0.8, 0.8);
   body.add(knot);
-  [-0.035, 0.045].forEach((dx, i) => { // knot tails that sway as he moves
-    const tail = box(0.055, 0.24, 0.02, i ? stripeM : longyiDark, 0.16 + dx, 0.66, 0.27);
-    tail.rotation.z = dx * 2.4;
-    tail.geometry.translate(0, -0.1, 0);
-    tail.position.y = 0.76;
-    body.add(tail);
-    sway.push(tail);
-  });
+  const fold = box(0.14, 0.44, 0.035, stripeM, 0.09, 0.4, 0.33);
+  body.add(fold); sway.push(fold);
 
-  /* ---- feet: toes with nails, crossed-strap sandals ---- */
+  /* ---- chunky feet + simple sandals (no toes/nails) ---- */
   [-1, 1].forEach((s) => {
-    const sandal = sph(0.11, woodMat(0x9a6a3a), s * 0.16, 0.035, 0.07, 0.95, 0.32, 1.55);
-    const foot = sph(0.085, skinM, s * 0.16, 0.085, 0.05, 0.9, 0.62, 1.35);
-    const heel = sph(0.06, skinM, s * 0.16, 0.08, -0.07, 0.9, 0.8, 0.9);
-    body.add(sandal, foot, heel);
-    const toeR = [0.03, 0.027, 0.024, 0.02];
-    toeR.forEach((r, i) => {
-      const dx = -0.052 + i * 0.035;
-      body.add(sph(r, skinM, s * 0.16 + dx, 0.068, 0.185 - i * 0.008, 1, 0.85, 1.25));
-      const nail = sph(r * 0.55, glossMat(0xf6cdb4, 0.22), s * 0.16 + dx, 0.088, 0.2 - i * 0.008, 1, 0.5, 1.1);
-      nail.castShadow = false;
-      body.add(nail);
-    });
-    const strapM = GOLD();
-    body.add(tubeBetween(v3(s * 0.16 - 0.075, 0.05, 0.02), v3(s * 0.16 + 0.02, 0.125, 0.13), 0.014, strapM));
-    body.add(tubeBetween(v3(s * 0.16 + 0.075, 0.05, 0.02), v3(s * 0.16 - 0.02, 0.125, 0.13), 0.014, strapM));
-    body.add(cyl(0.011, 0.011, 0.07, strapM, s * 0.16, 0.09, 0.155));
-    if (o.girl) { // ankle chain
-      const anklet = torus(0.072, 0.01, GOLD(), s * 0.16, 0.13, -0.02);
-      anklet.rotation.x = Math.PI / 2 - 0.25;
-      body.add(anklet);
-    }
+    body.add(sph(0.12, woodMat(0x9a6a3a), s * 0.17, 0.035, 0.08, 1, 0.32, 1.5));
+    body.add(sph(0.095, skinM, s * 0.17, 0.09, 0.06, 0.95, 0.62, 1.3));
+    const strap = torus(0.085, 0.02, GOLD(), s * 0.17, 0.1, 0.1, Math.PI);
+    strap.rotation.set(0.4, 0, 0);
+    body.add(strap);
   });
 
-  /* ---- torso (shirt) with wrinkles, placket, pocket, sash ---- */
-  const torso = capsule(0.3, 0.3, shirtM, 0, 1.06, 0);
-  torso.scale.set(1.02, 1, 0.84);
+  /* ---- round chubby torso ---- */
+  const torso = capsule(0.32, 0.22, shirtM, 0, 0.86, 0);
+  torso.scale.set(1.05, 1, 0.86);
   body.add(torso);
-  const belly = sph(0.29, shirtM, 0, 0.92, 0.02, 1.02, 0.9, 0.86);
-  body.add(belly);
-  [0.9, 0.985].forEach((y, i) => { // cloth fold rings
-    const wrinkle = torus(0.298 - i * 0.008, 0.011, shirtDark, 0, y, 0.01);
-    wrinkle.rotation.x = Math.PI / 2;
-    wrinkle.scale.set(1.02, 0.85, 1);
-    body.add(wrinkle);
-  });
-  [-0.14, 0.16].forEach((x, i) => { // diagonal drape folds
-    const drape = tubeBetween(v3(x, 1.24, 0.225), v3(x * 1.7, 0.94, 0.245), 0.012, shirtDark);
-    drape.rotation.z = i ? 0.1 : -0.1;
-    body.add(drape);
-  });
-  const collar = torus(0.16, 0.045, trimM, 0, 1.33, 0.03);
-  collar.rotation.x = Math.PI / 2 - 0.25;
+  body.add(sph(0.3, shirtM, 0, 0.74, 0.03, 1.05, 0.85, 0.88));
+  const collar = torus(0.17, 0.05, trimM, 0, 1.1, 0.04);
+  collar.rotation.x = Math.PI / 2 - 0.3;
   body.add(collar);
-  const placket = box(0.055, 0.42, 0.018, trimM, 0, 1.1, 0.262);
-  placket.rotation.x = 0.05;
+  const placket = box(0.06, 0.34, 0.02, trimM, 0, 0.9, 0.285);
   body.add(placket);
-  [1.24, 1.11, 0.98].forEach((y) => body.add(sph(0.028, GOLD_LIGHT(), 0, y, 0.278, 1, 1, 0.6)));
-  const pocket = box(0.11, 0.1, 0.02, shirtDark, 0.155, 1.13, 0.235);
-  pocket.rotation.y = 0.32;
-  body.add(pocket);
-  const pocketTrim = box(0.115, 0.022, 0.022, trimM, 0.155, 1.185, 0.238);
-  pocketTrim.rotation.y = 0.32;
-  body.add(pocketTrim);
-  const sash = box(0.13, 0.62, 0.03, trimM, -0.05, 1.08, 0.245);
-  sash.rotation.z = 0.62;
-  body.add(sash);
-  const hem = torus(0.315, 0.028, trimM, 0, 0.8, 0);
-  hem.rotation.x = Math.PI / 2;
-  hem.scale.set(1, 0.86, 1);
+  [1.02, 0.9, 0.78].forEach((y) => body.add(sph(0.03, GOLD_LIGHT(), 0, y, 0.3, 1, 1, 0.6)));
+  const hem = torus(0.33, 0.03, trimM, 0, 0.64, 0);
+  hem.rotation.x = Math.PI / 2; hem.scale.set(1, 0.86, 1);
   body.add(hem);
   if (o.girl) {
-    const necklace = torus(0.17, 0.013, GOLD(), 0, 1.3, 0.06);
+    const necklace = torus(0.18, 0.014, GOLD(), 0, 1.08, 0.07);
     necklace.rotation.x = Math.PI / 2 - 0.5;
     body.add(necklace);
-    for (let i = 0; i < 9; i++) { // gold beads along the chain
-      const a = Math.PI * (0.18 + (i / 8) * 0.64);
-      body.add(sph(0.017, GOLD_LIGHT(),
-        Math.cos(a) * 0.165, 1.3 - Math.sin(a) * 0.115, 0.06 + Math.sin(a) * 0.14));
-    }
-    body.add(sph(0.035, glossMat(0xff8fab, 0.18), 0, 1.16, 0.27, 1, 1.25, 0.7));
+    body.add(sph(0.04, glossMat(0xff8fab, 0.15), 0, 0.95, 0.29, 1, 1.2, 0.7));
   }
 
-  /* ---- arms (shoulder pivot -> upper arm -> forearm pivot -> hand) ---- */
+  /* ---- short chunky arms ---- */
   const buildArm = (side: 1 | -1) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.32, 1.24, 0);
-    const sleeve = sph(0.145, shirtM, side * 0.03, -0.05, 0, 1, 1.1, 1);
-    shoulder.add(sleeve);
-    [0, 1].forEach((i) => { // sleeve fold rings
-      const foldRing = torus(0.118 - i * 0.008, 0.012, i ? trimM : shirtDark,
-        side * (0.042 + i * 0.006), -0.13 - i * 0.045, 0);
-      foldRing.rotation.x = Math.PI / 2;
-      foldRing.rotation.z = side * 0.18;
-      shoulder.add(foldRing);
-    });
-    const upper = capsule(0.088, 0.17, skinM, side * 0.05, -0.2, 0);
-    upper.rotation.z = side * 0.16;
-    const elbow = sph(0.072, skinM, side * 0.085, -0.355, -0.01, 1, 0.9, 1);
-    shoulder.add(upper, elbow);
+    shoulder.position.set(side * 0.34, 1.0, 0);
+    shoulder.add(sph(0.16, shirtM, side * 0.03, -0.04, 0, 1, 1.05, 1));
+    const cuff = torus(0.125, 0.028, trimM, side * 0.055, -0.16, 0);
+    cuff.rotation.x = Math.PI / 2; cuff.rotation.z = side * 0.2;
+    shoulder.add(cuff);
+    const upper = capsule(0.095, 0.12, skinM, side * 0.06, -0.2, 0);
+    upper.rotation.z = side * 0.18;
+    shoulder.add(upper);
     const fore = new THREE.Group();
-    fore.position.set(side * 0.085, -0.36, 0);
-    const forearm = capsule(0.075, 0.15, skinM, 0, -0.13, 0);
-    const wrist = sph(0.058, skinM, 0, -0.27, 0, 1, 0.85, 1);
-    fore.add(forearm, wrist);
+    fore.position.set(side * 0.09, -0.3, 0);
+    fore.add(capsule(0.085, 0.1, skinM, 0, -0.1, 0));
     if (o.girl) {
-      [0, 1].forEach((i) => {
-        const bracelet = torus(0.08 - i * 0.004, 0.014, i ? GOLD_LIGHT() : GOLD(), 0, -0.21 - i * 0.035, 0);
-        bracelet.rotation.x = Math.PI / 2;
-        fore.add(bracelet);
-      });
+      const bracelet = torus(0.09, 0.016, GOLD_LIGHT(), 0, -0.17, 0);
+      bracelet.rotation.x = Math.PI / 2;
+      fore.add(bracelet);
     }
     const handAnchor = new THREE.Group();
-    handAnchor.position.set(0, -0.32, 0.01);
+    handAnchor.position.set(0, -0.24, 0.02);
     const hand = buildHand('open', o.skin);
-    hand.scale.setScalar(0.82);
-    hand.rotation.x = 0.25;
+    hand.scale.setScalar(0.9);
+    hand.rotation.x = 0.2;
     handAnchor.add(hand);
     fore.add(handAnchor);
     shoulder.add(fore);
-    shoulder.rotation.z = side * 0.22;
+    shoulder.rotation.z = side * 0.28;
     body.add(shoulder);
     return { shoulder, fore, handAnchor };
   };
   const armL = buildArm(-1);
   const armR = buildArm(1);
 
-  /* ---- head: sculpted face ---- */
+  /* ---- BIG round chibi head, soft cute face ---- */
   const head = new THREE.Group();
-  head.position.set(0, 1.66, 0);
+  head.position.set(0, 1.42, 0);
   body.add(head);
-  const neck = cyl(0.105, 0.135, 0.18, skinM, 0, -0.36, 0);
-  head.add(neck);
-  const skull = sph(0.42, skinM, 0, 0, 0, 1, 0.95, 0.96);
+  head.add(cyl(0.11, 0.14, 0.16, skinM, 0, -0.44, 0)); // neck
+  const skull = sph(0.5, skinM, 0, 0, 0, 1.02, 0.96, 0.94);
   head.add(skull);
-  const jaw = sph(0.335, skinM, 0, -0.15, 0.05, 0.92, 0.8, 0.88);
-  head.add(jaw);
-  const chin = sph(0.095, skinM, 0, -0.345, 0.27, 1.15, 0.72, 0.85);
-  head.add(chin);
+  head.add(sph(0.4, skinM, 0, -0.18, 0.06, 0.98, 0.78, 0.85)); // chubby lower face
   [-1, 1].forEach((s) => {
-    head.add(sph(0.105, skinM, s * 0.265, -0.045, 0.275, 1, 0.78, 0.68)); // cheekbone
-    head.add(sph(0.09, skinM, s * 0.2, -0.22, 0.29, 1, 0.85, 0.6)); // cheek fullness
-    // ear: outer shell, inner ear, rim
-    head.add(sph(0.098, skinM, s * 0.41, -0.02, 0, 0.42, 0.88, 0.68));
-    const innerEar = sph(0.058, skinMat(shade(o.skin, 0.82)), s * 0.445, -0.02, 0.012, 0.3, 0.85, 0.62);
-    head.add(innerEar);
-    const earRim = torus(0.082, 0.016, skinM, s * 0.44, -0.01, 0, Math.PI * 1.25);
-    earRim.rotation.y = Math.PI / 2;
-    earRim.rotation.x = s * 0.4;
-    earRim.scale.set(1, 1.12, 1);
-    head.add(earRim);
+    head.add(sph(0.17, skinM, s * 0.34, -0.16, 0.3, 1, 0.85, 0.7)); // cheek puff
+    head.add(sph(0.11, skinM, s * 0.5, -0.04, 0, 0.45, 0.9, 0.7)); // round ear
+    head.add(sph(0.06, skinMat(shade(o.skin, 0.88)), s * 0.535, -0.04, 0.015, 0.3, 0.8, 0.6));
     if (o.girl) {
-      const earring = torus(0.045, 0.012, GOLD(), s * 0.445, -0.165, 0.01);
-      head.add(earring);
-      head.add(sph(0.02, glossMat(0xffd166, 0.15), s * 0.445, -0.225, 0.01));
+      head.add(sph(0.028, glossMat(0xffd166, 0.15), s * 0.52, -0.17, 0.02)); // earring stud
+      // thanaka patch: soft cream disc on cheek
+      const th = sph(0.115, mat(0xf7ead0, 0.95), s * 0.345, -0.1, 0.365, 1, 1.15, 0.32);
+      th.rotation.y = s * 0.55; th.castShadow = false;
+      head.add(th);
+      const thDot = sph(0.035, mat(0xfff6e0, 0.95), s * 0.345, -0.1, 0.41, 1, 1, 0.3);
+      thDot.rotation.y = s * 0.55; thDot.castShadow = false;
+      head.add(thDot);
     }
-    // thanaka + blush as soft alpha decals hugging the cheek
-    const blush = mesh(new THREE.PlaneGeometry(0.2, 0.14),
-      new THREE.MeshStandardMaterial({
-        map: paintTex('blush'), transparent: true, roughness: 0.9, depthWrite: false,
-      }), s * 0.245, -0.16, 0.345);
-    blush.rotation.set(-0.12, s * 0.52, 0);
-    blush.castShadow = false;
-    blush.renderOrder = 3;
+    // rosy cheek disc
+    const blush = sph(0.105, new THREE.MeshStandardMaterial({
+      color: 0xff9d9d, roughness: 0.9, transparent: true, opacity: 0.55,
+    }), s * 0.33, -0.24, 0.37, 1.15, 0.75, 0.3);
+    blush.rotation.y = s * 0.5; blush.castShadow = false; blush.renderOrder = 3;
     head.add(blush);
-    const thanaka = mesh(new THREE.PlaneGeometry(0.235, 0.27),
-      new THREE.MeshStandardMaterial({
-        map: paintTex('thanaka'), transparent: true, roughness: 0.95, depthWrite: false,
-      }), s * 0.285, -0.035, 0.315);
-    thanaka.rotation.set(-0.05, s * 0.6, s * -0.06);
-    thanaka.castShadow = false;
-    thanaka.renderOrder = 4;
-    head.add(thanaka);
   });
-  const leaf = mesh(new THREE.PlaneGeometry(0.17, 0.23),
-    new THREE.MeshStandardMaterial({
-      map: paintTex('thanaka'), transparent: true, roughness: 0.95, depthWrite: false,
-    }), 0, 0.245, 0.385);
-  leaf.rotation.x = -0.18;
-  leaf.castShadow = false;
-  leaf.renderOrder = 4;
-  head.add(leaf);
-  // nose: bridge, tip, wings, nostrils
-  const bridge = capsule(0.027, 0.085, skinM, 0, 0.005, 0.4);
-  bridge.rotation.x = 0.32;
-  head.add(bridge);
-  head.add(sph(0.047, skinM, 0, -0.075, 0.42, 0.95, 0.78, 0.85));
-  [-1, 1].forEach((s) => {
-    head.add(sph(0.03, skinM, s * 0.042, -0.095, 0.405, 1, 0.75, 0.8));
-    const nostril = sph(0.013, mat(0x6b3a28, 0.7), s * 0.027, -0.112, 0.428, 1, 0.7, 0.5);
-    nostril.castShadow = false;
-    head.add(nostril);
-  });
-  // eyes + shaped brows
-  const eyeL = buildEye(o.skin, o.girl); eyeL.position.set(-0.155, 0.045, 0.365);
-  const eyeR = buildEye(o.skin, o.girl); eyeR.position.set(0.155, 0.045, 0.365);
+  if (o.girl) { // thanaka leaf on forehead
+    const leaf = sph(0.09, mat(0xf7ead0, 0.95), 0, 0.3, 0.42, 0.8, 1.25, 0.28);
+    leaf.rotation.x = -0.2; leaf.castShadow = false;
+    head.add(leaf);
+  }
+  // tiny button nose
+  head.add(sph(0.045, skinMat(shade(o.skin, 0.94)), 0, -0.14, 0.47, 1, 0.8, 0.8));
+  // huge eyes
+  const eyeL = buildEye(o.skin, o.girl); eyeL.position.set(-0.2, 0.03, 0.42);
+  const eyeR = buildEye(o.skin, o.girl); eyeR.position.set(0.2, 0.03, 0.42);
   head.add(eyeL, eyeR);
+  // soft high brows
   [-1, 1].forEach((s) => {
-    const brow = torus(0.085, o.girl ? 0.016 : 0.021, hairM, s * 0.16, 0.185, 0.375, Math.PI * 0.85);
-    brow.rotation.z = Math.PI * 0.08 + (s < 0 ? 0.12 : -0.12);
-    brow.scale.set(1.18, 0.72, 0.55);
+    const brow = torus(0.1, 0.02, hairM, s * 0.2, 0.24, 0.43, Math.PI * 0.8);
+    brow.rotation.z = Math.PI * 0.1;
+    brow.scale.set(1.15, 0.65, 0.5);
     head.add(brow);
-    const browTail = capsule(0.011, 0.05, hairM, s * 0.255, 0.175, 0.345);
-    browTail.rotation.z = s * 1.25;
-    head.add(browTail);
   });
-  // mouths with modelled lips (smile / frown / open) — toggled by mood
-  const lipM = glossMat(0xc25e63, 0.38);
-  const lipDark = glossMat(0xa84850, 0.42);
-  const mouthSmile = torus(0.085, 0.023, lipM, 0, -0.175, 0.39, Math.PI * 0.9);
-  mouthSmile.rotation.z = Math.PI * 1.05;
-  mouthSmile.scale.set(1.15, 0.85, 0.55);
-  const smileExtras = [
-    sph(0.034, lipDark, -0.032, -0.185, 0.4, 1.25, 0.62, 0.55), // upper lip L
-    sph(0.034, lipDark, 0.032, -0.185, 0.4, 1.25, 0.62, 0.55), // upper lip R
-    sph(0.042, lipM, 0, -0.248, 0.395, 1.45, 0.66, 0.55), // lower lip
-  ];
-  const mouthFrown = torus(0.07, 0.021, lipM, 0, -0.27, 0.39, Math.PI * 0.85);
-  mouthFrown.rotation.z = Math.PI * 0.075;
-  mouthFrown.scale.set(1.1, 0.8, 0.55);
+  // small cute mouths — smile arc / tiny frown / open oval, NO teeth
+  const lipM = glossMat(0xd96a6a, 0.35);
+  const mouthSmile = torus(0.085, 0.02, lipM, 0, -0.22, 0.455, Math.PI * 0.85);
+  mouthSmile.rotation.z = Math.PI * 1.075;
+  mouthSmile.scale.set(1.1, 0.85, 0.5);
+  const smileExtras = [sph(0.045, glossMat(0xffa3a3, 0.4), 0, -0.285, 0.45, 1.3, 0.6, 0.45)];
+  const mouthFrown = torus(0.06, 0.018, lipM, 0, -0.32, 0.45, Math.PI * 0.8);
+  mouthFrown.rotation.z = Math.PI * 0.1;
+  mouthFrown.scale.set(1.05, 0.8, 0.5);
   mouthFrown.visible = false;
-  const frownExtras = [
-    sph(0.04, lipM, 0, -0.238, 0.398, 1.4, 0.62, 0.55),
-    sph(0.03, lipDark, 0, -0.272, 0.392, 1.3, 0.55, 0.5),
-  ];
-  frownExtras.forEach((m) => { m.visible = false; });
-  const mouthOpen = sph(0.062, glossMat(0x7c2d35, 0.3), 0, -0.215, 0.38, 1, 1.3, 0.55);
-  const teeth = sph(0.045, glossMat(0xffffff, 0.18), 0, -0.178, 0.398, 1.15, 0.5, 0.5);
-  const tongue = sph(0.04, glossMat(0xff8fa3, 0.32), 0, -0.248, 0.405, 1, 0.55, 0.5);
-  mouthOpen.visible = false;
-  const openExtras = [teeth, tongue];
-  openExtras.forEach((m) => { m.visible = false; });
-  head.add(mouthSmile, ...smileExtras, mouthFrown, ...frownExtras, mouthOpen, ...openExtras);
-  // tears (hidden unless crying)
+  const frownExtras: THREE.Mesh[] = [];
+  const mouthOpen = sph(0.07, glossMat(0x9c3d45, 0.3), 0, -0.26, 0.44, 0.95, 1.25, 0.5);
+  const tongue = sph(0.045, glossMat(0xff9db0, 0.3), 0, -0.3, 0.465, 1, 0.6, 0.45);
+  mouthOpen.visible = false; tongue.visible = false;
+  const openExtras = [tongue];
+  head.add(mouthSmile, ...smileExtras, mouthFrown, mouthOpen, tongue);
   const tears: THREE.Mesh[] = [];
   [-1, 1].forEach((s) => {
     for (let i = 0; i < 3; i++) {
-      const tear = sph(0.026, new THREE.MeshPhysicalMaterial({
+      const tear = sph(0.032, new THREE.MeshPhysicalMaterial({
         color: 0x7dd3fc, roughness: 0.08, transparent: true, opacity: 0.9,
         clearcoat: 1, emissive: new THREE.Color(0x38bdf8), emissiveIntensity: 0.3,
-      }), s * 0.17, -0.06 - i * 0.16, 0.42, 0.8, 1.35, 0.8);
-      tear.visible = false;
-      tear.castShadow = false;
+      }), s * 0.21, -0.14 - i * 0.17, 0.48, 0.8, 1.35, 0.8);
+      tear.visible = false; tear.castShadow = false;
       tear.userData = { side: s, phase: i / 3 };
-      head.add(tear);
-      tears.push(tear);
+      head.add(tear); tears.push(tear);
     }
   });
 
-  /* ---- hair: sheened cap + sculpted clumps/strands ---- */
+  /* ---- soft rounded hair: smooth cap + big scallop fringe ---- */
   const hair = new THREE.Group();
   head.add(hair);
-  const hairCap = sph(0.445, hairM, 0, 0.1, -0.055, 1.02, 0.92, 1);
-  hair.add(hairCap);
-  const clump = (x: number, y: number, z: number, len: number, tiltZ: number, tiltX = 0) => {
-    const c = sph(0.085, hairM, x, y, z, 0.6, len, 0.4);
-    c.rotation.z = tiltZ;
-    c.rotation.x = tiltX;
-    hair.add(c);
-    return c;
-  };
-  // clumps swept around the crown, sides and back (face stays clear)
-  for (let i = 0; i < 15; i++) {
-    const a = -2.35 + (i / 14) * 4.7;
-    const x = Math.sin(a) * 0.4;
-    const z = -Math.cos(a) * 0.37 - 0.03;
-    const y = 0.16 + Math.cos(a * 0.7) * 0.13;
-    clump(x, y, z, 1.5 + (i % 3) * 0.22, -Math.sin(a) * 0.55, Math.cos(a) * 0.3);
-  }
-  for (let i = 0; i < 9; i++) { // crown sweep toward the back
-    const a = -1.5 + (i / 8) * 3;
-    clump(Math.sin(a) * 0.3, 0.42 - Math.abs(Math.sin(a)) * 0.1, -Math.cos(a) * 0.24 - 0.06,
-      1.35, -Math.sin(a) * 0.7, -0.55);
-  }
-  // fringe scallops with strand tips across the forehead
-  [-0.26, -0.13, 0, 0.13, 0.26].forEach((x, i) => {
-    const f = sph(0.1, hairM, x, 0.31 - Math.abs(i - 2) * 0.028, 0.315, 1.05, 0.8, 0.66);
+  const cap = sph(0.53, hairM, 0, 0.16, -0.1, 1.03, 0.94, 1);
+  hair.add(cap);
+  // shine band
+  const shine = torus(0.42, 0.035, hairLight, 0, 0.34, 0.08, Math.PI * 0.9);
+  shine.rotation.set(0.5, 0, Math.PI * 0.05);
+  shine.scale.set(1, 0.7, 0.6);
+  shine.castShadow = false;
+  hair.add(shine);
+  // big fringe scallops
+  [-0.36, -0.18, 0, 0.18, 0.36].forEach((x, i) => {
+    const f = sph(0.17 - Math.abs(i - 2) * 0.015, hairM, x, 0.36 - Math.abs(i - 2) * 0.045, 0.34, 1.05, 0.85, 0.75);
     hair.add(f);
-    clump(x * 1.02, 0.255 - Math.abs(i - 2) * 0.02, 0.345, 0.68, x * -0.7, 0.25);
+  });
+  [-1, 1].forEach((s) => { // side puffs over ears
+    hair.add(sph(0.19, hairM, s * 0.47, 0.14, 0.05, 0.75, 1.15, 0.85));
+    hair.add(sph(0.15, hairM, s * 0.48, -0.12, -0.02, 0.7, 1.1, 0.8));
   });
   if (o.hairStyle === 'bun') {
-    [-1, 1].forEach((s) => { // side curtains in layered strands
-      for (let i = 0; i < 3; i++) {
-        const strand = capsule(0.062 - i * 0.01, 0.3 - i * 0.045, hairM,
-          s * (0.395 - i * 0.028), -0.15 - i * 0.02, -0.02 + i * 0.055);
-        strand.rotation.z = s * (0.08 + i * 0.05);
-        hair.add(strand);
-      }
+    [-1, 1].forEach((s) => { // cute pigtails with bows
+      const tail = capsule(0.11, 0.22, hairM, s * 0.55, -0.28, -0.05);
+      tail.rotation.z = s * 0.25;
+      hair.add(tail);
+      hair.add(sph(0.12, hairM, s * 0.58, -0.48, -0.05, 1, 0.9, 1));
+      const bowM = glossMat(o.flower ?? 0xff8fab, 0.35);
+      [-1, 1].forEach((b) => {
+        const loop = sph(0.07, bowM, s * 0.52 + b * 0.07, -0.08, 0.08, 1.25, 0.7, 0.5);
+        loop.rotation.z = b * 0.5;
+        hair.add(loop);
+      });
+      hair.add(sph(0.04, GOLD_LIGHT(), s * 0.52, -0.08, 0.1));
     });
-    const bun = sph(0.19, hairM, 0.1, 0.52, -0.08, 1, 0.92, 1);
-    hair.add(bun);
-    [0, 1, 2].forEach((i) => { // twisted bun wraps
-      const twist = torus(0.155 - i * 0.02, 0.038, hairM, 0.1, 0.5 + i * 0.045, -0.08);
-      twist.rotation.set(Math.PI / 2 - 0.5 + i * 0.42, i * 0.7, 0.25);
-      twist.scale.set(1, 1, 0.82);
-      hair.add(twist);
-    });
-    const bunWrap = torus(0.15, 0.032, shirtMat(o.flower ?? 0xff8fab), 0.1, 0.435, -0.06);
-    bunWrap.rotation.x = Math.PI / 2 - 0.35;
-    hair.add(bunWrap);
+    // jasmine flower hairpin
     const flower = new THREE.Group();
-    flower.position.set(0.27, 0.56, 0.06);
+    flower.position.set(-0.38, 0.42, 0.32);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      flower.add(sph(0.05, glossMat(o.flower ?? 0xff8fab, 0.35),
-        Math.cos(a) * 0.062, Math.sin(a) * 0.062, 0, 1, 1, 0.55));
+      flower.add(sph(0.055, glossMat(0xffffff, 0.3),
+        Math.cos(a) * 0.068, Math.sin(a) * 0.068, 0, 1, 1, 0.5));
     }
-    flower.add(sph(0.04, GOLD_LIGHT(), 0, 0, 0.03, 1, 1, 0.7));
-    flower.rotation.set(-0.4, 0.5, 0);
+    flower.add(sph(0.042, glossMat(0xffd166, 0.25), 0, 0, 0.035, 1, 1, 0.7));
+    flower.rotation.set(-0.3, -0.45, 0);
     hair.add(flower);
-    const pin = capsule(0.013, 0.16, GOLD(), -0.12, 0.5, 0.02);
-    pin.rotation.z = 1.1;
-    hair.add(pin);
-    hair.add(sph(0.032, glossMat(0xffd166, 0.15), -0.2, 0.55, 0.02));
+    const flower2 = flower.clone();
+    flower2.position.set(-0.47, 0.28, 0.22);
+    flower2.scale.setScalar(0.7);
+    hair.add(flower2);
   } else if (o.hairStyle === 'spiky') {
-    [-0.26, -0.15, -0.04, 0.07, 0.18, 0.28].forEach((x, i) => {
-      const spike = cone(0.095, 0.34 - Math.abs(i - 2.5) * 0.035, hairM,
-        x, 0.53 - Math.abs(i - 2.5) * 0.04, -0.02 + (i % 2) * 0.05);
-      spike.rotation.z = -x * 1.15;
-      spike.rotation.x = -0.2 + (i % 2) * 0.14;
-      spike.scale.z = 0.78;
-      hair.add(spike);
-      clump(x * 0.9, 0.4, 0.1, 1.0, -x * 1.2, 0.4);
-    });
-    [-1, 1].forEach((s) => { // sideburns
-      const burn = capsule(0.04, 0.12, hairM, s * 0.4, 0.08, 0.14);
-      burn.rotation.z = s * 0.12;
-      hair.add(burn);
+    [-0.3, -0.12, 0.08, 0.27].forEach((x, i) => {
+      const tuft = sph(0.16, hairM, x, 0.58 - Math.abs(i - 1.5) * 0.05, 0.02, 0.85, 1.25, 0.85);
+      tuft.rotation.z = -x * 1.1;
+      hair.add(tuft);
     });
   } else {
-    const tuft = sph(0.13, hairM, 0.08, 0.47, 0.12, 1.2, 0.7, 0.9);
-    tuft.rotation.z = -0.35;
-    hair.add(tuft);
-    [-0.18, -0.05, 0.09, 0.2].forEach((x, i) => { // swept fringe strands
-      clump(x, 0.4 - i * 0.012, 0.26, 1.05, -0.55 - i * 0.12, 0.5);
-    });
-    [-1, 1].forEach((s) => {
-      const burn = capsule(0.042, 0.13, hairM, s * 0.4, 0.07, 0.15);
-      burn.rotation.z = s * 0.1;
-      hair.add(burn);
+    [-0.24, -0.05, 0.15, 0.32].forEach((x, i) => {
+      const tuft = sph(0.155, hairM, x, 0.55 - i * 0.03, 0.08, 1, 1.05, 0.9);
+      tuft.rotation.z = -0.35 - i * 0.12;
+      hair.add(tuft);
     });
   }
 
@@ -954,22 +769,22 @@ function buildKid(o: KidOptions): KidRig {
 
 /* Character presets — the MyanRena cast */
 const MA_PU_TU: KidOptions = {
-  skin: 0xf2c49b, hair: 0x2b1a12, hairStyle: 'bun', girl: true,
-  shirt: 0xe75480, shirtTrim: 0xffd166, longyi: 0x7c3aed, longyiStripe: 0xf472b6,
+  skin: 0xf7cfa5, hair: 0x33200f, hairStyle: 'bun', girl: true,
+  shirt: 0xf06292, shirtTrim: 0xffd166, longyi: 0xec407a, longyiStripe: 0xffd166,
   flower: 0xff8fab,
 };
 const PHO_THAR: KidOptions = {
-  skin: 0xe8b07e, hair: 0x1f130c, hairStyle: 'short',
-  shirt: 0x0ea5a4, shirtTrim: 0xfacc15, longyi: 0x1d4ed8, longyiStripe: 0x38bdf8,
+  skin: 0xf2c49b, hair: 0x3a2412, hairStyle: 'short',
+  shirt: 0xd63a2f, shirtTrim: 0xffd166, longyi: 0x2456a6, longyiStripe: 0xf2c878,
 };
 const RPS_PLAYER_KID: KidOptions = {
-  skin: 0xf2c49b, hair: 0x241611, hairStyle: 'spiky',
-  shirt: 0x2563eb, shirtTrim: 0xfacc15, longyi: 0x0f766e, longyiStripe: 0xfacc15,
+  skin: 0xf7cfa5, hair: 0x3a2412, hairStyle: 'spiky',
+  shirt: 0xe8b93c, shirtTrim: 0x7a4a16, longyi: 0x2e7d46, longyiStripe: 0xf2c878,
 };
 const RPS_RIVAL_KID: KidOptions = {
-  skin: 0xe8b07e, hair: 0x2b1a12, hairStyle: 'bun', girl: true,
-  shirt: 0xdb2777, shirtTrim: 0xffe4a5, longyi: 0x9333ea, longyiStripe: 0xfb923c,
-  flower: 0xfbbf24,
+  skin: 0xf7cfa5, hair: 0x2b1a0e, hairStyle: 'bun', girl: true,
+  shirt: 0xf06292, shirtTrim: 0xffe4a5, longyi: 0xec407a, longyiStripe: 0xffd166,
+  flower: 0xb388ff,
 };
 
 /* ============================================================================
@@ -986,250 +801,146 @@ interface OwlRig {
   beak: THREE.Mesh;
 }
 
+/* CUTE WISE OWL — round, big-eyed, gold glasses, scholar sash + scroll. */
 function buildOwl(): OwlRig {
-  const feather = featherMat(0xa06a38);
-  const featherDark = featherMat(0x7a4e26);
-  const featherDeep = featherMat(0x5d3a1c);
-  const cream = featherMat(0xf6e7c8);
-  const goldFeather = featherMat(0xd9a04a);
-
+  const feather = featherMat(0xb57e42);
+  const featherDark = featherMat(0x8a5a2c);
+  const cream = featherMat(0xf8ecd2);
+  const goldFeather = featherMat(0xe0aa4e);
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
 
-  // Egg-shaped body (lathe profile for a sculpted silhouette)
-  const profile: THREE.Vector2[] = [];
-  const pts: Array<[number, number]> = [
-    [0.02, 0], [0.34, 0.06], [0.52, 0.3], [0.58, 0.62], [0.54, 0.95],
-    [0.46, 1.22], [0.34, 1.4], [0.16, 1.5], [0.02, 1.54],
-  ];
-  pts.forEach(([x, y]) => profile.push(new THREE.Vector2(x, y)));
-  const torso = mesh(new THREE.LatheGeometry(profile, 44), feather, 0, 0.12, 0);
-  torso.scale.z = 0.88;
+  // round egg body
+  const torso = sph(0.58, feather, 0, 0.72, 0, 1, 1.12, 0.9);
   body.add(torso);
-  // shoulder cape of overlapping feathers over the back
-  for (let row = 0; row < 3; row++) {
-    for (let col = -2; col <= 2; col++) {
-      const a = col * 0.42;
-      const cape = sph(0.17, row % 2 ? featherDark : feather,
-        Math.sin(a) * 0.46, 1.28 - row * 0.2, -Math.cos(a) * 0.4 + 0.06, 0.85, 1.25, 0.4);
-      cape.rotation.y = a;
-      cape.rotation.x = 0.35;
-      body.add(cape);
-    }
-  }
-  // Cream belly with scalloped feather arcs
-  const belly = sph(0.44, cream, 0, 0.72, 0.2, 0.88, 1.18, 0.62);
+  const belly = sph(0.46, cream, 0, 0.62, 0.18, 0.9, 1.1, 0.62);
   body.add(belly);
-  for (let row = 0; row < 4; row++) {
+  for (let row = 0; row < 3; row++) {
     for (let col = -1; col <= 1; col++) {
-      const arc = torus(0.085, 0.014, goldFeather,
-        col * 0.17 + (row % 2 ? 0.08 : 0), 0.42 + row * 0.19, 0.475 - Math.abs(col) * 0.045,
-        Math.PI);
+      const arc = torus(0.085, 0.015, goldFeather,
+        col * 0.18 + (row % 2 ? 0.09 : 0), 0.38 + row * 0.2, 0.47 - Math.abs(col) * 0.05, Math.PI);
       arc.rotation.z = Math.PI;
       arc.scale.set(1, 0.72, 0.5);
       body.add(arc);
-      const spot = sph(0.026, featherDark,
-        col * 0.17 + (row % 2 ? 0.08 : 0), 0.5 + row * 0.19, 0.485 - Math.abs(col) * 0.045,
-        1, 1.5, 0.4);
-      spot.castShadow = false;
-      body.add(spot);
     }
   }
-  // Tail: layered flight feathers with banded tips fanning behind branch
-  [-0.24, -0.12, 0, 0.12, 0.24].forEach((x, i) => {
-    const tailGroup = new THREE.Group();
-    tailGroup.position.set(x, 0.14, -0.3);
-    tailGroup.rotation.set(0.55, 0, -x * 0.85);
-    const blade = box(0.125, 0.56, 0.04, i % 2 ? featherDark : feather, 0, -0.24, 0);
-    const tip = sph(0.066, i % 2 ? feather : featherDark, 0, -0.52, 0, 0.95, 0.9, 0.32);
-    const band = box(0.13, 0.07, 0.046, featherDeep, 0, -0.44, 0);
-    const shaft = box(0.016, 0.52, 0.048, cream, 0, -0.24, 0.002);
-    tailGroup.add(blade, tip, band, shaft);
-    body.add(tailGroup);
-  });
-  // Feet gripping the branch: scaled toes + glossy curved talons
+  // navy scholar sash with gold trim, diagonal
+  const sash = box(0.24, 1.05, 0.06, shirtMat(0x1b2f5e), -0.08, 0.78, 0.42);
+  sash.rotation.z = 0.55;
+  body.add(sash);
+  const sashTrim = box(0.05, 1.05, 0.065, GOLD_LIGHT(), -0.2, 0.82, 0.43);
+  sashTrim.rotation.z = 0.55;
+  body.add(sashTrim);
+  body.add(sph(0.055, glossMat(0x38bdf8, 0.12), 0.12, 0.52, 0.5, 1, 1.25, 0.7));
+  // cute feet (no talons)
   [-1, 1].forEach((s) => {
-    body.add(sph(0.11, goldFeather, s * 0.2, 0.16, 0.08, 1, 0.75, 1.1));
-    [-0.075, 0, 0.075].forEach((dx) => {
-      const toeBase = capsule(0.034, 0.07, glossMat(0xe8a33d, 0.4), s * 0.2 + dx, 0.075, 0.145);
-      toeBase.rotation.x = 1.05;
-      body.add(toeBase);
-      const toeTip = capsule(0.028, 0.055, glossMat(0xd98f2b, 0.4), s * 0.2 + dx, 0.015, 0.2);
-      toeTip.rotation.x = 1.65;
-      body.add(toeTip);
-      const claw = cone(0.02, 0.085, glossMat(0x2e2013, 0.22), s * 0.2 + dx, -0.045, 0.215);
-      claw.rotation.x = 2.35;
-      body.add(claw);
+    [-0.07, 0, 0.07].forEach((dx) => {
+      const toe = capsule(0.04, 0.07, glossMat(0xf0a83c, 0.35), s * 0.22 + dx, 0.06, 0.22);
+      toe.rotation.x = 1.25;
+      body.add(toe);
     });
-    // back toe
-    const backToe = capsule(0.03, 0.06, glossMat(0xe8a33d, 0.4), s * 0.2, 0.04, -0.06);
-    backToe.rotation.x = -1.2;
-    body.add(backToe);
+    body.add(sph(0.13, goldFeather, s * 0.22, 0.14, 0.1, 1, 0.75, 1.1));
   });
-
-  /* Wings — three overlapping feather rows on shoulder pivots */
+  // soft rounded wings
   const buildWing = (side: 1 | -1) => {
     const wing = new THREE.Group();
-    wing.position.set(side * 0.5, 1.18, -0.02);
-    const main = sph(0.34, featherDark, side * 0.1, -0.34, -0.04, 0.62, 1.45, 0.42);
-    main.rotation.z = side * 0.16;
+    wing.position.set(side * 0.52, 1.05, 0);
+    const main = sph(0.34, featherDark, side * 0.08, -0.32, 0, 0.62, 1.35, 0.5);
+    main.rotation.z = side * 0.18;
     wing.add(main);
-    // covert rows (short rounded feathers)
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) {
-        const f = sph(0.13, (row + col) % 2 ? feather : goldFeather,
-          side * (0.06 + col * 0.075), -0.14 - row * 0.17, 0.075 - col * 0.02,
-          0.62, 1.15, 0.3);
-        f.rotation.z = side * (0.1 + col * 0.07);
-        wing.add(f);
-      }
+    for (let i = 0; i < 3; i++) {
+      const f = sph(0.16, i % 2 ? feather : goldFeather,
+        side * (0.05 + i * 0.05), -0.2 - i * 0.2, 0.1, 0.6, 1.1, 0.35);
+      f.rotation.z = side * (0.12 + i * 0.08);
+      wing.add(f);
     }
-    // primary flight feathers (long blades toward the tip)
-    for (let i = 0; i < 4; i++) {
-      const blade = box(0.095, 0.44 - i * 0.03, 0.035, i % 2 ? featherDeep : featherDark,
-        side * (0.1 + i * 0.045), -0.72 - i * 0.015, -0.01 - i * 0.014);
-      blade.rotation.z = side * (0.1 + i * 0.09);
-      wing.add(blade);
-      const band = box(0.1, 0.055, 0.04, goldFeather,
-        side * (0.115 + i * 0.055), -0.88 + i * 0.01, -0.01 - i * 0.014);
-      band.rotation.z = side * (0.1 + i * 0.09);
-      wing.add(band);
-    }
-    wing.rotation.z = side * 0.14;
+    wing.rotation.z = side * 0.12;
     body.add(wing);
     return wing;
   };
   const wingL = buildWing(-1);
   const wingR = buildWing(1);
+  // scroll held at right wing
+  const scroll = new THREE.Group();
+  scroll.position.set(0.62, 0.55, 0.34);
+  scroll.rotation.z = -0.35;
+  const roll = cyl(0.09, 0.09, 0.52, mat(0xf6e7c8, 0.85), 0, 0, 0);
+  scroll.add(roll);
+  [-0.27, 0.27].forEach((y) => {
+    const capEnd = cyl(0.105, 0.105, 0.05, GOLD(), 0, y, 0);
+    scroll.add(capEnd);
+  });
+  const ribbon = torus(0.095, 0.02, mat(0xc0392b, 0.6), 0, 0, 0);
+  ribbon.rotation.x = Math.PI / 2;
+  scroll.add(ribbon);
+  body.add(scroll);
 
-  /* Head — heart-shaped face disc, huge amber eyes, ear tufts */
+  /* big round head merged with body, cream face disc */
   const head = new THREE.Group();
-  head.position.set(0, 1.52, 0.02);
+  head.position.set(0, 1.38, 0.04);
   body.add(head);
-  const skull = sph(0.47, feather, 0, 0, 0, 1.08, 0.94, 0.94);
-  head.add(skull);
-  // crown feather crest sweeping back
-  for (let i = 0; i < 7; i++) {
-    const a = -1.1 + (i / 6) * 2.2;
-    const crest = cone(0.075, 0.3, i % 2 ? featherDark : feather,
-      Math.sin(a) * 0.36, 0.4, -Math.cos(a) * 0.22 - 0.08);
-    crest.rotation.z = -Math.sin(a) * 0.6;
-    crest.rotation.x = -0.55;
-    crest.scale.z = 0.55;
-    head.add(crest);
-  }
+  head.add(sph(0.52, feather, 0, 0, 0, 1.05, 0.95, 0.92));
+  const faceDisc = sph(0.44, cream, 0, -0.04, 0.16, 1.02, 0.92, 0.72);
+  head.add(faceDisc);
   [-1, 1].forEach((s) => {
-    const disc = sph(0.27, cream, s * 0.19, 0.02, 0.3, 1, 1.12, 0.5);
-    head.add(disc);
-    const rim = torus(0.26, 0.028, goldFeather, s * 0.19, 0.02, 0.36);
-    rim.scale.set(1, 1.12, 0.6);
-    head.add(rim);
-    // radial rim feathers around the facial disc
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11) * Math.PI * 2;
-      const tuft = cone(0.032, 0.11, i % 2 ? goldFeather : featherDark,
-        s * 0.19 + Math.cos(a) * 0.275, 0.02 + Math.sin(a) * 0.305, 0.345);
-      tuft.rotation.z = a - Math.PI / 2;
-      tuft.scale.z = 0.5;
-      head.add(tuft);
-    }
-    // layered ear tufts
-    const tuft = cone(0.13, 0.44, featherDark, s * 0.34, 0.45, -0.02);
-    tuft.rotation.z = -s * 0.42;
-    tuft.scale.z = 0.55;
+    // soft ear tufts (rounded, not sharp cones)
+    const tuft = sph(0.16, featherDark, s * 0.4, 0.42, -0.02, 0.7, 1.35, 0.6);
+    tuft.rotation.z = -s * 0.45;
     head.add(tuft);
-    const tuft2 = cone(0.09, 0.32, feather, s * 0.22, 0.49, 0.02);
-    tuft2.rotation.z = -s * 0.18;
-    tuft2.scale.z = 0.55;
+    const tuft2 = sph(0.11, goldFeather, s * 0.28, 0.48, 0.02, 0.7, 1.25, 0.55);
+    tuft2.rotation.z = -s * 0.2;
     head.add(tuft2);
-    const tuft3 = cone(0.06, 0.22, goldFeather, s * 0.42, 0.36, 0.03);
-    tuft3.rotation.z = -s * 0.62;
-    tuft3.scale.z = 0.5;
-    head.add(tuft3);
-    // wise brow ridges (white V) with feather tips
-    const brow = capsule(0.035, 0.2, cream, s * 0.17, 0.3, 0.4);
-    brow.rotation.z = s * 0.85;
-    head.add(brow);
-    const blush = mesh(new THREE.PlaneGeometry(0.17, 0.11),
-      new THREE.MeshStandardMaterial({
-        map: paintTex('blush'), transparent: true, roughness: 0.9, depthWrite: false,
-      }), s * 0.37, -0.15, 0.36);
-    blush.rotation.set(-0.1, s * 0.55, 0);
-    blush.castShadow = false;
-    blush.renderOrder = 3;
+    // rosy cheek
+    const blush = sph(0.1, new THREE.MeshStandardMaterial({
+      color: 0xff9d9d, roughness: 0.9, transparent: true, opacity: 0.5,
+    }), s * 0.36, -0.22, 0.36, 1.15, 0.75, 0.3);
+    blush.rotation.y = s * 0.5; blush.castShadow = false;
     head.add(blush);
+    // gentle brow arc
+    const brow = torus(0.13, 0.028, cream, s * 0.2, 0.28, 0.42, Math.PI * 0.75);
+    brow.rotation.z = Math.PI * 0.12 + (s < 0 ? 0.15 : -0.15);
+    brow.scale.set(1.1, 0.65, 0.5);
+    head.add(brow);
   });
   const buildOwlEye = (s: 1 | -1) => {
     const eye = new THREE.Group();
-    eye.position.set(s * 0.19, 0.05, 0.42);
-    eye.add(sph(0.115, glossMat(0xffffff, 0.14), 0, 0, 0, 1, 1.08, 0.55));
-    const iris = sph(0.082, new THREE.MeshPhysicalMaterial({
-      color: 0xd97706, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.06,
-      emissive: new THREE.Color(0xb45309), emissiveIntensity: 0.4, envMapIntensity: 1.2,
-    }), 0, 0, 0.045, 1, 1.05, 0.5);
+    eye.position.set(s * 0.2, 0.04, 0.44);
+    eye.add(sph(0.145, glossMat(0xffffff, 0.08), 0, 0, 0, 1, 1.1, 0.5));
+    const iris = sph(0.1, new THREE.MeshPhysicalMaterial({
+      color: 0xd97706, roughness: 0.1, clearcoat: 1,
+      emissive: new THREE.Color(0xb45309), emissiveIntensity: 0.35,
+    }), 0, 0, 0.05, 1, 1.08, 0.45);
     eye.add(iris);
-    eye.add(sph(0.045, glossMat(0x140b06, 0.08), 0, 0, 0.08, 1, 1.1, 0.5));
-    const hi = sph(0.022, emissiveMat(0xffffff, 0xffffff, 1), -0.03, 0.04, 0.105, 1, 1, 0.5);
+    eye.add(sph(0.055, glossMat(0x140b06, 0.05), 0, 0, 0.09, 1, 1.12, 0.45));
+    const hi = sph(0.034, emissiveMat(0xffffff, 0xffffff, 1.2), -0.035, 0.05, 0.12, 1, 1, 0.4);
     hi.castShadow = false;
     eye.add(hi);
-    const hi2 = sph(0.011, emissiveMat(0xffffff, 0xffffff, 0.9), 0.035, -0.035, 0.105, 1, 1, 0.5);
+    const hi2 = sph(0.017, emissiveMat(0xffffff, 0xffffff, 1), 0.04, -0.045, 0.12, 1, 1, 0.4);
     hi2.castShadow = false;
     eye.add(hi2);
-    // feathered eyelid rim
-    const lidRim = torus(0.112, 0.016, featherDark, 0, 0.012, 0.045, Math.PI * 0.85);
-    lidRim.rotation.z = Math.PI * 0.075;
-    lidRim.scale.set(1, 1.06, 0.6);
-    eye.add(lidRim);
     head.add(eye);
     return eye;
   };
   const eyeL = buildOwlEye(-1);
   const eyeR = buildOwlEye(1);
-  // Beak: glossy hooked upper, cere, nostrils, lower beak
-  const cere = sph(0.062, glossMat(0xf2b544, 0.35), 0, -0.085, 0.45, 1.25, 0.72, 0.8);
-  head.add(cere);
-  [-1, 1].forEach((s) => {
-    const nostril = sph(0.014, mat(0x7c4a16, 0.6), s * 0.032, -0.08, 0.5, 1, 0.8, 0.5);
-    nostril.castShadow = false;
-    head.add(nostril);
-  });
-  const beak = cone(0.085, 0.21, glossMat(0xe8871e, 0.2), 0, -0.145, 0.45);
-  beak.rotation.x = Math.PI * 0.82;
-  beak.scale.set(1.15, 1, 0.8);
+  // tiny cute beak
+  const beak = cone(0.075, 0.14, glossMat(0xf0a83c, 0.25), 0, -0.16, 0.48);
+  beak.rotation.x = Math.PI * 0.85;
+  beak.scale.set(1.15, 1, 0.85);
   head.add(beak);
-  const beakHook = cone(0.042, 0.11, glossMat(0xc96a12, 0.2), 0, -0.225, 0.475);
-  beakHook.rotation.x = Math.PI * 0.98;
-  head.add(beakHook);
-  const beakLow = cone(0.06, 0.13, glossMat(0xc96a12, 0.28), 0, -0.215, 0.425);
-  beakLow.rotation.x = Math.PI * 0.78;
-  head.add(beakLow);
-  // Spectacles — round gold glasses with faint glass lenses
+  // gold round glasses
   [-1, 1].forEach((s) => {
-    const lens = torus(0.155, 0.015, GOLD(), s * 0.19, 0.05, 0.5);
+    const lens = torus(0.175, 0.017, GOLD(), s * 0.2, 0.04, 0.53);
     head.add(lens);
-    const glass = mesh(new THREE.CircleGeometry(0.148, 32),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xbfe3ff, transparent: true, opacity: 0.13, roughness: 0.05,
-        metalness: 0, clearcoat: 1, depthWrite: false, envMapIntensity: 1.6,
-      }), s * 0.19, 0.05, 0.5);
-    glass.castShadow = false;
-    glass.renderOrder = 5;
-    head.add(glass);
-    const arm = capsule(0.011, 0.3, GOLD(), s * 0.42, 0.14, 0.3);
+    const arm = capsule(0.012, 0.32, GOLD(), s * 0.45, 0.14, 0.32);
     arm.rotation.x = Math.PI / 2 - 0.15;
     arm.rotation.z = s * 0.25;
     head.add(arm);
   });
-  const bridge = capsule(0.013, 0.09, GOLD(), 0, 0.1, 0.5);
+  const bridge = capsule(0.014, 0.08, GOLD(), 0, 0.1, 0.53);
   bridge.rotation.z = Math.PI / 2;
   head.add(bridge);
-  // Scholar jewel on a tiny gold circlet
-  const circlet = torus(0.3, 0.018, GOLD(), 0, 0.34, 0.08);
-  circlet.rotation.x = Math.PI / 2 - 0.42;
-  circlet.scale.set(1.08, 0.9, 1);
-  head.add(circlet);
-  head.add(sph(0.045, glossMat(0x38bdf8, 0.12), 0, 0.44, 0.3, 1, 1.3, 0.8));
 
   group.traverse((obj: any) => {
     if (obj.isMesh) {
@@ -1284,7 +995,8 @@ function buildPagoda(scale = 1): THREE.Group {
   const stoneDark = stoneMat(0x85683f);
   const goldDome = cached('pagodaGold', () => new THREE.MeshPhysicalMaterial({
     color: 0xc9973f, map: goldTex(), bumpMap: goldTex(), bumpScale: 0.35,
-    roughness: 0.38, metalness: 0.82, clearcoat: 0.18, envMapIntensity: 1.25,
+    roughness: 0.38, metalness: 0.7, clearcoat: 0.18, envMapIntensity: 1.25,
+    emissive: new THREE.Color(0x7a4d10), emissiveIntensity: 0.85,
   }));
   // terraced base with moulding trims on every tier
   [[2.6, 0.34, 0.17], [2.15, 0.32, 0.5], [1.72, 0.3, 0.81]].forEach(([w, h, y], i) => {
@@ -1911,8 +1623,8 @@ function animateKid(kid: KidRig, t: number, dt: number, mood: KidAnimMood, moodT
   }
 
   const L = 9;
-  g.position.y = damp(g.position.y, rootY, L, dt);
-  g.rotation.y = damp(g.rotation.y, rootRotY, L, dt);
+  g.position.y = damp(g.position.y, (g.userData.baseY as number ?? 0) + rootY, L, dt);
+  g.rotation.y = damp(g.rotation.y, (g.userData.baseRotY as number ?? 0) + rootRotY, L, dt);
   g.rotation.z = damp(g.rotation.z, rootRotZ, L, dt);
   kid.body.position.x = damp(kid.body.position.x, weightX, 6, dt);
   head.rotation.x = damp(head.rotation.x, headX, L, dt);
@@ -2414,11 +2126,11 @@ export const RpsKids3D: React.FC<{
 
     const kidA = buildKid(RPS_PLAYER_KID);
     kidA.group.position.set(-1.12, 0.02, 0.25);
-    kidA.group.rotation.y = 0.62;
+    kidA.group.rotation.y = 0.62; kidA.group.userData.baseRotY = 0.62; kidA.group.userData.baseY = 0.02;
     scene.add(kidA.group);
     const kidB = buildKid(RPS_RIVAL_KID);
     kidB.group.position.set(1.12, 0.02, 0.25);
-    kidB.group.rotation.y = -0.62;
+    kidB.group.rotation.y = -0.62; kidB.group.userData.baseRotY = -0.62; kidB.group.userData.baseY = 0.02;
     scene.add(kidB.group);
 
     // clash ring + spark burst at center
@@ -2624,4 +2336,251 @@ export const OwlScene3D: React.FC<{ mood: OwlMood3D; className?: string; label?:
   }, []);
   return <StageCanvas className={className} label={label} build={build}
     stateRef={stateRef} fallbackLabel="ဇီးကွက်" />;
+};
+
+/* ============================================================================
+   GAME HALL 3D — one real-time village-night hall: golden pagoda centre-back,
+   thatch huts, lantern strings, fireflies, 4 gold podium spots with the cast
+   idling/waving. HTML overlay (nameplates/PLAY/nav) sits on top in LobbyView.
+============================================================================ */
+export const Hall3D: React.FC<{ className?: string; label?: string }> = ({
+  className, label = 'MyanRena 3D game hall',
+}) => {
+  const stateRef = React.useRef<any>({ hall: true });
+  const build = React.useCallback((): StageHandle => {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1830);
+    setupLighting(scene);
+    scene.add(new THREE.AmbientLight(0xffe0b8, 0.55));
+    const pagodaGlow = new THREE.PointLight(0xffb84d, 90, 26, 1.8);
+    pagodaGlow.position.set(0, 4.5, -5.5);
+    scene.add(pagodaGlow);
+    const frontGlow = new THREE.PointLight(0xffd9a0, 40, 18, 1.8);
+    frontGlow.position.set(0, 3.5, 5.5);
+    scene.add(frontGlow);
+    const pagodaSpot = new THREE.SpotLight(0xffc46b, 260, 34, 0.5, 0.65, 1.6);
+    pagodaSpot.position.set(0, 6.5, 2.5);
+    pagodaSpot.target.position.set(0, 2.6, -10.5);
+    scene.add(pagodaSpot, pagodaSpot.target);
+    // custom hall ground + sky (no clutter env)
+    const ground = mesh(new THREE.CircleGeometry(16, 56),
+      cached('hallGround', () => new THREE.MeshStandardMaterial({
+        color: 0x24402a, map: groundTex(), bumpMap: groundTex(), bumpScale: 0.5,
+        roughness: 0.98, envMapIntensity: 0.25,
+      })), 0, -0.02, -2);
+    ground.rotation.x = -Math.PI / 2;
+    ground.castShadow = false;
+    scene.add(ground);
+    const plaza = mesh(new THREE.CircleGeometry(4.6, 48),
+      cached('hallPlaza', () => new THREE.MeshStandardMaterial({
+        color: 0x6e5636, map: groundTex(), roughness: 0.95, transparent: true, opacity: 0.55,
+      })), 0, 0.0, 0.2);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.castShadow = false;
+    scene.add(plaza);
+    // stars + moon + fireflies
+    const starPos = new Float32Array(260 * 3);
+    for (let i = 0; i < 260; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 36;
+      starPos[i * 3 + 1] = 4.5 + Math.random() * 9;
+      starPos[i * 3 + 2] = -13 - Math.random() * 6;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+      color: 0xffe9b8, size: 0.09, map: glowTex(), transparent: true, opacity: 0.9,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    })));
+    const moon = sph(0.85, emissiveMat(0xfff3d6, 0xfde9b8, 0.9), 5.6, 7.6, -14);
+    moon.castShadow = false;
+    scene.add(moon);
+    const ffPos = new Float32Array(70 * 3);
+    for (let i = 0; i < 70; i++) {
+      ffPos[i * 3] = (Math.random() - 0.5) * 11;
+      ffPos[i * 3 + 1] = 0.4 + Math.random() * 3.2;
+      ffPos[i * 3 + 2] = -4 + Math.random() * 7;
+    }
+    const ffGeo = new THREE.BufferGeometry();
+    ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+    const fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({
+      color: 0xffd98a, size: 0.11, map: glowTex(), transparent: true, opacity: 0.9,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    scene.add(fireflies);
+    // hero pagoda centre-back (target sheet)
+    const pagoda = buildPagoda(1.85);
+    pagoda.position.set(0, 0, -10.5);
+    scene.add(pagoda);
+    const hutL = buildHut(0xb07f47, 0x8a4a22);
+    hutL.position.set(-4.4, 0, -3.4); hutL.rotation.y = 0.5; hutL.scale.setScalar(1.35);
+    scene.add(hutL);
+    const hutR = buildHut(0xba8a4f, 0x7c4218);
+    hutR.position.set(4.4, 0, -3.4); hutR.rotation.y = -0.5; hutR.scale.setScalar(1.35);
+    scene.add(hutR);
+    [[-4.2, -6.2, 1.25], [4.2, -6.2, 1.25], [-5.8, -1.6, 0.95], [5.8, -1.6, 0.95]].forEach(([x, z, sc]) => {
+      const tree = buildTree(sc);
+      tree.position.set(x, 0, z);
+      scene.add(tree);
+    });
+    // stone path centre
+    for (let i = 0; i < 7; i++) {
+      const stone = cyl(0.55 - i * 0.03, 0.6 - i * 0.03, 0.07, stoneMat(0x8a7a5c),
+        (i % 2 ? 0.22 : -0.22), 0.035, 2.6 - i * 0.95, 9);
+      stone.scale.z = 0.75;
+      scene.add(stone);
+    }
+    // lantern strings (catenary) across the hall
+    const hallLanterns: THREE.Group[] = [];
+    const stringRow = (y: number, z: number, sag: number, n: number) => {
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 24; i++) {
+        const u = i / 24;
+        pts.push(v3(-5.2 + u * 10.4, y - Math.sin(u * Math.PI) * sag, z));
+      }
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: 0xc9973f, transparent: true, opacity: 0.7 }),
+      );
+      scene.add(line);
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n;
+        const lantern = buildLantern(0.85);
+        lantern.position.set(-5.2 + u * 10.4, y - Math.sin(u * Math.PI) * sag - 0.32, z);
+        lantern.userData.phase = i * 0.9 + z;
+        scene.add(lantern);
+        hallLanterns.push(lantern);
+      }
+    };
+    stringRow(4.6, -2.6, 0.75, 7);
+    stringRow(5.3, -5.2, 0.9, 8);
+
+    // podium spot with gold rings + spotlight cone + sparkles
+    const sparkles: THREE.Points[] = [];
+    const makePodium = (x: number, z: number, r: number, lift = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const base = cyl(r, r * 1.18, 0.3 + lift, stoneMat(0x7a5c33), 0, (0.3 + lift) / 2, 0, 44);
+      g.add(base);
+      const topDisc = cyl(r * 0.92, r * 0.98, 0.1, GOLD(), 0, 0.34 + lift, 0, 44);
+      g.add(topDisc);
+      const ring = torus(r * 1.02, 0.045, GOLD_LIGHT(), 0, 0.4 + lift, 0);
+      ring.rotation.x = Math.PI / 2;
+      g.add(ring);
+      const ring2 = torus(r * 0.78, 0.025, GOLD_LIGHT(), 0, 0.4 + lift, 0);
+      ring2.rotation.x = Math.PI / 2;
+      g.add(ring2);
+      const coneGlow = mesh(
+        new THREE.ConeGeometry(r * 1.25, 3.4, 36, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xffd98a, transparent: true, opacity: 0.028,
+          blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        }), 0, 2.05 + lift, 0,
+      );
+      coneGlow.castShadow = false;
+      g.add(coneGlow);
+      const n = 26;
+      const pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const rr = r * (0.5 + Math.random() * 0.7);
+        pos[i * 3] = Math.cos(a) * rr;
+        pos[i * 3 + 1] = lift + Math.random() * 2.4;
+        pos[i * 3 + 2] = Math.sin(a) * rr;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+        color: 0xffe9a8, size: 0.09, map: glowTex(), transparent: true, opacity: 0.85,
+        depthWrite: false, blending: THREE.AdditiveBlending,
+      }));
+      g.add(pts);
+      sparkles.push(pts);
+      scene.add(g);
+      return g;
+    };
+
+    // 2x2 spots: back C4 boy / TTT girl, front RPS kids / Owl
+    const spots = [
+      { x: -1.52, z: -2.3, r: 0.9 },
+      { x: 1.52, z: -2.3, r: 0.9 },
+      { x: -1.62, z: 1.45, r: 1.02 },
+      { x: 1.62, z: 1.45, r: 1.02 },
+    ];
+    spots.forEach((sp, i) => makePodium(sp.x, sp.z, sp.r, i < 2 ? 1.15 : 0));
+
+    const pho = buildKid(PHO_THAR);
+    pho.group.position.set(spots[0].x, 1.55, spots[0].z);
+    pho.group.scale.setScalar(0.98);
+    pho.group.userData.baseY = 1.55; pho.group.userData.baseRotY = pho.group.rotation.y;
+    scene.add(pho.group);
+    const pu = buildKid(MA_PU_TU);
+    pu.group.position.set(spots[1].x, 1.55, spots[1].z);
+    pu.group.scale.setScalar(0.98);
+    pu.group.userData.baseY = 1.55; pu.group.userData.baseRotY = pu.group.rotation.y;
+    scene.add(pu.group);
+    const rpsA = buildKid(RPS_PLAYER_KID);
+    rpsA.group.position.set(spots[2].x - 0.52, 0.4, spots[2].z);
+    rpsA.group.scale.setScalar(0.8);
+    rpsA.group.rotation.y = 0.35;
+    rpsA.group.userData.baseY = 0.4; rpsA.group.userData.baseRotY = 0.35;
+    scene.add(rpsA.group);
+    const rpsB = buildKid(RPS_RIVAL_KID);
+    rpsB.group.position.set(spots[2].x + 0.52, 0.4, spots[2].z);
+    rpsB.group.scale.setScalar(0.8);
+    rpsB.group.rotation.y = -0.35;
+    rpsB.group.userData.baseY = 0.4; rpsB.group.userData.baseRotY = -0.35;
+    scene.add(rpsB.group);
+    const owl = buildOwl();
+    owl.group.position.set(spots[3].x, 0.4, spots[3].z);
+    owl.group.scale.setScalar(1.02);
+    scene.add(owl.group);
+
+    const camera = new THREE.PerspectiveCamera(46, 0.5, 0.1, 80);
+    camera.position.set(0, 5.6, 13.6);
+    camera.lookAt(0, 1.6, -1.1);
+
+    const wave = (kid: KidRig, t: number, dt: number, phase: number) => {
+      animateKid(kid, t + phase, dt, 'idle', 9);
+      // friendly wave with right arm in bursts
+      const burst = Math.max(0, Math.sin(t * 0.55 + phase * 2.1));
+      if (burst > 0.55) {
+        kid.armR.rotation.z = damp(kid.armR.rotation.z, 2.55, 8, dt);
+        kid.foreR.rotation.z = Math.sin(t * 9 + phase) * 0.45;
+        kid.foreR.rotation.x = damp(kid.foreR.rotation.x, -0.2, 8, dt);
+      }
+    };
+    return {
+      scene, camera,
+      update: (t, dt) => {
+        fireflies.position.y = Math.sin(t * 0.7) * 0.16;
+        fireflies.rotation.y = Math.sin(t * 0.12) * 0.05;
+        hallLanterns.forEach((l) => {
+          l.rotation.z = Math.sin(t * 1.1 + (l.userData.phase as number)) * 0.07;
+        });
+        sparkles.forEach((pts, i) => {
+          pts.rotation.y = t * (0.25 + i * 0.05);
+          pts.position.y = Math.sin(t * 1.4 + i * 1.7) * 0.12;
+        });
+        wave(pho, t, dt, 0);
+        wave(pu, t, dt, 1.6);
+        animateKid(rpsA, t + 0.8, dt, 'idle', 9);
+        rpsA.armR.rotation.x = damp(rpsA.armR.rotation.x, -1.15 + Math.sin(t * 3.2) * 0.25, 10, dt);
+        rpsA.foreR.rotation.x = damp(rpsA.foreR.rotation.x, -0.5, 10, dt);
+        animateKid(rpsB, t + 2.2, dt, 'idle', 9);
+        rpsB.armL.rotation.x = damp(rpsB.armL.rotation.x, -1.15 + Math.cos(t * 3.2) * 0.25, 10, dt);
+        rpsB.foreL.rotation.x = damp(rpsB.foreL.rotation.x, -0.5, 10, dt);
+        animateOwl(owl, t, dt, 'asking');
+        const asp = camera.aspect || 0.5;
+        const camZ = asp > 1 ? 8.6 : asp > 0.62 ? 11.5 : 13.6;
+        const camY = asp > 1 ? 4.2 : 5.6;
+        const lookY = asp > 1 ? 1.7 : asp > 0.5 ? 1.12 : 1.6;
+        camera.position.x = Math.sin(t * 0.22) * 0.35;
+        camera.position.y = camY + Math.sin(t * 0.3) * 0.12;
+        camera.position.z = camZ;
+        camera.lookAt(0, lookY, -1.1);
+      },
+    };
+  }, []);
+  return <StageCanvas className={className} label={label} build={build}
+    stateRef={stateRef} fallbackLabel="ဂိမ်းခန်းမ" />;
 };

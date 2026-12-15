@@ -12,6 +12,8 @@ const RpsKidsLazy = React.lazy(() =>
   import('./Real3DStage.tsx').then((m) => ({ default: m.RpsKids3D })));
 const OwlSceneLazy = React.lazy(() =>
   import('./Real3DStage.tsx').then((m) => ({ default: m.OwlScene3D })));
+const HallLazy = React.lazy(() =>
+  import('./Real3DStage.tsx').then((m) => ({ default: m.Hall3D })));
 
 const LoadingMedallion: React.FC<{ className?: string; label: string }> = ({ className, label }) => (
   <div className={className} role="img" aria-label={label}
@@ -56,5 +58,11 @@ export const RpsKids3D: React.FC<{
 export const OwlScene3D: React.FC<{ mood: OwlMood3D; className?: string; label?: string }> = (props) => (
   <React.Suspense fallback={<LoadingMedallion className={props.className} label={props.label || 'Wise Owl 3D'} />}>
     <OwlSceneLazy {...props} />
+  </React.Suspense>
+);
+
+export const Hall3D: React.FC<{ className?: string; label?: string }> = (props) => (
+  <React.Suspense fallback={<LoadingMedallion className={props.className} label={props.label || '3D game hall'} />}>
+    <HallLazy {...props} />
   </React.Suspense>
 );
