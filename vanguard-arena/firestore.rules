@@ -41,17 +41,17 @@ service cloud.firestore {
 
     function isValidUserPublic(data, userId) {
       return data.keys().hasAll(['uid', 'username', 'gameId', 'displayName', 'xp', 'wins', 'losses', 'draws', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'username', 'gameId', 'displayName', 'avatarUrl', 'frameId', 'bio', 'favoriteGame', 'bannerId', 'bannerUrl', 'city', 'showCity', 'country', 'showCountry', 'rank', 'gifts', 'unlockedFrames', 'unlockedBanners', 'xp', 'wins', 'losses', 'draws', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'gameId', 'displayName', 'avatarUrl', 'frameId', 'bio', 'favoriteGame', 'bannerId', 'bannerUrl', 'city', 'showCity', 'country', 'showCountry', 'rank', 'gifts', 'unlockedFrames', 'unlockedBanners', 'xp', 'wins', 'losses', 'draws', 'coins', 'playerCode', 'updatedAt'])
         && data.uid is string && data.uid == userId && data.uid.size() <= 128
         && data.username is string && data.username.matches('^[a-z0-9_]{3,24}$')
         && data.gameId is string && data.gameId.size() >= 4 && data.gameId.size() <= 20
         && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 32
-        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 2048))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 60000))
         && (!('frameId' in data) || (data.frameId is string && data.frameId.size() <= 64))
         && (!('bio' in data) || (data.bio is string && data.bio.size() <= 180))
         && (!('favoriteGame' in data) || data.favoriteGame in ['connect4', 'tictactoe', 'ttt', 'rps', 'sakarhtar', 'sakar_htar'])
         && (!('bannerId' in data) || (data.bannerId is string && data.bannerId.size() <= 80))
-        && (!('bannerUrl' in data) || (data.bannerUrl is string && data.bannerUrl.size() <= 2048))
+        && (!('bannerUrl' in data) || (data.bannerUrl is string && data.bannerUrl.size() <= 60000))
         && (!('city' in data) || (data.city is string && data.city.size() <= 20))
         && (!('showCity' in data) || data.showCity is bool)
         && (!('country' in data) || (data.country is string && data.country.size() <= 56))
@@ -64,6 +64,8 @@ service cloud.firestore {
         && data.wins is number && data.wins >= 0 && data.wins <= 1000000
         && data.losses is number && data.losses >= 0 && data.losses <= 1000000
         && data.draws is number && data.draws >= 0 && data.draws <= 1000000
+        && (!('coins' in data) || (data.coins is number && data.coins >= 0 && data.coins <= 100000000))
+        && (!('playerCode' in data) || (data.playerCode is string && data.playerCode.matches('^[A-Z2-9]{6}$')))
         && data.updatedAt is timestamp;
     }
 
@@ -194,14 +196,17 @@ service cloud.firestore {
         && (
           (
             isOwner(userId)
-            && (!('xp' in existing()) ? incoming().xp == 0 : incoming().xp == existing().xp)
-            && (!('wins' in existing()) ? incoming().wins == 0 : incoming().wins == existing().wins)
-            && (!('losses' in existing()) ? incoming().losses == 0 : incoming().losses == existing().losses)
-            && (!('draws' in existing()) ? incoming().draws == 0 : incoming().draws == existing().draws)
+            // Stats may only grow, by a bounded amount per write (match XP /
+            // daily-reward merge). They can never be lowered or jumped.
+            && (!('xp' in existing()) ? incoming().xp <= 1000 : (incoming().xp >= existing().xp && incoming().xp <= existing().xp + 1000))
+            && (!('wins' in existing()) ? incoming().wins <= 1 : (incoming().wins >= existing().wins && incoming().wins <= existing().wins + 1))
+            && (!('losses' in existing()) ? incoming().losses <= 1 : (incoming().losses >= existing().losses && incoming().losses <= existing().losses + 1))
+            && (!('draws' in existing()) ? incoming().draws <= 1 : (incoming().draws >= existing().draws && incoming().draws <= existing().draws + 1))
             && incoming().updatedAt == request.time
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'avatarUrl', 'frameId', 'bio', 'favoriteGame',
               'bannerId', 'bannerUrl', 'city', 'showCity', 'country', 'showCountry', 'updatedAt',
+              'xp', 'wins', 'losses', 'draws', 'coins', 'playerCode',
               // Permit owners to remove legacy fields from older public documents.
               'password', 'email', 'recoveryPin', 'recoveryPinHash', 'role', 'isAdmin',
               'status', 'friends', 'blocked', 'inventory',
@@ -678,6 +683,109 @@ service cloud.firestore {
         && request.resource.data.detail is string && request.resource.data.detail.size() <= 500
         && request.resource.data.createdAtMs is number;
       allow update, delete: if isAdmin();
+    }
+
+    // Stage 3 room-code multiplayer. Knowing the 6-character code is the
+    // invite, so any signed-in player (incl. anonymous guests) may read a
+    // room by code; listing is forbidden. Moves are validated client-side
+    // inside transactions; rules enforce membership and immutable fields.
+    match /onlineRooms/{code} {
+      function validOnlineRoom(data) {
+        return data.keys().hasAll(['code', 'game', 'status', 'hostUid', 'players', 'stateJson', 'winnerUid', 'finishReason', 'rematch', 'round', 'createdAtMs', 'updatedAtMs'])
+          && data.keys().hasOnly(['code', 'game', 'status', 'hostUid', 'players', 'stateJson', 'winnerUid', 'finishReason', 'rematch', 'round', 'createdAtMs', 'updatedAtMs'])
+          && data.code == code
+          && data.game in ['tictactoe', 'connect4', 'rps']
+          && data.status in ['waiting', 'playing', 'finished']
+          && data.hostUid is string && data.hostUid.size() <= 128
+          && data.players is list && data.players.size() >= 1 && data.players.size() <= 2
+          && data.players[0].uid == data.hostUid
+          && data.stateJson is string && data.stateJson.size() <= 8000
+          && (data.winnerUid == null || (data.winnerUid is string && data.winnerUid.size() <= 128))
+          && (data.finishReason == null || data.finishReason in ['win', 'draw', 'forfeit', 'disconnect'])
+          && data.rematch is map
+          && data.round is number && data.round >= 1 && data.round <= 100
+          && data.createdAtMs is number
+          && data.updatedAtMs is number;
+      }
+      function isOnlineParticipant(data) {
+        return isSignedIn()
+          && data.players is list
+          && data.players.size() >= 1
+          && (data.players[0].uid == request.auth.uid
+            || (data.players.size() == 2 && data.players[1].uid == request.auth.uid));
+      }
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(code)
+        && validOnlineRoom(request.resource.data)
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.players.size() == 1
+        && request.resource.data.hostUid == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(code)
+        && validOnlineRoom(request.resource.data)
+        && request.resource.data.hostUid == existing().hostUid
+        && request.resource.data.game == existing().game
+        && request.resource.data.createdAtMs == existing().createdAtMs
+        && (
+          isOnlineParticipant(existing())
+          || (
+            existing().status == 'waiting'
+            && existing().players.size() == 1
+            && request.resource.data.status == 'playing'
+            && request.resource.data.players.size() == 2
+            && request.resource.data.players[0].uid == existing().players[0].uid
+            && request.resource.data.players[1].uid == request.auth.uid
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(code) && (
+        isAdmin()
+        || (existing().hostUid == request.auth.uid && existing().status == 'waiting')
+        || (isOnlineParticipant(existing()) && existing().status == 'finished')
+      );
+    }
+
+    // Stage 3 friend-code lookup: MR-XXXXXX -> profile. Read by exact code
+    // only (no listing); a player may only publish their own record.
+    match /playerCodes/{code} {
+      function validPlayerCode(data) {
+        return data.keys().hasAll(['code', 'authUid', 'profileId', 'displayName', 'gameId', 'updatedAtMs'])
+          && data.keys().hasOnly(['code', 'authUid', 'profileId', 'displayName', 'gameId', 'avatarUrl', 'updatedAtMs'])
+          && data.code == code
+          && data.authUid == request.auth.uid
+          && data.profileId is string && data.profileId.size() <= 128
+          && data.displayName is string && data.displayName.size() <= 32
+          && data.gameId is string && data.gameId.size() <= 20
+          && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 2048))
+          && data.updatedAtMs is number;
+      }
+      allow get: if isSignedIn() && code.matches('^[A-Z2-9]{6}$');
+      allow list: if false;
+      allow create, update: if isSignedIn() && code.matches('^[A-Z2-9]{6}$')
+        && validPlayerCode(request.resource.data)
+        && (!exists(/databases/$(database)/documents/playerCodes/$(code))
+          || resource.data.authUid == request.auth.uid);
+      allow delete: if isSignedIn() && resource.data.authUid == request.auth.uid;
+    }
+
+    // Stage 3 weekly bot-tournament points (leaderboard). Public to
+    // signed-in players; each player writes only their own score doc.
+    match /weeklyScores/{scoreId} {
+      function validWeeklyScore(data) {
+        return data.keys().hasAll(['weekId', 'authUid', 'profileId', 'displayName', 'gameId', 'points', 'updatedAtMs'])
+          && data.keys().hasOnly(['weekId', 'authUid', 'profileId', 'displayName', 'gameId', 'avatarUrl', 'points', 'updatedAtMs'])
+          && data.weekId is string && data.weekId.matches('^[0-9]{4}-W[0-9]{2}$')
+          && data.authUid == request.auth.uid
+          && scoreId == data.weekId + '_' + request.auth.uid
+          && data.profileId is string && data.profileId.size() <= 128
+          && data.displayName is string && data.displayName.size() <= 32
+          && data.gameId is string && data.gameId.size() <= 20
+          && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 2048))
+          && data.points is number && data.points >= 0 && data.points <= 10000
+          && data.updatedAtMs is number;
+      }
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && validWeeklyScore(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.authUid == request.auth.uid;
     }
 
     // Admin registry

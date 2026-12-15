@@ -33,6 +33,7 @@ import { saveActiveSessionUser } from '../lib/serverlessApi.ts';
 import type { GameType, Language, UserProfile } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { AvatarWithFrame } from './AvatarWithFrame.tsx';
+import { FriendsByCode } from './FriendsByCode.tsx';
 
 interface SocialHubProps {
   lang: Language;
@@ -48,6 +49,7 @@ interface SocialHubProps {
   onInspectPlayer: (userId: string) => void;
   onChallenge: (targetUserId: string, gameType: GameType) => void;
   onNotify: (level: string, message: string) => void;
+  onChallengeByCode?: (friendName: string, game: 'tictactoe' | 'connect4' | 'rps') => void;
 }
 
 export const SocialHub: React.FC<SocialHubProps> = ({
@@ -63,6 +65,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
   onInspectPlayer,
   onChallenge,
   onNotify,
+  onChallengeByCode,
 }) => {
   const [subTab, setSubTab] = React.useState<'friends' | 'requests' | 'chat' | 'find' | 'blocked'>('friends');
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -617,6 +620,13 @@ export const SocialHub: React.FC<SocialHubProps> = ({
 
       {/* TAB 1: MUTUAL FRIENDS */}
       {subTab === 'friends' && (
+        <div className="space-y-3.5">
+          <FriendsByCode
+            lang={lang}
+            currentUser={currentUser}
+            onNotify={onNotify}
+            onChallenge={(name, game) => onChallengeByCode?.(name, game)}
+          />
         <div className="cyber-panel rounded-2xl p-3.5 space-y-2.5">
           {friendProfiles.length === 0 ? (
             <div className="py-8 text-center space-y-2">
@@ -679,6 +689,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
               </div>
             ))
           )}
+        </div>
         </div>
       )}
 

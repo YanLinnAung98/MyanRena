@@ -3,6 +3,9 @@ import { motion } from 'motion/react';
 import { Award, Search, Trophy } from 'lucide-react';
 import type { Language, UserProfile } from '../types.ts';
 import { AvatarWithFrame } from './AvatarWithFrame.tsx';
+import { fetchWeeklyScores, failureText, type WeeklyScoreEntry } from '../lib/onlineRoom.ts';
+import { yangonWeekId } from '../games/roomLogic.ts';
+import { loadWeekly } from './WeeklyTournament.tsx';
 import { GiftTrophyIcon, PodiumMedalIcon, RankTierIcon } from './PremiumIcons.tsx';
 
 interface LeaderboardViewProps {
@@ -21,6 +24,43 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   onInspectPlayer,
 }) => {
   const [search, setSearch] = React.useState('');
+  const [tab, setTab] = React.useState<'xp' | 'weekly'>('xp');
+  const [weekly, setWeekly] = React.useState<WeeklyScoreEntry[] | null>(null);
+  const [weeklyNote, setWeeklyNote] = React.useState<string>('');
+
+  React.useEffect(() => {
+    if (tab !== 'weekly' || weekly !== null) return;
+    let alive = true;
+    void (async () => {
+      const res = await fetchWeeklyScores(yangonWeekId());
+      if (!alive) return;
+      const mine = loadWeekly();
+      const localEntry: WeeklyScoreEntry = {
+        id: currentUser.id,
+        displayName: currentUser.displayName,
+        gameId: currentUser.gameId,
+        avatarUrl: currentUser.avatarUrl,
+        points: mine?.points || 0,
+        weekId: yangonWeekId(),
+      };
+      if (res.ok) {
+        const merged = [...res.entries];
+        const idx = merged.findIndex((e) => e.id === currentUser.id);
+        if (idx >= 0) merged[idx] = { ...merged[idx], points: Math.max(merged[idx].points, localEntry.points) };
+        else if (localEntry.points > 0) merged.push(localEntry);
+        merged.sort((a, b) => b.points - a.points);
+        setWeekly(merged);
+        setWeeklyNote(lang === 'my' ? 'Firestore မှ တိုက်ရိုက် အပတ်စဉ်မှတ်များ' : 'Live weekly points from Firestore');
+      } else {
+        setWeekly(localEntry.points > 0 ? [localEntry] : []);
+        setWeeklyNote(
+          (lang === 'my' ? 'အွန်လိုင်းမှတ်များ မရသေးပါ — ဤဖုန်းမှ မှတ်သာ ပြထားသည်။ ' : 'Online points unavailable — showing this device only. ')
+          + failureText(res, lang)
+        );
+      }
+    })();
+    return () => { alive = false; };
+  }, [tab, weekly, currentUser.id, currentUser.displayName, currentUser.gameId, currentUser.avatarUrl, lang]);
 
   const sorted = React.useMemo(() => {
     return [...(leaderboard || [])]
@@ -70,8 +110,59 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         </div>
       </div>
 
+      <div className="s3-lb-tabs" role="tablist" aria-label={lang === 'my' ? 'ဇယားအမျိုးအစား' : 'Leaderboard type'}>
+        <button type="button" role="tab" aria-selected={tab === 'xp'} onClick={() => setTab('xp')}
+          className={`s3-lb-tab ${tab === 'xp' ? 'is-active' : ''}`}>
+          {lang === 'my' ? 'XP အဆင့်ဇယား' : 'XP Ranking'}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'weekly'} onClick={() => setTab('weekly')}
+          className={`s3-lb-tab ${tab === 'weekly' ? 'is-active' : ''}`}>
+          {lang === 'my' ? 'အပတ်စဉ် မှတ်ဇယား' : 'Weekly Points'}
+        </button>
+      </div>
+      <p className="s3-lb-source">
+        {tab === 'xp'
+          ? lang === 'my'
+            ? 'အရင်းအမြစ် — Firestore ကစားသမား profile များ (အွန်လိုင်းမရလျှင် ဤဖုန်းမှ စာရင်း)'
+            : 'Source — Firestore player profiles (device list when offline)'
+          : weeklyNote || (lang === 'my' ? 'ဖွင့်နေသည်…' : 'Loading…')}
+      </p>
+
+      {tab === 'weekly' && (
+        <div className="cyber-panel rounded-2xl overflow-hidden border border-white/10">
+          {weekly === null ? (
+            <div className="py-10 text-center text-xs text-slate-500">{lang === 'my' ? 'ဖွင့်နေသည်…' : 'Loading…'}</div>
+          ) : weekly.length === 0 ? (
+            <div className="py-10 text-center text-xs text-slate-500">
+              {lang === 'my' ? 'ဤအပတ် မှတ် မရှိသေးပါ။ ပြိုင်ပွဲတက်ဘ်တွင် အပတ်စဉ်ပြိုင်ပွဲ ကစားပါ။' : 'No weekly points yet. Play the weekly tournament in the Tournaments tab.'}
+            </div>
+          ) : (
+            <div className="divide-y divide-white/5">
+              {weekly.map((e, i) => (
+                <div key={e.id} className={`w-full px-3.5 sm:px-5 py-3 flex items-center justify-between gap-3 ${e.id === currentUser.id ? 'bg-amber-500/10' : ''}`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="font-mono text-xs font-bold text-slate-400 w-8 text-center">#{i + 1}</span>
+                    <AvatarWithFrame avatarUrl={e.avatarUrl} frames={frames} displayName={e.displayName} size="sm" />
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-bold text-white truncate">
+                        {e.displayName}
+                        {e.id === currentUser.id && <span className="ml-1.5 px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-[9px] font-extrabold">YOU</span>}
+                      </div>
+                      <div className="text-[10px] font-mono text-amber-300/90">{e.gameId || ''}</div>
+                    </div>
+                  </div>
+                  <div className="text-xs sm:text-sm font-mono font-extrabold text-amber-400 shrink-0">
+                    {e.points} {lang === 'my' ? 'မှတ်' : 'pts'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Top 3 Esports Podium */}
-      {!search.trim() && top3.length > 0 && (
+      {tab === 'xp' && !search.trim() && top3.length > 0 && (
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4 items-end">
           {podiumOrder.map((u) => {
             const actualPlace = (sorted.findIndex((item) => item.id === u.id) + 1) as 1 | 2 | 3;
@@ -124,6 +215,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       )}
 
       {/* Full Ranking List */}
+      {tab === 'xp' && (
       <div className="cyber-panel rounded-2xl overflow-hidden border border-white/10">
         <div className="divide-y divide-white/5">
           {filtered.length === 0 ? (
@@ -205,6 +297,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 };

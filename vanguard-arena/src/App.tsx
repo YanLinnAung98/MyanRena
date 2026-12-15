@@ -22,7 +22,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { arrayRemove, arrayUnion, collection, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { useArenaSocket } from './hooks/useArenaSocket.ts';
 import { DEFAULT_LANDING_CONTENT } from './i18n/landingDefaults.ts';
 import { TRANSLATIONS } from './i18n/translations.ts';
@@ -36,7 +36,11 @@ import {
 } from './lib/serverlessApi.ts';
 import type { Difficulty, GameType, LandingContent, Language, TurnTimeLimit, UserProfile } from './types.ts';
 import { soundEngine } from './utils/sound.ts';
-import { recordMission } from './utils/daily.ts';
+import { loadDaily, recordMission, type DailyState } from './utils/daily.ts';
+import { dailyMergeDelta, type RoomGame } from './games/roomLogic.ts';
+import { mergeDailyIntoCloudProfile } from './lib/onlineRoom.ts';
+import { OnlineRoomView } from './components/OnlineRoomView.tsx';
+import { Coins } from 'lucide-react';
 import { MyanRenaCrestIcon, RankTierIcon } from './components/PremiumIcons.tsx';
 import { getRankInfo } from './utils/rank.ts';
 import { levelForXp, newlyUnlocked } from './games/stage2Logic.ts';
@@ -152,6 +156,15 @@ function VanguardAppCore() {
   const [pendingFriendReqCount, setPendingFriendReqCount] = React.useState(0);
   const [nowTs, setNowTs] = React.useState(() => Date.now());
   const [acknowledgingWarning, setAcknowledgingWarning] = React.useState(false);
+  const [onlineRoom, setOnlineRoom] = React.useState<{
+    game?: RoomGame; autoCreate?: boolean; challengeName?: string;
+  } | null>(null);
+  const [dailyTotals, setDailyTotals] = React.useState<{ coins: number; xpBonus: number }>(() => {
+    const d = loadDaily();
+    return { coins: d.coins, xpBonus: d.xpBonus };
+  });
+  const userRef = React.useRef<UserProfile | null>(null);
+  userRef.current = user;
 
   const t = TRANSLATIONS[lang];
 
@@ -310,6 +323,9 @@ function VanguardAppCore() {
         const enforced = USE_SERVER_API
           ? nextUser
           : ({ ...nextUser, role: 'player', isAdmin: false } as UserProfile);
+        // Never let a cloud refresh erase locally merged daily coins.
+        const localCoins = userRef.current?.id === enforced.id ? userRef.current.coins || 0 : 0;
+        if (localCoins > (enforced.coins || 0)) enforced.coins = localCoins;
         setUser(enforced);
       },
       [token]
@@ -379,10 +395,44 @@ function VanguardAppCore() {
     setUser(next);
     if (isFirebaseConfigured && db && !String(user.id).startsWith('guest_')) {
       updateDoc(doc(db, 'users', user.id), {
-        xp: next.xp, wins: next.wins, losses: next.losses,
+        xp: next.xp, wins: next.wins, losses: next.losses, updatedAt: serverTimestamp(),
       }).catch(() => { /* local copy already saved */ });
     }
   }, [user]);
+
+  // Stage 3: merge daily coins/XP into the profile exactly once per claim.
+  React.useEffect(() => {
+    const onDaily = (e: Event) => {
+      const d = (e as CustomEvent<DailyState>).detail;
+      if (d) setDailyTotals({ coins: d.coins, xpBonus: d.xpBonus });
+    };
+    window.addEventListener('myanrena-daily', onDaily);
+    return () => window.removeEventListener('myanrena-daily', onDaily);
+  }, []);
+
+  React.useEffect(() => {
+    if (!user?.id) return;
+    const markerKey = `myanrena_daily_merged_${user.id}`;
+    let marker = { coins: 0, xp: 0 };
+    try {
+      const raw = localStorage.getItem(markerKey);
+      if (raw) marker = { ...marker, ...JSON.parse(raw) };
+    } catch { /* fresh marker */ }
+    const delta = dailyMergeDelta(dailyTotals, marker);
+    if (delta.coins <= 0 && delta.xp <= 0) return;
+    try {
+      localStorage.setItem(markerKey, JSON.stringify({ coins: dailyTotals.coins, xp: dailyTotals.xpBonus }));
+    } catch { /* ignore */ }
+    const next = {
+      ...user,
+      coins: (user.coins || 0) + delta.coins,
+      xp: (user.xp || 0) + delta.xp,
+    } as UserProfile;
+    saveActiveSessionUser(next);
+    setUser(next);
+    void mergeDailyIntoCloudProfile(user.id, { coins: next.coins || 0, xp: next.xp || 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, dailyTotals]);
 
   // Background music starts after first interaction (autoplay policy).
   React.useEffect(() => {
@@ -901,6 +951,11 @@ function VanguardAppCore() {
               </button>
             )}
 
+            <div className="s3-hud-coins" aria-label={lang === 'my' ? `ဒင်္ဂါး ${user.coins || 0}` : `${user.coins || 0} coins`}>
+              <Coins className="h-4 w-4 text-amber-300" aria-hidden="true" />
+              <span className="tabular-nums">{user.coins || 0}</span>
+            </div>
+
             <div className="hidden items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-[#0d1322] px-2.5 py-2 font-mono text-xs font-bold text-emerald-300 md:flex" aria-label={lang === 'my' ? 'ချိတ်ဆက်မှုအမြန်နှုန်း' : 'Connection ping'}>
               <Wifi className="h-4 w-4 text-emerald-400" />
               <span className="tabular-nums">{socket.pingMs}ms</span>
@@ -992,6 +1047,16 @@ function VanguardAppCore() {
             onLeaveFinished={() => socket.setActiveMatch(null)}
             onNotify={socket.pushToast}
           />
+        ) : onlineRoom ? (
+          <OnlineRoomView
+            lang={lang}
+            currentUser={user}
+            presetGame={onlineRoom.game}
+            autoCreate={onlineRoom.autoCreate}
+            challengeName={onlineRoom.challengeName}
+            onClose={() => setOnlineRoom(null)}
+            onAwardXp={handleAwardXp}
+          />
         ) : activeTab === 'lobby' && socket.currentRoom ? (
           <SakarRoomLobby
             lang={lang}
@@ -1029,6 +1094,7 @@ function VanguardAppCore() {
             onInspectPlayer={(id) => setInspectUserId(id)}
             onAddFriend={handleSendFriendRequest}
             onAwardXp={handleAwardXp}
+            onOpenOnlineRoom={(game) => setOnlineRoom({ game })}
           />
         ) : activeTab === 'tournaments' ? (
           <TournamentView
@@ -1040,6 +1106,8 @@ function VanguardAppCore() {
             onJoin={handleJoinTournament}
             onLeave={handleLeaveTournament}
             onLaunchBracketMatch={handleLaunchBracketMatch}
+            onAwardXp={handleAwardXp}
+            onNotify={socket.pushToast}
           />
         ) : activeTab === 'leaderboard' ? (
           <LeaderboardView
@@ -1064,6 +1132,7 @@ function VanguardAppCore() {
             onInspectPlayer={(id) => setInspectUserId(id)}
             onChallenge={(id, gt) => socket.sendChallenge(id, gt)}
             onNotify={socket.pushToast}
+            onChallengeByCode={(friendName, game) => setOnlineRoom({ game, autoCreate: true, challengeName: friendName })}
           />
         ) : (
           <ProfileView
@@ -1184,7 +1253,7 @@ function VanguardAppCore() {
       </AnimatePresence>
 
       {/* Mobile Bottom Navigation with Incoming Friend Request Badge */}
-      {!socket.activeMatch && (
+      {!socket.activeMatch && !onlineRoom && (
         <nav
           className="mr-mobile-nav aaa-bottomnav fixed bottom-0 left-0 right-0 z-40 lg:hidden"
           aria-label={lang === 'my' ? 'အဓိက မီနူး' : 'Main navigation'}

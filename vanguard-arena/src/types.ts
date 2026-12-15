@@ -45,6 +45,10 @@ export interface UserProfile {
   showAgeRange?: boolean;
   showCountry?: boolean;
   xp: number;
+  /** Merged daily-reward coin balance (Stage 3). */
+  coins?: number;
+  /** Friend code MR-XXXXXX without prefix (Stage 3). */
+  playerCode?: string;
   rank?: string;
   wins?: number;
   losses?: number;

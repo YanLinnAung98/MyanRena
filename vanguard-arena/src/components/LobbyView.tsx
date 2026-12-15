@@ -36,6 +36,7 @@ interface LobbyViewProps {
   onInspectPlayer: (userId: string) => void;
   onAwardXp?: (xp: number, won: boolean) => void;
   onAddFriend?: (userId: string) => void;
+  onOpenOnlineRoom?: (game?: 'tictactoe' | 'connect4' | 'rps') => void;
 }
 
 const FULL_GAME_CARDS = [
@@ -72,7 +73,7 @@ const CHAR_NAMES: Record<string, { my: string; en: string }> = {
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   lang, currentUser, onlinePlayers = [], featureLocks, queuedGame, openRooms,
-  onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp,
+  onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp, onOpenOnlineRoom,
 }) => {
   const [selectedGame, setSelectedGame] = React.useState<GameType | null>(null);
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
@@ -107,7 +108,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       openRooms={Array.isArray(openRooms) ? openRooms : []} queuedGame={queuedGame}
       onBack={() => setSelectedGame(null)} onJoinQueue={onJoinQueue} onLeaveQueue={onLeaveQueue}
       onStartBot={onStartBot} onStartSakarSolo={onStartSakarSolo}
-      onCreateRoom={onCreateSakarRoom} onJoinRoom={onJoinSakarRoom} />
+      onCreateRoom={onCreateSakarRoom} onJoinRoom={onJoinSakarRoom}
+      onOpenOnlineRoom={onOpenOnlineRoom} />
   );
 
   return (
@@ -147,6 +149,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <Users className="h-4 w-4 text-amber-300" />
               {totalRooms} {isMy ? 'အခန်း' : 'rooms'}
             </span>
+            <button type="button" className="aaa-chip hall-chip hall-online-btn"
+              aria-label={isMy ? 'အွန်လိုင်းအခန်း — ကုဒ်ဖြင့် မိတ်ဆွေနှင့် ကစားမည်' : 'Online room — play a friend with a code'}
+              onClick={() => { pressFeedback(); onOpenOnlineRoom?.(); }}>
+              <Users className="h-4 w-4 text-emerald-300" />
+              {isMy ? 'အွန်လိုင်းအခန်း' : 'Online Room'}
+            </button>
           </div>
         </header>
 

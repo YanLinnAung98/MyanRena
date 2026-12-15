@@ -33,11 +33,14 @@ import { AvatarWithFrame } from './AvatarWithFrame.tsx';
 import { GameBadgeIcon, GiftTrophyIcon, RankTierIcon } from './PremiumIcons.tsx';
 import { ShareProfileModal } from './ShareProfileModal.tsx';
 import { MyanmarCityPicker } from './MyanmarCityPicker.tsx';
+import { formatPlayerCode, playerCodeFor } from '../games/roomLogic.ts';
+import { Coins, Copy } from 'lucide-react';
 import { isMyanmarTownshipId } from '../data/myanmarTownships.ts';
 import { isMyanmarTownId } from '../data/myanmarTowns.ts';
 
 const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_PROFILE_IMAGE_DATA_URL_LENGTH = 260_000;
+/* Small enough for a Firestore profile field (rules allow 60k chars). */
+const MAX_PROFILE_IMAGE_DATA_URL_LENGTH = 45_000;
 
 function isSupportedProfileImage(file: File): boolean {
   return ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type.toLowerCase());
@@ -135,7 +138,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     // 2. Write FULL merged user document to Firestore so doc always exists & triggers onSnapshot on every client + Admin
     let cloudOk = true;
     const cloudDb = db;
-    if (isFirebaseConfigured && cloudDb) {
+    if (isFirebaseConfigured && cloudDb && !String(user.id).startsWith('guest_')) {
       try {
         // Read trusted public stats first. Client-side match results must never overwrite them.
         const publicUserRef = doc(cloudDb, 'users', user.id);
@@ -159,6 +162,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         gifts: Array.isArray(existingPublicUser.gifts) ? existingPublicUser.gifts : undefined,
         unlockedFrames: Array.isArray(existingPublicUser.unlockedFrames) ? existingPublicUser.unlockedFrames : undefined,
         unlockedBanners: Array.isArray(existingPublicUser.unlockedBanners) ? existingPublicUser.unlockedBanners : undefined,
+        coins: Number(existingPublicUser.coins ?? fullUserPayload.coins) || 0,
+        playerCode: playerCodeFor(user.id),
         xp: Number(existingPublicUser.xp) || 0,
         wins: Number(existingPublicUser.wins) || 0,
         losses: Number(existingPublicUser.losses) || 0,
@@ -249,8 +254,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ctx.drawImage(img, (800 - w) / 2, (260 - h) / 2, w, h);
 
           let bannerDataUrl = canvas.toDataURL('image/webp', 0.72);
+          for (const q of [0.56, 0.42, 0.3]) {
+            if (bannerDataUrl.length <= MAX_PROFILE_IMAGE_DATA_URL_LENGTH) break;
+            bannerDataUrl = canvas.toDataURL('image/webp', q);
+          }
           if (bannerDataUrl.length > MAX_PROFILE_IMAGE_DATA_URL_LENGTH) {
-            bannerDataUrl = canvas.toDataURL('image/webp', 0.56);
+            const small = document.createElement('canvas');
+            small.width = 480; small.height = 156;
+            small.getContext('2d')?.drawImage(canvas, 0, 0, 480, 156);
+            bannerDataUrl = small.toDataURL('image/webp', 0.5);
           }
           if (bannerDataUrl.length > MAX_PROFILE_IMAGE_DATA_URL_LENGTH) {
             onNotify('error', lang === 'my' ? 'ချုံ့ပြီးနောက် ပုံအရွယ်အစား ကြီးနေသေးပါသည်။ အခြားပုံတစ်ပုံ အသုံးပြုပါ။' : 'The optimized banner is still too large. Please choose another image.');
@@ -318,8 +330,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     ctx.restore();
 
     try {
-      const croppedDataUrl = canvas.toDataURL('image/webp', 0.82);
-      if (croppedDataUrl.length > 180_000) {
+      // Compress small (<=45k chars) so the photo fits the Firestore profile.
+      let croppedDataUrl = canvas.toDataURL('image/webp', 0.82);
+      for (const [dim, q] of [[192, 0.75], [160, 0.7], [128, 0.65], [96, 0.55]] as const) {
+        if (croppedDataUrl.length <= MAX_PROFILE_IMAGE_DATA_URL_LENGTH) break;
+        const small = document.createElement('canvas');
+        small.width = dim; small.height = dim;
+        small.getContext('2d')?.drawImage(canvas, 0, 0, dim, dim);
+        croppedDataUrl = small.toDataURL('image/webp', q);
+      }
+      if (croppedDataUrl.length > MAX_PROFILE_IMAGE_DATA_URL_LENGTH) {
         onNotify('error', lang === 'my' ? 'Avatar ပုံအရွယ်အစား ကြီးနေပါသည်။ အခြားပုံတစ်ပုံ ရွေးပါ။' : 'The cropped avatar is too large. Please choose another image.');
         return;
       }
@@ -407,6 +427,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="aaa-screen max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6">
 <div className="flex items-end justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.22em] text-amber-200/80">MYANRENA • PLAYER IDENTITY</div><h1 className="mt-1 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ကစားသမား ပရိုဖိုင်" : "Player Profile"}</h1><p className="mt-1 text-xs sm:text-sm text-slate-400">{lang === "my" ? "ကိုယ့်ရဲ့အမှတ်အသား၊ အလှဆင်မှုနှင့် ကိုယ်ရေးအချက်အလက်ကို စီမံပါ။" : "Manage your identity, showcase and player details."}</p></div></div>
+      <div className="s3-profile-strip aaa-frame">
+        <span className="s3-coin-pill">
+          <Coins className="h-5 w-5 text-amber-300" />
+          {lang === 'my' ? 'ဒင်္ဂါး' : 'Coins'}: <b>{user.coins || 0}</b>
+        </span>
+        <span className="s3-profile-code">
+          {lang === 'my' ? 'မိတ်ဆွေကုဒ်' : 'Friend code'}: <b>{formatPlayerCode(playerCodeFor(user.id))}</b>
+        </span>
+        <button type="button" className="aaa-btn-navy s3-small-btn"
+          onClick={() => {
+            void navigator.clipboard?.writeText(formatPlayerCode(playerCodeFor(user.id))).catch(() => {});
+            onNotify('success', lang === 'my' ? 'မိတ်ဆွေကုဒ် ကူးပြီးပါပြီ။' : 'Friend code copied.');
+          }}>
+          <Copy className="h-4 w-4" /> {lang === 'my' ? 'ကူးမည်' : 'Copy'}
+        </button>
+      </div>
+
       {/* Live Profile Banner + Avatar Header + Share Profile Button */}
       <div className="cyber-panel mr-page-hero rounded-[1.5rem] overflow-hidden border border-amber-300/25 shadow-[0_22px_55px_rgba(0,0,0,.28)]">
         <div className="relative h-36 sm:h-44 w-full bg-[#070b14]">

@@ -50,6 +50,7 @@ interface GameArenaSetupViewProps {
   onStartSakarSolo: (category?: QuizCategory | 'all') => void;
   onCreateRoom: (title: string, maxPlayers: number, gameType: GameType) => void;
   onJoinRoom: (roomIdOrCode: string) => void;
+  onOpenOnlineRoom?: (game?: 'tictactoe' | 'connect4' | 'rps') => void;
 }
 
 const GAME_META_BASE: Record<
@@ -176,6 +177,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
   onStartSakarSolo,
   onCreateRoom,
   onJoinRoom,
+  onOpenOnlineRoom,
 }) => {
   const normGame = normalizeGameId(gameType);
   const meta = GAME_META[normGame] || GAME_META.connect4;
@@ -679,6 +681,16 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
               {/* --- MULTIPLAYER SETTINGS --- */}
               {selectedMode === 'multiplayer' && (
                 <div className="space-y-3.5">
+                  {normGame !== 'sakarhtar' && onOpenOnlineRoom && (
+                    <button type="button"
+                      onClick={() => { soundEngine.playClick?.(); onOpenOnlineRoom(normGame as 'tictactoe' | 'connect4' | 'rps'); }}
+                      className="aaa-btn-gold w-full min-h-[52px] rounded-xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer">
+                      <Users className="w-5 h-5" />
+                      {lang === 'my'
+                        ? 'ကုဒ် ၆ လုံးဖြင့် မိတ်ဆွေနှင့် တိုက်ရိုက်ကစားမည်'
+                        : 'Play a friend live with a 6-character room code'}
+                    </button>
+                  )}
                   <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/35 flex items-center gap-2.5 text-sm text-slate-100 leading-relaxed">
                     <Shield className="w-5 h-5 text-sky-400 shrink-0" />
                     <span className="leading-snug">
