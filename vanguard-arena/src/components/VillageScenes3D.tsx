@@ -1,8 +1,8 @@
 import React from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Language, UserProfile } from '../types.ts';
-import { OwlScene3D, RpsKids3D } from './Lazy3D.tsx';
-import type { OwlMood3D, RpsChoice3D } from './Real3DStage.tsx';
+import { OwlScene3D, RpsKids3D } from './CharacterSprites.tsx';
+import type { OwlMood3D, RpsChoice3D } from './CharacterSprites.tsx';
 import { soundEngine } from '../utils/sound.ts';
 
 

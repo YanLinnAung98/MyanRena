@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'motion/react';
 import type { GameType } from '../types.ts';
+import { CHARACTER_IMAGES } from './CharacterSprites.tsx';
 
 interface TiltCard3DProps {
   children: React.ReactNode;
@@ -407,98 +408,12 @@ export const CharacterPresence: React.FC<{
   className?: string;
 }> = ({ gameType, className = 'h-20 w-20' }) => {
   const norm = gameType === 'ttt' ? 'tictactoe' : gameType === 'sakar_htar' ? 'sakarhtar' : gameType;
+  const src = CHARACTER_IMAGES[norm as keyof typeof CHARACTER_IMAGES] || CHARACTER_IMAGES.sakarhtar;
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 120" className={className}>
-      <defs>
-        <radialGradient id={`aaaCharBg-${norm}`} cx="50%" cy="34%" r="75%">
-          <stop offset="0%" stopColor="#2a4066" />
-          <stop offset="62%" stopColor="#12233f" />
-          <stop offset="100%" stopColor="#081120" />
-        </radialGradient>
-        <linearGradient id={`aaaCharGold-${norm}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffe9b8" />
-          <stop offset="55%" stopColor="#e0aa4e" />
-          <stop offset="100%" stopColor="#8a5a1d" />
-        </linearGradient>
-      </defs>
-      <circle cx="60" cy="60" r="56" fill={`url(#aaaCharBg-${norm})`} stroke={`url(#aaaCharGold-${norm})`} strokeWidth="3.5" />
-      <circle cx="60" cy="60" r="49" fill="none" stroke="rgba(255,225,160,.35)" strokeWidth="1.2" strokeDasharray="3 5" />
-      {/* ground shadow */}
-      <ellipse cx="60" cy="104" rx="30" ry="6" fill="#000" opacity="0.4" />
-
-      {norm === 'connect4' && (
-        <g>
-          {/* Maung Pho Thar — boy with cap holding a gold disc */}
-          <path d="M34 104 C36 84 46 76 60 76 C74 76 84 84 86 104 Z" fill="#1d4e6e" stroke="#7dd3fc" strokeWidth="2" />
-          <circle cx="60" cy="56" r="21" fill="#f2c49b" />
-          <path d="M39 52 C40 36 50 30 60 30 C71 30 80 37 81 52 L72 46 L48 46 Z" fill="#123a5c" />
-          <path d="M38 52 Q60 42 84 52 L86 57 Q60 49 36 57 Z" fill="#e0aa4e" />
-          <circle cx="52" cy="58" r="2.6" fill="#1c1410" />
-          <circle cx="68" cy="58" r="2.6" fill="#1c1410" />
-          <path d="M52 68 Q60 74 68 68" fill="none" stroke="#8a4b2a" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="45" cy="65" r="4" fill="#f6a97c" opacity="0.65" />
-          <circle cx="75" cy="65" r="4" fill="#f6a97c" opacity="0.65" />
-          <circle cx="90" cy="86" r="13" fill="#f2c878" stroke="#fff3d6" strokeWidth="2.5" />
-          <circle cx="90" cy="86" r="7.5" fill="none" stroke="#b97f2e" strokeWidth="2" />
-        </g>
-      )}
-
-      {norm === 'tictactoe' && (
-        <g>
-          {/* Ma Pu Tu — girl with hair bun + thanaka, holding an X tile */}
-          <path d="M34 104 C36 84 46 76 60 76 C74 76 84 84 86 104 Z" fill="#7c2d4e" stroke="#fda4af" strokeWidth="2" />
-          <circle cx="60" cy="57" r="21" fill="#f6cfa8" />
-          <path d="M39 56 C38 38 48 31 60 31 C72 31 82 38 81 56 C76 44 70 40 60 40 C50 40 44 44 39 56 Z" fill="#241318" />
-          <circle cx="60" cy="29" r="8" fill="#241318" />
-          <circle cx="60" cy="29" r="3" fill="#f2c878" />
-          <circle cx="46" cy="62" r="5.5" fill="#fdf3d8" opacity="0.9" />
-          <circle cx="74" cy="62" r="5.5" fill="#fdf3d8" opacity="0.9" />
-          <circle cx="52" cy="57" r="2.6" fill="#1c1410" />
-          <circle cx="68" cy="57" r="2.6" fill="#1c1410" />
-          <path d="M53 68 Q60 73 67 68" fill="none" stroke="#a34a3a" strokeWidth="2.4" strokeLinecap="round" />
-          <g transform="rotate(-10 90 86)">
-            <rect x="78" y="74" width="24" height="24" rx="6" fill="#0d2138" stroke="#7dd3fc" strokeWidth="2.5" />
-            <path d="M84 80 L96 92 M96 80 L84 92" stroke="#bae6fd" strokeWidth="3.4" strokeLinecap="round" />
-          </g>
-        </g>
-      )}
-
-      {norm === 'rps' && (
-        <g>
-          {/* Village rival — longyi sash + raised fist, paper/scissors tiles */}
-          <path d="M34 104 C36 84 46 76 60 76 C74 76 84 84 86 104 Z" fill="#3b2a5e" stroke="#c4b5fd" strokeWidth="2" />
-          <path d="M44 80 L76 100 L70 104 L40 86 Z" fill="#e0aa4e" opacity="0.9" />
-          <circle cx="60" cy="56" r="21" fill="#e8b48c" />
-          <path d="M39 54 C40 38 50 32 60 32 C70 32 80 38 81 54 C74 43 68 41 60 41 C52 41 46 43 39 54 Z" fill="#17100c" />
-          <path d="M39 46 Q60 36 81 46 L81 51 Q60 42 39 51 Z" fill="#b91c3f" />
-          <circle cx="52" cy="58" r="2.6" fill="#1c1410" />
-          <circle cx="68" cy="58" r="2.6" fill="#1c1410" />
-          <path d="M52 69 Q60 64 68 69" fill="none" stroke="#8a4b2a" strokeWidth="2.4" strokeLinecap="round" />
-          {/* raised fist */}
-          <g>
-            <rect x="84" y="52" width="18" height="17" rx="6" fill="#e8b48c" stroke="#b97f5a" strokeWidth="1.6" />
-            <path d="M88 52 v6 M93 52 v6 M98 52 v6" stroke="#b97f5a" strokeWidth="1.6" strokeLinecap="round" />
-          </g>
-          <circle cx="26" cy="88" r="11" fill="#0d2138" stroke="#f2c878" strokeWidth="2.2" />
-          <path d="M20 88 h12 M26 82 v12" stroke="#ffe1a0" strokeWidth="2.4" strokeLinecap="round" />
-        </g>
-      )}
-
-      {norm === 'sakarhtar' && (
-        <g>
-          {/* Wise Owl on a branch */}
-          <path d="M22 100 Q60 90 98 100 L98 106 Q60 97 22 106 Z" fill="#4a2f18" />
-          <path d="M38 44 L50 54 L70 54 L82 44 L79 84 C77 98 69 104 60 104 C51 104 43 98 41 84 Z" fill="#16263f" stroke="#f2c878" strokeWidth="2.6" />
-          <circle cx="51" cy="70" r="10" fill="#081120" stroke="#ffe9b8" strokeWidth="2.4" />
-          <circle cx="69" cy="70" r="10" fill="#081120" stroke="#ffe9b8" strokeWidth="2.4" />
-          <circle cx="51" cy="70" r="4" fill="#f2c878" />
-          <circle cx="69" cy="70" r="4" fill="#f2c878" />
-          <polygon points="60,76 55,86 65,86" fill="#e0aa4e" />
-          <path d="M48 92 Q60 98 72 92" fill="none" stroke="#c98c3b" strokeWidth="2" strokeLinecap="round" />
-          <polygon points="60,34 65,44 60,50 55,44" fill="#ffe9b8" />
-        </g>
-      )}
-    </svg>
+    <span aria-hidden="true" className={`relative inline-grid place-items-end overflow-hidden rounded-full border-[3px] border-amber-200/80 shadow-[0_12px_28px_rgba(0,0,0,.55),inset_0_0_24px_rgba(242,200,120,.25)] ${className}`}
+      style={{ background: 'radial-gradient(circle at 50% 30%, #2a4066 0%, #12233f 62%, #081120 100%)' }}>
+      <img src={src} alt="" draggable={false} className="char-presence-img" />
+    </span>
   );
 };
 

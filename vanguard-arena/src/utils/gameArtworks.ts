@@ -1,7 +1,7 @@
 import type { PlayerGift } from '../types.ts';
 // Only the on-identity Wise Owl art is shipped as a photo; the other legacy
 // JPGs contained third-party IP / off-identity scenes and are not referenced.
-import wiseOwlArtUrl from '../assets/images/game_sakar_htar_art_1794723795339.jpg';
+import wiseOwlArtUrl from '../assets/characters/wise-owl.svg';
 
 const toSvgDataUri = (svg: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(svg.trim())}`;

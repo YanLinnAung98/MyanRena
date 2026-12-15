@@ -5,7 +5,7 @@ import type { GameType, LandingContent, Language, UserProfile } from '../types.t
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
 import { GameArenaSetupView } from './GameArenaSetupView.tsx';
-import { Hall3D } from './Lazy3D.tsx';
+import { Hall3D, CHARACTER_IMAGES } from './CharacterSprites.tsx';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 type TurnTimeLimit = 15 | 20 | 30;
@@ -120,7 +120,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 onClick={() => { if (locked) return; pressFeedback(); setSelectedGame(game.id); }}
                 className="hall-zone"
               >
-                <span className="hall-zone-char" aria-hidden="true" />
+                <span className="hall-zone-char" aria-hidden="true">
+                  <span className="hall-podium" />
+                  <img src={CHARACTER_IMAGES[game.id]} alt="" draggable={false} className="hall-char-sprite" />
+                </span>
                 <span className="hall-nameplate">
                   <GameBadgeIcon gameType={game.id} className="hall-nameplate-icon" />
                   <span className="hall-plate-text">

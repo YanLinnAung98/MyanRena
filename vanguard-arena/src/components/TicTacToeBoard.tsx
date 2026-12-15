@@ -7,8 +7,8 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { MaPuTu3D } from './Lazy3D.tsx';
-import type { KidMood3D } from './Real3DStage.tsx';
+import { MaPuTu3D } from './CharacterSprites.tsx';
+import type { KidMood3D } from './CharacterSprites.tsx';
 
 export interface TicTacToeBoardProps {
   lang?: 'my' | 'en' | string;

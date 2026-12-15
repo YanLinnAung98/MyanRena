@@ -11,7 +11,7 @@ import {
   KID_BOT_AVATAR_DATA_URI,
   type KidMood,
 } from '../config/connect4Assets.ts';
-import { PhoThar3D } from './Lazy3D.tsx';
+import { PhoThar3D } from './CharacterSprites.tsx';
 
 export { getConnect4BotName, KID_BOT_AVATAR_DATA_URI };
 export type { KidMood };
@@ -332,7 +332,7 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
               ease: 'easeInOut',
             },
           }}
-          className="relative z-10 w-[62%] sm:w-[60%] aspect-square -mb-[17%] sm:-mb-[16%] pointer-events-none flex items-end justify-center"
+          className="relative z-10 w-[84%] sm:w-[72%] aspect-square -mb-[24%] sm:-mb-[20%] pointer-events-none flex items-end justify-center"
         >
           <PhoThar3D mood={kidMood} label={lang === 'my' ? 'မောင်ဖိုးသား' : 'Maung Pho Thar'}
             className="w-full h-full" />
