@@ -3500,3 +3500,15 @@ p { text-wrap: pretty; }
 @media (prefers-reduced-motion:reduce){
   .char-sprite,.hall-char-sprite,.char-presence-img,.char-lantern,.char-firefly,.char-star{animation:none!important}
 }
+
+/* ==== Hall painted background (village-night painting) ==== */
+.hall-painting-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;
+  user-select:none;-webkit-user-drag:none;animation:hallPaintDrift 26s ease-in-out infinite alternate}
+@keyframes hallPaintDrift{from{transform:scale(1.04) translateY(0)}to{transform:scale(1.09) translateY(-1.2%)}}
+.hall-painting-shade{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,10,22,.38) 0%,transparent 22%,transparent 52%,rgba(4,8,18,.42) 82%,rgba(3,6,14,.72) 100%),
+             radial-gradient(ellipse 90% 55% at 50% 30%,transparent 55%,rgba(4,8,18,.35) 100%)}
+.hall-firefly{position:absolute;width:5px;height:5px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff7c4 0%,rgba(255,220,110,.85) 45%,transparent 72%);
+  box-shadow:0 0 10px 3px rgba(255,214,100,.55);animation:charFly 5.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.hall-painting-img,.hall-firefly{animation:none!important}}

@@ -8,6 +8,9 @@ import rpsBoyImg from '../assets/characters/rps-boy.svg';
 import rpsGirlImg from '../assets/characters/rps-girl.svg';
 import rpsKidsImg from '../assets/characters/rps-kids.svg';
 import wiseOwlImg from '../assets/characters/wise-owl.svg';
+import hallBgImg from '../assets/images/hall-village-night.svg';
+
+export const HALL_BG_IMAGE = hallBgImg;
 
 export type KidMood3D = 'idle' | 'thinking' | 'placing' | 'win' | 'lose' | 'draw';
 export type PhoTharMood3D = 'idle' | 'thinking' | 'dropping' | 'happy' | 'crying';
@@ -183,9 +186,20 @@ export const RpsKids3D: React.FC<{
   );
 };
 
-/** Hall backdrop (scene only; sprites + plates are DOM in LobbyView). */
+/** Hall backdrop: painted village-night (golden pagoda, huts, lantern
+    strings, stone path, fireflies). Sprites + plates are DOM in LobbyView. */
+const HALL_FIREFLIES = [
+  [12, 62], [24, 78], [38, 68], [55, 82], [68, 64], [82, 76],
+  [90, 58], [18, 88], [46, 90], [74, 88], [31, 55], [63, 52],
+] as const;
+
 export const Hall3D: React.FC<{ className?: string; label?: string }> = ({ className, label }) => (
-  <div className={`char-stage ${className || ''}`} role="img" aria-label={label || 'Game hall'}>
-    <VillageSceneBg />
+  <div className={`char-stage hall-painting ${className || ''}`} role="img" aria-label={label || 'Game hall'}>
+    <img src={hallBgImg} alt="" draggable={false} className="hall-painting-img" />
+    <div className="hall-painting-shade" aria-hidden="true" />
+    {HALL_FIREFLIES.map(([x, y], i) => (
+      <span key={i} aria-hidden="true" className="hall-firefly"
+        style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${i * 0.55}s` }} />
+    ))}
   </div>
 );

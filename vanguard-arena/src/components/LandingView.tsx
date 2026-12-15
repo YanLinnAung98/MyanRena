@@ -38,7 +38,7 @@ import {
   readGuestUser,
   saveActiveSessionUser,
 } from '../lib/serverlessApi.ts';
-import owlArt from '../assets/images/game_sakar_htar_art_1794723795339.jpg';
+import hallBgArt from '../assets/images/hall-village-night.svg';
 import type { LandingContent, Language, UserProfile } from '../types.ts';
 import { detectClientDevice } from '../utils/deviceDetector.ts';
 import { createAvatarSvg, GAME_ARTWORKS } from '../utils/gameArtworks.ts';
@@ -835,11 +835,11 @@ export const LandingView: React.FC<LandingViewProps> = ({
             className="aaa-landing-hero relative lg:col-span-7 overflow-hidden rounded-[1.75rem] border border-amber-200/20 shadow-[0_30px_80px_rgba(0,0,0,.5)]"
           >
             <img
-              src={owlArt}
-              alt={lang === 'my' ? 'ပညာရှိ ဇီးကွက်နှင့် မြန်မာရွာည' : 'The Wise Owl over a Myanmar village at night'}
-              className="absolute inset-0 h-full w-full object-cover object-[72%_center] opacity-55"
+              src={hallBgArt}
+              alt={lang === 'my' ? 'ရွှေစေတီနှင့် မြန်မာရွာည' : 'Golden pagoda over a Myanmar village at night'}
+              className="absolute inset-0 h-full w-full object-cover object-[50%_38%] opacity-60"
             />
-            <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(5,10,20,.96)_30%,rgba(5,10,20,.72)_58%,rgba(5,10,20,.25)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(5,10,20,.88)_30%,rgba(5,10,20,.58)_58%,rgba(5,10,20,.15)_100%)]" />
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_18%_0%,rgba(232,185,92,.22),transparent_45%)]" />
 
             <div className="aaa-rise relative z-[2] p-5 sm:p-8 xl:p-10 space-y-4 sm:space-y-5">
