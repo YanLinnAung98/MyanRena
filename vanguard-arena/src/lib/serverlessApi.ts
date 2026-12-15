@@ -248,6 +248,7 @@ export function buildPlayableMatch(
     bestOf?: 3 | 5;
     turnTimeLimit?: number;
     isRealtimePvp?: boolean;
+    quizCategory?: string;
   }
 ) {
   const store = readServerlessStore();
@@ -278,7 +279,7 @@ export function buildPlayableMatch(
 
   const tttBoard = Array(9).fill(null);
   const c4Board = Array.from({ length: 6 }, () => Array(7).fill(null));
-  const riddles = getShuffledQuizSet(10, store.riddles);
+  const riddles = getShuffledQuizSet(10, store.riddles, opts.quizCategory);
   const deadline = new Date(Date.now() + turnTimeLimit * 1000).toISOString();
 
   return stripUndefined({
@@ -408,7 +409,7 @@ if (
     if (path === '/api/sakar/solo' && method === 'POST') {
       const p = currentUser || activeSaved;
       return jsonResponse({
-        match: buildPlayableMatch([p], { gameType: 'sakarhtar', mode: 'solo', difficulty: 'medium' }),
+        match: buildPlayableMatch([p], { gameType: 'sakarhtar', mode: 'solo', difficulty: 'medium', quizCategory: body?.category }),
       });
     }
 

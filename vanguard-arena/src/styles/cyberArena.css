@@ -3553,3 +3553,147 @@ p { text-wrap: pretty; }
 .char-rps-side{width:42%}
 .char-stage-owl{width:min(72%,26rem)}
 .char-rps-kid{width:100%}
+
+/* ===== Stage 2: 6-game hall (3 rows x 2, no-scroll) + Memory/Proverb ===== */
+.hall-zones{grid-template-rows:repeat(3,minmax(0,1fr));gap:.15rem .55rem}
+.hall-zone{padding:.05rem .05rem .15rem}
+.hall-nameplate{flex-direction:row;align-items:center;gap:.4rem;padding:.3rem .45rem;text-align:left}
+.hall-plate-text{flex:1;min-width:0;text-align:left}
+.hall-game-title{font-size:clamp(.78rem,3.4vw,.95rem);line-height:1.22;-webkit-line-clamp:2}
+.hall-play{align-self:center;min-height:2.35rem;padding:.28rem .85rem;font-size:.85rem;flex-shrink:0}
+@media (max-height:700px){
+  .hall-nameplate{padding:.22rem .38rem}
+  .hall-play{min-height:2.1rem;padding:.2rem .65rem;font-size:.8rem}
+  .hall-game-title{font-size:.76rem}
+  .hall-title{font-size:1.1rem}
+}
+@media (min-width:1024px){
+  .hall-zones{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:.5rem 1.6rem}
+  .hall-game-title{font-size:1.02rem}
+  .hall-play{min-height:2.6rem;padding:.35rem 1.3rem;font-size:.95rem}
+}
+
+.s2-screen{position:relative;height:100%;min-height:0;overflow:hidden;isolation:isolate;
+  background:linear-gradient(180deg,#0d2148 0%,#14305e 34%,#1b3a63 58%,#2a3d55 80%,#3a3a33 100%)}
+.s2-inner{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;min-height:0;
+  max-width:46rem;margin-inline:auto;padding:.55rem .8rem .8rem}
+.s2-head{display:flex;align-items:center;gap:.6rem;flex-shrink:0}
+.s2-back{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:999px;flex-shrink:0;
+  border:1.5px solid rgba(242,200,120,.6);background:rgba(7,13,26,.75);color:#ffe9b8;cursor:pointer}
+.s2-back:active{transform:scale(.94)}
+.s2-title{flex:1;text-align:center;font-size:clamp(1.25rem,5.4vw,1.9rem);font-weight:900;line-height:1.25}
+.s2-head-spacer{width:2.75rem;flex-shrink:0}
+.s2-setup{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.85rem;padding-bottom:.5rem}
+.s2-setup-sprite{height:min(34dvh,15rem);width:auto;object-fit:contain;filter:drop-shadow(0 16px 22px rgba(0,0,0,.6));
+  animation:charBob 3.1s ease-in-out infinite}
+.s2-desc{max-width:30rem;text-align:center;font-size:.95rem;line-height:1.55;color:#f1f5f9;
+  text-shadow:0 2px 8px rgba(0,0,0,.85)}
+.s2-choice-row{display:flex;gap:.55rem;flex-wrap:wrap;justify-content:center;width:100%;max-width:32rem}
+.s2-choice{flex:1;min-width:6.2rem;min-height:3.1rem;display:flex;align-items:center;justify-content:center;gap:.45rem;
+  padding:.55rem .7rem;border-radius:1rem;border:1.5px solid rgba(242,200,120,.35);
+  background:linear-gradient(180deg,rgba(22,42,78,.88),rgba(8,15,30,.94));color:#e2e8f0;
+  font-size:.92rem;font-weight:800;cursor:pointer;transition:transform .14s ease,border-color .14s ease}
+.s2-choice:active{transform:scale(.96)}
+.s2-choice.is-active{border-color:#ffe9a8;color:#ffe9a8;
+  background:linear-gradient(180deg,rgba(88,58,14,.95),rgba(36,21,3,.97));
+  box-shadow:0 8px 22px rgba(201,151,63,.4),inset 0 1px 0 rgba(255,240,200,.5)}
+.s2-start{display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:3.5rem;
+  padding:.7rem 2.4rem;border-radius:999px;font-size:1.08rem;font-weight:900;cursor:pointer}
+.s2-scorebar{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;
+  margin-top:.45rem;flex-shrink:0}
+.s2-score-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.34rem .75rem;border-radius:999px;
+  border:1px solid rgba(242,200,120,.5);background:rgba(7,13,26,.78);color:#ffe9b8;
+  font-size:.85rem;font-weight:800;max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s2-score-chip.is-turn{border-color:#ffe9a8;box-shadow:0 0 16px rgba(242,200,120,.55);color:#fff7e0}
+.s2-vs{font-weight:900;color:#f2c878;font-size:.8rem}
+.s2-timer{display:inline-flex;align-items:center;gap:.3rem;padding:.34rem .7rem;border-radius:999px;
+  border:1px solid rgba(242,200,120,.5);background:rgba(7,13,26,.78);color:#ffe9b8;font-weight:900;font-size:.9rem}
+.s2-timer.is-urgent{color:#ffb3c0;border-color:#f0446a;box-shadow:0 0 16px rgba(240,68,106,.6)}
+.s2-turn-note{text-align:center;margin-top:.35rem;font-size:.85rem;font-weight:700;color:#ffe9b8;
+  text-shadow:0 2px 6px rgba(0,0,0,.8);flex-shrink:0}
+.s2-memory-grid{flex:1;min-height:0;display:grid;gap:.55rem;margin-top:.6rem;align-content:center;
+  width:100%;max-width:30rem;margin-inline:auto}
+.s2-card{position:relative;aspect-ratio:3/3.6;max-height:100%;border:none;background:transparent;
+  cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;perspective:700px}
+.s2-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,1.4,.4,1)}
+.s2-card.is-up .s2-card-inner{transform:rotateY(180deg)}
+.s2-card-back,.s2-card-front{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.15rem;border-radius:1rem;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.s2-card-back{border:2px solid rgba(255,217,138,.75);
+  background:radial-gradient(circle at 50% 38%,#2a4a86 0%,#12264c 58%,#081630 100%);
+  box-shadow:0 10px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,240,200,.4),inset 0 0 0 5px rgba(242,200,120,.14)}
+.s2-card-back-mark{font-size:1.9rem;color:#f2c878;text-shadow:0 0 16px rgba(255,190,90,.9)}
+.s2-card-front{transform:rotateY(180deg);border:2px solid rgba(255,240,200,.85);
+  background:linear-gradient(180deg,#fff7e0 0%,#ffe9b8 55%,#f2c878 100%);
+  box-shadow:0 10px 22px rgba(0,0,0,.5)}
+.s2-face-icon{width:62%;height:auto;max-height:62%}
+.s2-card-name{font-size:.72rem;font-weight:900;color:#5c3a10;line-height:1.2;text-align:center;padding:0 .15rem}
+.s2-card.is-matched .s2-card-front{border-color:#34d399;box-shadow:0 0 20px rgba(52,211,153,.65)}
+.s2-card:disabled{cursor:default}
+.s2-proverb-stage{display:flex;align-items:flex-end;gap:.6rem;margin-top:.55rem;flex-shrink:0}
+.s2-owl{height:7.2rem;width:auto;object-fit:contain;filter:drop-shadow(0 12px 16px rgba(0,0,0,.6));
+  animation:charBob 3s ease-in-out infinite;flex-shrink:0}
+.s2-proverb-card{flex:1;min-width:0;border-radius:1.2rem;padding:.85rem 1rem;text-align:center}
+.s2-proverb-label{font-size:.78rem;font-weight:800;color:#f2c878;letter-spacing:.02em}
+.s2-proverb-text{margin-top:.3rem;font-size:clamp(1.05rem,4.6vw,1.45rem);font-weight:900;line-height:1.45;color:#fff}
+.s2-proverb-sub{margin-top:.25rem;font-size:.8rem;color:#cbd5e1;font-style:italic}
+.s2-options{display:grid;gap:.55rem;margin-top:.7rem;flex-shrink:0}
+.s2-option{display:flex;align-items:center;gap:.7rem;min-height:3.4rem;padding:.6rem .85rem;text-align:left;
+  border-radius:1rem;border:1.5px solid rgba(242,200,120,.4);cursor:pointer;
+  background:linear-gradient(180deg,rgba(22,42,78,.92),rgba(8,15,30,.96));color:#f1f5f9;
+  font-size:.95rem;font-weight:700;line-height:1.4;transition:transform .13s ease}
+.s2-option:active:not(:disabled){transform:scale(.98)}
+.s2-option-letter{display:grid;place-items:center;width:2rem;height:2rem;border-radius:999px;flex-shrink:0;
+  background:radial-gradient(circle at 36% 28%,#ffe9a8,#d99a3d 58%,#7c4a16);color:#3a2408;font-weight:900}
+.s2-option.is-correct{border-color:#34d399;background:linear-gradient(180deg,rgba(6,60,40,.95),rgba(4,32,22,.97));
+  box-shadow:0 0 20px rgba(52,211,153,.5)}
+.s2-option.is-wrong{border-color:#f0446a;background:linear-gradient(180deg,rgba(80,12,28,.95),rgba(40,6,16,.97))}
+.s2-option.is-dim{opacity:.45}
+.s2-explain{display:flex;flex-direction:column;gap:.2rem;margin-top:.65rem;padding:.7rem .95rem;border-radius:1rem;
+  border:1.5px solid rgba(242,200,120,.55);background:linear-gradient(180deg,rgba(58,38,10,.94),rgba(16,20,38,.96));
+  color:#fff7e0;font-size:.9rem;line-height:1.5;flex-shrink:0}
+.s2-explain strong{color:#ffe9a8}
+.quiz-explain{margin:.5rem .8rem .7rem}
+.s2-ceremony{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:1rem;
+  background:rgba(3,6,14,.72);backdrop-filter:blur(6px)}
+.s2-ceremony-card{width:100%;max-width:24rem;border-radius:1.6rem;padding:1.4rem 1.3rem;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:.55rem}
+.s2-sparkles{color:#ffe9a8;letter-spacing:.6rem;text-shadow:0 0 16px rgba(255,190,90,1);animation:charSparkle .9s ease-in-out infinite}
+.s2-trophy{width:4rem;height:4rem;color:#f6b73c;filter:drop-shadow(0 0 22px rgba(246,183,60,.8))}
+.s2-ceremony-title{font-size:1.7rem;font-weight:900;line-height:1.3}
+.s2-ceremony-detail{font-size:.95rem;color:#e2e8f0;line-height:1.55}
+.s2-ceremony-xp{font-size:1.5rem;font-weight:900;color:#ffe9a8;text-shadow:0 0 18px rgba(255,190,90,.8)}
+.s2-ceremony-btns{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;margin-top:.4rem}
+.s2-btn{display:inline-flex;align-items:center;gap:.45rem;min-height:3rem;padding:.6rem 1.3rem;
+  border-radius:999px;font-size:.95rem;font-weight:900;cursor:pointer}
+@media (max-height:700px){
+  .s2-owl{height:5.4rem}
+  .s2-option{min-height:2.9rem;font-size:.88rem}
+  .s2-setup-sprite{height:min(26dvh,10rem)}
+  .s2-proverb-text{font-size:1.02rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .s2-card-inner{transition:none}
+  .s2-setup-sprite,.s2-owl,.s2-sparkles{animation:none!important}
+}
+
+/* Stage 2 hall plate fix: title full-width above PLAY, never squeezed */
+.hall-nameplate{flex-direction:column;align-items:stretch;gap:.28rem;width:100%;
+  padding:.38rem .5rem .45rem;text-align:center}
+.hall-plate-text{flex:none;text-align:center}
+.hall-game-title{display:block;-webkit-line-clamp:unset;white-space:normal;overflow:visible;
+  text-overflow:clip;font-size:clamp(.82rem,3.6vw,.98rem);line-height:1.3;min-height:1.3em}
+.hall-play{align-self:center;min-height:2.3rem;padding:.3rem 1.7rem;font-size:.88rem}
+@media (max-height:700px){
+  .hall-titlebar{padding:.3rem .6rem;align-items:center}
+  .hall-chips{flex-direction:row;align-items:center}
+  .hall-chip{display:none!important}
+  .hall-nameplate{gap:.18rem;padding:.26rem .4rem .32rem}
+  .hall-game-title{font-size:.78rem;line-height:1.25}
+  .hall-play{min-height:2.05rem;padding:.2rem 1.25rem;font-size:.82rem}
+}
+@media (min-width:1024px){
+  .hall-nameplate{max-width:19rem;margin-inline:auto}
+  .hall-game-title{font-size:1.05rem}
+  .hall-play{min-height:2.55rem;padding:.35rem 2rem;font-size:.95rem}
+}

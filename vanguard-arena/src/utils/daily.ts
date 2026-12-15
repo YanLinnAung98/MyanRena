@@ -7,7 +7,7 @@ export interface DailyState {
   lastClaimDate: string | null;
   totalClaims: number;
   missionDate: string;
-  progress: { play: number; win: number; quiz: number };
+  progress: { play: number; win: number; quiz: number; newgame: number };
   claimedMissions: string[];
   seenModalDate: string | null;
 }
@@ -24,6 +24,7 @@ export const DAILY_MISSIONS = [
   { id: 'play', target: 3, coins: 60, xp: 15, my: 'ဂိမ်း ၃ ပွဲ ကစားပါ', en: 'Play 3 games' },
   { id: 'win', target: 1, coins: 80, xp: 20, my: '၁ ပွဲ အနိုင်ရပါ', en: 'Win 1 game' },
   { id: 'quiz', target: 5, coins: 100, xp: 25, my: 'ဉာဏ်စမ်း ၅ ခု မှန်အောင်ဖြေပါ', en: 'Answer 5 quiz questions correctly' },
+  { id: 'newgame', target: 1, coins: 70, xp: 18, my: 'မှတ်ဉာဏ် ကတ်တွဲ သို့မဟုတ် စကားပုံ ၁ ပွဲ ကစားပါ', en: 'Play Memory Match or Proverbs once' },
 ] as const;
 
 export type MissionId = (typeof DAILY_MISSIONS)[number]['id'];
@@ -42,7 +43,7 @@ function yesterdayOf(dateStr: string): string {
 
 const fresh = (): DailyState => ({
   coins: 0, xpBonus: 0, streak: 0, lastClaimDate: null, totalClaims: 0,
-  missionDate: yangonDate(), progress: { play: 0, win: 0, quiz: 0 },
+  missionDate: yangonDate(), progress: { play: 0, win: 0, quiz: 0, newgame: 0 },
   claimedMissions: [], seenModalDate: null,
 });
 
@@ -54,7 +55,7 @@ export function loadDaily(): DailyState {
   } catch { /* keep fresh */ }
   const today = yangonDate();
   if (s.missionDate !== today) {
-    s = { ...s, missionDate: today, progress: { play: 0, win: 0, quiz: 0 }, claimedMissions: [] };
+    s = { ...s, missionDate: today, progress: { play: 0, win: 0, quiz: 0, newgame: 0 }, claimedMissions: [] };
     saveDaily(s);
   }
   return s;

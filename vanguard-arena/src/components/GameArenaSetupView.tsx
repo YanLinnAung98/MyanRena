@@ -26,6 +26,7 @@ import type { GameType, Language } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
 import { CharacterPresence, VillageNightBackdrop } from './Game3DVisuals.tsx';
+import { QUIZ_CATEGORIES, type QuizCategory } from '../data/quizBank100.ts';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 type TurnTimeLimit = 15 | 20 | 30;
@@ -46,7 +47,7 @@ interface GameArenaSetupViewProps {
     bestOf: 3 | 5,
     turnTimeLimit: TurnTimeLimit
   ) => void;
-  onStartSakarSolo: () => void;
+  onStartSakarSolo: (category?: QuizCategory | 'all') => void;
   onCreateRoom: (title: string, maxPlayers: number, gameType: GameType) => void;
   onJoinRoom: (roomIdOrCode: string) => void;
 }
@@ -186,6 +187,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
   const [difficulty, setDifficulty] = React.useState<Difficulty>('medium');
   const [bestOf, setBestOf] = React.useState<3 | 5>(3);
   const [turnTimeLimit, setTurnTimeLimit] = React.useState<TurnTimeLimit>(20);
+  const [quizCategory, setQuizCategory] = React.useState<QuizCategory | 'all'>('all');
 
   const [roomAction, setRoomAction] = React.useState<'create' | 'join'>('create');
   const [roomTitle, setRoomTitle] = React.useState(
@@ -227,7 +229,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(20);
 
     if (selectedMode === 'solo') {
-      if (normGame === 'sakarhtar') onStartSakarSolo();
+      if (normGame === 'sakarhtar') onStartSakarSolo(quizCategory);
       else onStartBot(gameType, difficulty, bestOf, turnTimeLimit);
       return;
     }
@@ -619,16 +621,32 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                       )}
                     </>
                   ) : (
-                    <div className="p-3.5 rounded-xl bg-[#070b14] border border-amber-400/30 text-sm text-slate-100 leading-relaxed">
-                      <span className="font-bold text-amber-300 block mb-1">
-                        {lang === 'my' ? 'ပညာရှိ ဇီးကွက် တစ်ဦးတည်း ဉာဏ်စမ်း' : 'Wise Owl Solo Mode'}
-                      </span>
-                      {lang === 'my'
-                        ? 'မြန်မာ့စကားထာနှင့် ဗဟုသုတမေးခွန်းများကို ပညာရှိဇီးကွက်နှင့် ယှဉ်ပြိုင်ဖြေဆိုပါ။'
-                        : 'Answer Myanmar riddles and trivia head-to-head against the Wise Owl.'}
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{lang === 'my' ? 'မေးခွန်းအမျိုးအစား ရွေးပါ' : 'Choose a question category'}</span>
+                      </label>
+                      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={lang === 'my' ? 'မေးခွန်းအမျိုးအစား' : 'Question category'}>
+                        {QUIZ_CATEGORIES.map((cat) => {
+                          const active = quizCategory === cat.id;
+                          return (
+                            <button key={cat.id} type="button" aria-pressed={active}
+                              onClick={() => { soundEngine.playClick?.(); setQuizCategory(cat.id); }}
+                              className={`aaa-press min-h-11 px-1 py-1.5 rounded-xl border text-[12px] leading-tight font-extrabold cursor-pointer ${active ? 'cyber-gold-active text-amber-200' : 'bg-[#070b14] border-white/10 text-slate-300 hover:border-white/25'}`}>
+                              {lang === 'my' ? cat.my : cat.en}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="hidden sm:block text-xs text-slate-400 leading-relaxed">
+                        {lang === 'my'
+                          ? 'မေးခွန်း ၁၄၀ ကျော်ထဲမှ ၁၀ ခု — ထပ်မနေအောင် လှည့်ဖြေရမည်။ အဖြေပြီးတိုင်း ရှင်းလင်းချက် ပါမည်။'
+                          : '10 questions from a 140+ bank, no repeats until the pool cycles. Every answer shows an explanation.'}
+                      </p>
                     </div>
                   )}
 
+                  {normGame !== 'sakarhtar' && (
                   <div className="space-y-1.5">
                     <label className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-sky-400" />
@@ -654,6 +672,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                       ))}
                     </div>
                   </div>
+                  )}
                 </div>
               )}
 

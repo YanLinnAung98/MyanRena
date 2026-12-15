@@ -1,6 +1,18 @@
+export type QuizCategory = 'myanmar' | 'world' | 'science' | 'history' | 'sports' | 'fun';
+
+export const QUIZ_CATEGORIES: Array<{ id: QuizCategory | 'all'; my: string; en: string }> = [
+  { id: 'all', my: 'အားလုံး', en: 'All Mixed' },
+  { id: 'myanmar', my: 'မြန်မာ', en: 'Myanmar' },
+  { id: 'world', my: 'ကမ္ဘာ', en: 'World' },
+  { id: 'science', my: 'သိပ္ပံ', en: 'Science' },
+  { id: 'history', my: 'သမိုင်း', en: 'History' },
+  { id: 'sports', my: 'အားကစား', en: 'Sports' },
+  { id: 'fun', my: 'စကားထာ', en: 'Fun Riddles' },
+];
+
 export interface QuizQuestionItem {
   id: string;
-  category: 'riddle' | 'myanmar' | 'science' | 'general';
+  category: QuizCategory;
   question: string;
   questionMy: string;
   questionEn: string;
@@ -8,6 +20,8 @@ export interface QuizQuestionItem {
   optionsMy: string[];
   optionsEn: string[];
   answerIndex: number;
+  explanationMy: string;
+  explanationEn: string;
 }
 
 const RAW_QUIZ_100: Array<[string, 'riddle' | 'myanmar' | 'science' | 'general', [string, string, string, string], number]> = [
@@ -120,10 +134,67 @@ const RAW_QUIZ_100: Array<[string, 'riddle' | 'myanmar' | 'science' | 'general',
   ['Vanguard Arena တွင် ဉာဏ်စမ်းပဟေဠိ မေးခွန်းများကို မေးမြန်းပေးသော ဇာတ်ကောင်မှာ မည်သူနည်း။', 'general', ['ပညာရှိ ဇီးကွက် (Wise Owl)', 'ရွှေနဂါး', 'ကျားဖြူ', 'လင်းယုန်'], 0],
 ];
 
-export const QUIZ_BANK_100: QuizQuestionItem[] = RAW_QUIZ_100.map(
-  ([q, category, opts, ans], idx) => ({
+const LEGACY_CATEGORY: Record<string, QuizCategory> = {
+  riddle: 'fun', myanmar: 'myanmar', science: 'science', general: 'world',
+};
+
+/* Stage 2 expansion: fully bilingual History / Sports / World / Science / Fun.
+   [category, questionMy, questionEn, optionsMy, optionsEn, answerIndex, explanationMy, explanationEn] */
+const EXTRA_QUIZ: Array<[QuizCategory, string, string, string[], string[], number, string, string]> = [
+  ['history', 'ပုဂံခေတ်တွင် အာနန္ဒာဘုရားကို တည်ခဲ့သော မင်းမှာ မည်သူနည်း။', 'Which king built Ananda Temple in Bagan?', ['အနော်ရထာ', 'ကျန်စစ်သား', 'အလောင်းစည်သူ', 'နရသီဟပတေ့'], ['Anawrahta', 'Kyansittha', 'Alaungsithu', 'Narathihapate'], 1, 'အာနန္ဒာဘုရားကို ကျန်စစ်သားမင်း လက်ထက် ၁၁၀၅ ခုနှစ်ခန့်တွင် တည်ခဲ့သည်။', 'Ananda Temple was built under King Kyansittha around 1105 CE.'],
+  ['history', 'ဒုတိယကမ္ဘာစစ်သည် မည်သည့်ခုနှစ်တွင် ပြီးဆုံးခဲ့သနည်း။', 'In which year did World War II end?', ['၁၉၄၃', '၁၉၄၄', '၁၉၄၅', '၁၉၄၇'], ['1943', '1944', '1945', '1947'], 2, 'ဒုတိယကမ္ဘာစစ်သည် ၁၉၄၅ ခုနှစ်တွင် ပြီးဆုံးခဲ့သည်။', 'World War II ended in 1945.'],
+  ['history', 'လပေါ်သို့ ပထမဆုံး ခြေချခဲ့သူမှာ မည်သူနည်း။', 'Who was the first person to walk on the Moon?', ['ယူရီ ဂါဂါရင်', 'နီးလ် အာမ်စထရောင်း', 'ဘတ်ဇ် အယ်လ်ဒရင်', 'ဂျွန် ဂလင်း'], ['Yuri Gagarin', 'Neil Armstrong', 'Buzz Aldrin', 'John Glenn'], 1, 'နီးလ် အာမ်စထရောင်းသည် ၁၉၆၉ ခုနှစ်တွင် လပေါ် ပထမဆုံး ခြေချခဲ့သည်။', 'Neil Armstrong first walked on the Moon in 1969.'],
+  ['history', 'မြန်မာနိုင်ငံ၏ ပထမဆုံး သမ္မတမှာ မည်သူနည်း။', 'Who was the first President of Myanmar?', ['ဦးနု', 'စဝ်ရွှေသိုက်', 'ဗိုလ်ချုပ်အောင်ဆန်း', 'ဒေါက်တာဘမော်'], ['U Nu', 'Sao Shwe Thaik', 'Aung San', 'Ba Maw'], 1, 'စဝ်ရွှေသိုက်သည် လွတ်လပ်ရေး ရပြီးနောက် ပထမဆုံး သမ္မတ ဖြစ်ခဲ့သည်။', 'Sao Shwe Thaik became the first President after independence.'],
+  ['history', 'ရှေးဟောင်း အီဂျစ်လူမျိုးများ ရေးသားသော စာလုံးပုံစံကို မည်သို့ ခေါ်သနည်း။', 'What is ancient Egyptian picture writing called?', ['ကျူနီဖောင်း', 'ဟီရိုဂလစ်ဖစ်', 'အက္ခရာ', 'ကန်ဂျီ'], ['Cuneiform', 'Hieroglyphs', 'Alphabet', 'Kanji'], 1, 'အီဂျစ်တို့၏ ပုံစာလုံးကို ဟီရိုဂလစ်ဖစ် ဟု ခေါ်သည်။', 'Egyptian picture writing is called hieroglyphs.'],
+  ['history', 'ပထမမြန်မာနိုင်ငံတော်၏ မြို့တော်မှာ မည်သည့်မြို့ ဖြစ်သနည်း။', 'What was the capital of the First Myanmar Empire?', ['အင်းဝ', 'ပုဂံ', 'ပဲခူး', 'မန္တလေး'], ['Ava', 'Bagan', 'Bago', 'Mandalay'], 1, 'အနော်ရထာမင်း တည်ထောင်သော ပထမနိုင်ငံတော်၏ မြို့တော်မှာ ပုဂံဖြစ်သည်။', 'Bagan was the capital of Anawrahta’s First Empire.'],
+  ['history', 'ရောမအင်ပါယာ၏ ပထမဆုံး ဧကရာဇ်မှာ မည်သူနည်း။', 'Who was the first Roman Emperor?', ['ဂျူးလီယက်စ် ဆီဇာ', 'ဩဂတ်စတပ်စ်', 'နီရို', 'ကွန်စတန်တိုင်း'], ['Julius Caesar', 'Augustus', 'Nero', 'Constantine'], 1, 'ဩဂတ်စတပ်စ်သည် ဘီစီ ၂၇ တွင် ပထမဆုံး ရောမဧကရာဇ် ဖြစ်လာသည်။', 'Augustus became the first Roman Emperor in 27 BCE.'],
+  ['history', 'မြန်မာ့သမိုင်းတွင် ရွှေတိဂုံစေတီကို ရွှေချခဲ့သော ဘုရင်မမှာ မည်သူနည်း။', 'Which queen gilded Shwedagon Pagoda with gold?', ['ရှင်စောပု', 'စုဖုရားလတ်', 'နတ်ရှင်မယ်', 'မြစိန်'], ['Shin Saw Pu', 'Supayalat', 'Nat Shin May', 'Mya Sein'], 0, 'ဟံသာဝတီ ဘုရင်မ ရှင်စောပုသည် ရွှေတိဂုံကို ရွှေပြားများ ကပ်လှူခဲ့သည်။', 'Queen Shin Saw Pu of Hanthawaddy gilded Shwedagon with gold plates.'],
+  ['history', 'အမေရိကန်ပြည်ထောင်စု လွတ်လပ်ရေး ကြေညာခဲ့သော ခုနှစ်မှာ အဘယ်နည်း။', 'In which year did the USA declare independence?', ['၁၇၆၆', '၁၇၇၆', '၁၇၈၉', '၁၈၀၀'], ['1766', '1776', '1789', '1800'], 1, 'အမေရိကန် လွတ်လပ်ရေး ကြေညာစာတမ်းကို ၁၇၇၆ ခုနှစ်တွင် ထုတ်ပြန်ခဲ့သည်။', 'The US Declaration of Independence was issued in 1776.'],
+  ['history', 'ကမ္ဘာ့ပထမဆုံး ပုံနှိပ်စာအုပ်များကို ထုတ်လုပ်ခဲ့သော နိုင်ငံမှာ အဘယ်နည်း။', 'Which country produced the world’s first printed books?', ['ဂျာမနီ', 'တရုတ်', 'အီတလီ', 'ကိုရီးယား'], ['Germany', 'China', 'Italy', 'Korea'], 1, 'သစ်သားတုံးပုံနှိပ်နည်းကို တရုတ်နိုင်ငံတွင် အစောဆုံး တီထွင်ခဲ့သည်။', 'Woodblock printing was first developed in China.'],
+  ['history', 'မန္တလေးမြို့ကို တည်ထောင်ခဲ့သော မင်းမှာ မည်သူနည်း။', 'Which king founded Mandalay?', ['ဘိုးတော်ဘုရား', 'မင်းတုန်းမင်း', 'သီပေါမင်း', 'ပုဂံမင်း'], ['Bodawpaya', 'Mindon', 'Thibaw', 'Bagan Min'], 1, 'မင်းတုန်းမင်းသည် ၁၈၅၇ ခုနှစ်တွင် မန္တလေးမြို့ကို တည်ထောင်ခဲ့သည်။', 'King Mindon founded Mandalay in 1857.'],
+  ['history', 'ရှေးဟောင်း အိုလံပစ်ပြိုင်ပွဲများ စတင်ခဲ့သော နိုင်ငံမှာ အဘယ်နည်း။', 'In which country did the ancient Olympics begin?', ['အီတလီ', 'ဂရိ', 'အီဂျစ်', 'တူရကီ'], ['Italy', 'Greece', 'Egypt', 'Turkey'], 1, 'အိုလံပစ်ပြိုင်ပွဲများသည် ရှေးဟောင်း ဂရိနိုင်ငံ အိုလံပီယာတွင် စတင်ခဲ့သည်။', 'The Olympics began in Olympia, ancient Greece.'],
+  ['sports', 'မြန်မာ့ရိုးရာ ခြင်းလုံးကစားနည်းတွင် ခြင်းလုံးကို မည်သည့်ပစ္စည်းဖြင့် ပြုလုပ်သနည်း။', 'What is a chinlone ball traditionally made of?', ['သားရေ', 'ကြိမ်', 'ပလတ်စတစ်', 'ရာဘာ'], ['Leather', 'Rattan cane', 'Plastic', 'Rubber'], 1, 'ခြင်းလုံးကို ကြိမ်ဖြင့် ရက်လုပ်ထားသည်။', 'A chinlone ball is woven from rattan cane.'],
+  ['sports', 'ဘောလုံးပွဲတစ်ပွဲတွင် ပုံမှန်ကစားချိန်မှာ မိနစ်မည်မျှ ဖြစ်သနည်း။', 'How long is a standard football match?', ['၆၀ မိနစ်', '၈၀ မိနစ်', '၉၀ မိနစ်', '၁၂၀ မိနစ်'], ['60 minutes', '80 minutes', '90 minutes', '120 minutes'], 2, 'ဘောလုံးပွဲမှာ ၄၅ မိနစ်စီ နှစ်ပိုင်းဖြင့် စုစုပေါင်း ၉၀ မိနစ် ကစားသည်။', 'Football is two 45-minute halves, 90 minutes total.'],
+  ['sports', 'တင်းနစ်ကစားနည်းတွင် ရမှတ် သုညကို မည်သို့ ခေါ်သနည်း။', 'In tennis, what is a score of zero called?', ['နီးလ်', 'လပ်ဗ် (Love)', 'ဇီးရိုး', 'ဒက်'], ['Nil', 'Love', 'Zero', 'Duck'], 1, 'တင်းနစ်တွင် သုညရမှတ်ကို “Love” ဟု ခေါ်သည်။', 'In tennis, zero is called “love”.'],
+  ['sports', 'မာရသွန်ပြေးပွဲ၏ အကွာအဝေးမှာ ကီလိုမီတာ မည်မျှခန့် ဖြစ်သနည်း။', 'About how many kilometres is a marathon?', ['၂၆ ကီလိုမီတာ', '၃၂ ကီလိုမီတာ', '၄၂ ကီလိုမီတာ', '၅၀ ကီလိုမီတာ'], ['26 km', '32 km', '42 km', '50 km'], 2, 'မာရသွန်မှာ ၄၂.၁၉၅ ကီလိုမီတာ ပြေးရသည်။', 'A marathon is 42.195 km.'],
+  ['sports', 'လက်ဝှေ့ကစားနည်းတွင် တစ်ချီ၏ ကြာချိန်မှာ ပုံမှန်အားဖြင့် မိနစ်မည်မျှ ဖြစ်သနည်း။', 'How long is a standard boxing round?', ['၁ မိနစ်', '၂ မိနစ်', '၃ မိနစ်', '၅ မိနစ်'], ['1 minute', '2 minutes', '3 minutes', '5 minutes'], 2, 'ပရော်ဖက်ရှင်နယ် လက်ဝှေ့တစ်ချီမှာ ၃ မိနစ် ကြာသည်။', 'A professional boxing round lasts 3 minutes.'],
+  ['sports', 'မြန်မာ့လက်ဝှေ့ (လတ်ဝှေ့) တွင် လက်သီးအပြင် မည်သည့်အရာများကို သုံးနိုင်သနည်း။', 'In Lethwei, besides fists, what else may be used?', ['ဒူး၊ တံတောင်၊ ခြေ၊ ခေါင်း', 'တုတ်', 'ဓား', 'ကြိုး'], ['Knees, elbows, feet, head', 'Sticks', 'Knives', 'Ropes'], 0, 'လတ်ဝှေ့သည် လက်သီး၊ ခြေ၊ ဒူး၊ တံတောင်နှင့် ခေါင်းတိုက်ခြင်းပါ ခွင့်ပြုသော ကိုးမျိုးသုံး အတတ်ဖြစ်သည်။', 'Lethwei allows fists, feet, knees, elbows and headbutts — the art of nine limbs.'],
+  ['sports', 'ဘတ်စကက်ဘောကစားနည်းကို တီထွင်ခဲ့သော နိုင်ငံမှာ အဘယ်နည်း။', 'In which country was basketball invented?', ['ကနေဒါ', 'အမေရိကန်', 'ပြင်သစ်', 'အင်္ဂလန်'], ['Canada', 'USA', 'France', 'England'], 1, 'ဘတ်စကက်ဘောကို ၁၈၉၁ ခုနှစ်တွင် အမေရိကန်၌ ဂျိမ်းစ် နေးစမစ်က တီထွင်ခဲ့သည်။', 'James Naismith invented basketball in the USA in 1891.'],
+  ['sports', 'ရေကူးပြိုင်ပွဲတွင် အမြန်ဆုံး ကူးနည်းမှာ မည်သည့်နည်း ဖြစ်သနည်း။', 'Which is the fastest swimming stroke?', ['ဖားကူး', 'ပက်လက်ကူး', 'လိပ်ပြာကူး', 'လွတ်လပ်ကူး (Freestyle)'], ['Breaststroke', 'Backstroke', 'Butterfly', 'Freestyle'], 3, 'လွတ်လပ်ကူးနည်းသည် အမြန်ဆုံးဖြစ်သည်။', 'Freestyle (front crawl) is the fastest stroke.'],
+  ['sports', 'စစ်တုရင်ကစားနည်းတွင် အစွမ်းအထက်ဆုံး အကောင်မှာ မည်သည့်အကောင် ဖြစ်သနည်း။', 'Which is the most powerful chess piece?', ['ဘုရင်', 'ဘုရင်မ (Queen)', 'ရထား', 'မြင်း'], ['King', 'Queen', 'Rook', 'Knight'], 1, 'ဘုရင်မ (Queen) သည် အရပ်မျက်နှာအားလုံးသို့ ရွေ့နိုင်သော အစွမ်းထက်ဆုံး အကောင်ဖြစ်သည်။', 'The queen moves in every direction and is the strongest piece.'],
+  ['sports', 'ဂေါက်သီးကစားနည်းတွင် တစ်ကျင်းထဲသို့ တစ်ချက်တည်းဖြင့် ဝင်ခြင်းကို မည်သို့ ခေါ်သနည်း။', 'In golf, sinking the ball in one stroke is called…', ['ဘာဒီ', 'ဟိုးလ်-အင်-ဝမ်း', 'အီးဂယ်', 'ပါး'], ['Birdie', 'Hole-in-one', 'Eagle', 'Par'], 1, 'တစ်ချက်တည်းဖြင့် ကျင်းဝင်ခြင်းကို Hole-in-one ဟု ခေါ်သည်။', 'One stroke into the hole is a hole-in-one.'],
+  ['sports', 'အာရှအားကစားပြိုင်ပွဲ (Asian Games) ကို နှစ်မည်မျှလျှင် တစ်ကြိမ် ကျင်းပသနည်း။', 'How often are the Asian Games held?', ['၂ နှစ်', '၃ နှစ်', '၄ နှစ်', '၅ နှစ်'], ['2 years', '3 years', '4 years', '5 years'], 2, 'အာရှအားကစားပြိုင်ပွဲကို ၄ နှစ်လျှင် တစ်ကြိမ် ကျင်းပသည်။', 'The Asian Games are held every four years.'],
+  ['sports', 'ဗော်လီဘောအသင်းတစ်သင်းတွင် ကွင်းအတွင်း ကစားသမား မည်မျှ ရှိသနည်း။', 'How many volleyball players are on court per team?', ['၅ ဦး', '၆ ဦး', '၇ ဦး', '၁၁ ဦး'], ['5', '6', '7', '11'], 1, 'ဗော်လီဘောတွင် တစ်သင်းလျှင် ၆ ဦး ကွင်းထဲ၌ ကစားသည်။', 'Six volleyball players per team are on court.'],
+  ['world', 'ကမ္ဘာ့အရှည်ဆုံး တံတားရှိသော နိုင်ငံမှာ အဘယ်နည်း။', 'Which country has the world’s longest bridge?', ['အမေရိကန်', 'တရုတ်', 'ဂျပန်', 'အိန္ဒိယ'], ['USA', 'China', 'Japan', 'India'], 1, 'တရုတ်နိုင်ငံရှိ တန်ယန်း-ကွန်းရှန်တံတားသည် ကမ္ဘာ့အရှည်ဆုံး တံတားဖြစ်သည်။', 'China’s Danyang–Kunshan Grand Bridge is the world’s longest.'],
+  ['world', 'ဆာဟာရသဲကန္တာရသည် မည်သည့်တိုက်တွင် ရှိသနည်း။', 'On which continent is the Sahara Desert?', ['အာရှ', 'အာဖရိက', 'ဩစတြေးလျ', 'တောင်အမေရိက'], ['Asia', 'Africa', 'Australia', 'South America'], 1, 'ဆာဟာရသည် မြောက်အာဖရိကတွင် တည်ရှိသည်။', 'The Sahara lies in North Africa.'],
+  ['world', 'ကမ္ဘာပေါ်တွင် ဘာသာစကား အများဆုံး ပြောဆိုသော နိုင်ငံမှာ အဘယ်နည်း။', 'Which country has the most languages?', ['အိန္ဒိယ', 'ပါပူဝါနယူးဂီနီ', 'နိုင်ဂျီးရီးယား', 'အင်ဒိုနီးရှား'], ['India', 'Papua New Guinea', 'Nigeria', 'Indonesia'], 1, 'ပါပူဝါနယူးဂီနီတွင် ဘာသာစကား ၈၀၀ ကျော် ပြောဆိုကြသည်။', 'Papua New Guinea has over 800 living languages.'],
+  ['world', 'အမေဇုန်မိုးသစ်တောသည် မည်သည့်တိုက်တွင် အများဆုံး တည်ရှိသနည်း။', 'On which continent is most of the Amazon rainforest?', ['အာဖရိက', 'တောင်အမေရိက', 'အာရှ', 'မြောက်အမေရိက'], ['Africa', 'South America', 'Asia', 'North America'], 1, 'အမေဇုန်တောအများစုသည် ဘရာဇီးနိုင်ငံ အပါအဝင် တောင်အမေရိကတွင် ရှိသည်။', 'Most of the Amazon is in South America, largely Brazil.'],
+  ['world', 'ကမ္ဘာ့အနက်ဆုံး ပင်လယ်ချောက်မှာ အဘယ်နည်း။', 'What is the deepest ocean trench on Earth?', ['တောင်ဂါချောက်', 'မာရီယာနာချောက်', 'ဂျာဗားချောက်', 'ဖိလစ်ပိုင်ချောက်'], ['Tonga Trench', 'Mariana Trench', 'Java Trench', 'Philippine Trench'], 1, 'မာရီယာနာချောက်သည် မီတာ ၁၁,၀၀၀ ခန့် နက်သည်။', 'The Mariana Trench is about 11,000 metres deep.'],
+  ['world', 'ဥရောပတိုက်တွင် လူဦးရေ အများဆုံး နိုင်ငံမှာ အဘယ်နည်း။', 'Which European country has the largest population?', ['ပြင်သစ်', 'ဂျာမနီ', 'အီတလီ', 'စပိန်'], ['France', 'Germany', 'Italy', 'Spain'], 1, 'ဂျာမနီသည် ဥရောပသမဂ္ဂအတွင်း လူဦးရေ အများဆုံး နိုင်ငံဖြစ်သည်။', 'Germany is the most populous country in the EU.'],
+  ['science', 'ရေ၏ ဓာတုဗေဒဖော်မြူလာမှာ အဘယ်နည်း။', 'What is the chemical formula of water?', ['CO2', 'H2O', 'O2', 'NaCl'], ['CO2', 'H2O', 'O2', 'NaCl'], 1, 'ရေမော်လီကျူးတွင် ဟိုက်ဒရိုဂျင် ၂ လုံးနှင့် အောက်ဆီဂျင် ၁ လုံး ပါဝင်သည်။', 'A water molecule has two hydrogen atoms and one oxygen atom.'],
+  ['science', 'နေအဖွဲ့အစည်းတွင် အကြီးဆုံး ဂြိုဟ်မှာ အဘယ်နည်း။', 'Which is the largest planet in our solar system?', ['စနေဂြိုဟ်', 'ကြာသပတေးဂြိုဟ်', 'နက်ပကျွန်း', 'ကမ္ဘာ'], ['Saturn', 'Jupiter', 'Neptune', 'Earth'], 1, 'ကြာသပတေးဂြိုဟ်သည် နေအဖွဲ့အစည်းတွင် အကြီးဆုံးဖြစ်သည်။', 'Jupiter is the largest planet in the solar system.'],
+  ['science', 'လူ့ခန္ဓာကိုယ်တွင် အကြီးဆုံး အင်္ဂါအစိတ်အပိုင်းမှာ အဘယ်နည်း။', 'What is the largest organ of the human body?', ['အသည်း', 'အရေပြား', 'နှလုံး', 'ဦးနှောက်'], ['Liver', 'Skin', 'Heart', 'Brain'], 1, 'အရေပြားသည် ခန္ဓာကိုယ်၏ အကြီးဆုံး အင်္ဂါဖြစ်သည်။', 'The skin is the body’s largest organ.'],
+  ['science', 'အလင်း၏ အမြန်နှုန်းမှာ တစ်စက္ကန့်လျှင် ကီလိုမီတာ မည်မျှခန့် ဖြစ်သနည်း။', 'About how fast does light travel per second?', ['၃၀,၀၀၀ ကီလိုမီတာ', '၁၅၀,၀၀၀ ကီလိုမီတာ', '၃၀၀,၀၀၀ ကီလိုမီတာ', '၁,၀၀၀,၀၀၀ ကီလိုမီတာ'], ['30,000 km', '150,000 km', '300,000 km', '1,000,000 km'], 2, 'အလင်းသည် တစ်စက္ကန့်လျှင် ကီလိုမီတာ ၃ သိန်းခန့် သွားသည်။', 'Light travels about 300,000 km per second.'],
+  ['science', 'အပင်များ အစားအစာပြုလုပ်သော လုပ်ငန်းစဉ်ကို မည်သို့ ခေါ်သနည်း။', 'What is the process by which plants make food called?', ['အသက်ရှူခြင်း', 'အလင်းမှီစုဖွဲ့ခြင်း', 'အငွေ့ပျံခြင်း', 'ဆွေးမြေ့ခြင်း'], ['Respiration', 'Photosynthesis', 'Evaporation', 'Decay'], 1, 'အလင်းမှီစုဖွဲ့ခြင်း (Photosynthesis) ဖြင့် အပင်များ အစာပြုလုပ်သည်။', 'Plants make food through photosynthesis.'],
+  ['science', 'ကမ္ဘာ့လေထုတွင် အများဆုံး ပါဝင်သော ဓာတ်ငွေ့မှာ အဘယ်နည်း။', 'Which gas makes up most of Earth’s atmosphere?', ['အောက်ဆီဂျင်', 'နိုက်ထရိုဂျင်', 'ကာဗွန်ဒိုင်အောက်ဆိုက်', 'ဟိုက်ဒရိုဂျင်'], ['Oxygen', 'Nitrogen', 'Carbon dioxide', 'Hydrogen'], 1, 'လေထု၏ ၇၈ ရာခိုင်နှုန်းခန့်သည် နိုက်ထရိုဂျင် ဖြစ်သည်။', 'About 78% of the atmosphere is nitrogen.'],
+  ['fun', 'ခြေထောက်မရှိဘဲ ပြေးနိုင်သော အရာမှာ အဘယ်နည်း။', 'What can run but has no legs?', ['မြစ်', 'လေ', 'အချိန်', 'အရိပ်'], ['A river', 'Wind', 'Time', 'A shadow'], 0, 'မြစ်ရေသည် ခြေထောက်မရှိဘဲ စီးဆင်းပြေးလွှားသည်။', 'A river runs without legs.'],
+  ['fun', 'မျက်စိတစ်လုံးသာ ရှိသော်လည်း မြင်နိုင်သော အရာမှာ အဘယ်နည်း။', 'What has one eye but cannot see?', ['အပ်', 'ကင်မရာ', 'မှန်ပြောင်း', 'မီးအိမ်'], ['A needle', 'A camera', 'A telescope', 'A lamp'], 0, 'အပ်တွင် အပ်မျက်စိ (အပေါက်) ရှိသော်လည်း မမြင်နိုင်ပါ။', 'A needle has an eye but cannot see.'],
+  ['fun', 'အပြုံးသည် မည်သည့်အရာနှစ်ခုကြား အတိုဆုံး အကွာအဝေး ဖြစ်သနည်း။', 'A smile is the shortest distance between… what?', ['နှစ်မြို့', 'လူနှစ်ဦး', 'နှစ်နိုင်ငံ', 'နှစ်အိမ်'], ['Two cities', 'Two people', 'Two countries', 'Two houses'], 1, 'အပြုံးသည် လူနှစ်ဦးကြား အတိုဆုံး အကွာအဝေး ဖြစ်သည်။', 'A smile is the shortest distance between two people.'],
+  ['fun', 'ဘယ်လောက်စားစား မဝသော အရာမှာ အဘယ်နည်း။', 'What never gets full no matter how much it eats?', ['မီး', 'ခွေး', 'ငှက်', 'ငါး'], ['Fire', 'A dog', 'A bird', 'A fish'], 0, 'မီးသည် လောင်စာစားလေ ပိုကြီးလေ ဖြစ်ပြီး ဘယ်တော့မှ မဝပါ။', 'Fire keeps eating fuel and never feels full.'],
+  ['fun', 'အသံထွက်သော်လည်း ပါးစပ်မရှိသော အရာမှာ အဘယ်နည်း။', 'What makes a sound but has no mouth?', ['ခေါင်းလောင်း', 'လူ', 'ငှက်', 'ဖား'], ['A bell', 'A person', 'A bird', 'A frog'], 0, 'ခေါင်းလောင်းသည် ပါးစပ်မရှိဘဲ အသံထွက်သည်။', 'A bell rings without a mouth.'],
+  ['fun', 'တစ်နှစ်တွင် လမည်မျှတွင် ရက် ၂၈ ရက် ပါသနည်း။', 'How many months have 28 days?', ['၁ လ', '၂ လ', '၆ လ', '၁၂ လ လုံး'], ['1 month', '2 months', '6 months', 'All 12 months'], 3, 'လတိုင်းတွင် အနည်းဆုံး ၂၈ ရက် ပါဝင်သည်။', 'Every month has at least 28 days.'],
+  ['myanmar', 'မြန်မာနိုင်ငံ၏ အမျိုးသားပန်းမှာ အဘယ်နည်း။', 'What is Myanmar’s national flower?', ['နှင်းဆီ', 'ပိတောက်ပန်း', 'ကြာပန်း', 'သစ်ခွ'], ['Rose', 'Padauk', 'Lotus', 'Orchid'], 1, 'ပိတောက်ပန်းသည် မြန်မာနိုင်ငံ၏ အမျိုးသားပန်း ဖြစ်သည်။', 'The padauk is Myanmar’s national flower.'],
+  ['myanmar', 'မြန်မာနိုင်ငံတွင် ပြည်နယ်နှင့် တိုင်းဒေသကြီး စုစုပေါင်း မည်မျှ ရှိသနည်း။', 'How many states and regions does Myanmar have in total?', ['၁၂', '၁၄', '၁၆', '၁၈'], ['12', '14', '16', '18'], 1, 'ပြည်နယ် ၇ ခုနှင့် တိုင်းဒေသကြီး ၇ ခု စုစုပေါင်း ၁၄ ခု ရှိသည်။', 'Seven states and seven regions make fourteen.'],
+  ['myanmar', 'အင်းလေးကန်သည် မည်သည့်ပြည်နယ်တွင် ရှိသနည်း။', 'In which state is Inle Lake?', ['ကချင်', 'ရှမ်း', 'ကရင်', 'မွန်'], ['Kachin', 'Shan', 'Kayin', 'Mon'], 1, 'အင်းလေးကန်သည် ရှမ်းပြည်နယ် တောင်ပိုင်းတွင် ရှိသည်။', 'Inle Lake is in southern Shan State.'],
+  ['myanmar', 'မြန်မာ့ရိုးရာ သင်္ကြန်ပွဲတော်ကို မည်သည့်လတွင် ကျင်းပသနည်း။', 'In which month is Thingyan celebrated?', ['မတ်လ', 'ဧပြီလ', 'မေလ', 'ဇွန်လ'], ['March', 'April', 'May', 'June'], 1, 'သင်္ကြန်ပွဲတော်ကို ဧပြီလလယ်တွင် ကျင်းပသည်။', 'Thingyan is celebrated in mid-April.'],
+  ['myanmar', 'ပုဂံတွင် စေတီပုထိုးပေါင်း မည်မျှခန့် ကျန်ရှိနေသနည်း။', 'About how many temples remain in Bagan?', ['၅၀၀ ခန့်', '၁,၀၀၀ ခန့်', '၂,၀၀၀ ကျော်', '၁၀,၀၀၀ ကျော်'], ['About 500', 'About 1,000', 'Over 2,000', 'Over 10,000'], 2, 'ပုဂံတွင် စေတီပုထိုး ၂,၀၀၀ ကျော် ကျန်ရှိနေသည်။', 'Over 2,000 temples and pagodas remain in Bagan.'],
+  ['myanmar', 'မြန်မာနိုင်ငံ၏ အကြီးဆုံး မြို့မှာ အဘယ်နည်း။', 'What is Myanmar’s largest city?', ['မန္တလေး', 'ရန်ကုန်', 'နေပြည်တော်', 'မော်လမြိုင်'], ['Mandalay', 'Yangon', 'Naypyidaw', 'Mawlamyine'], 1, 'ရန်ကုန်သည် လူဦးရေ အများဆုံး မြို့ကြီး ဖြစ်သည်။', 'Yangon is Myanmar’s largest city by population.'],
+];
+
+export const QUIZ_BANK_100: QuizQuestionItem[] = [
+  ...RAW_QUIZ_100.map(([q, category, opts, ans], idx) => ({
     id: `quiz_${idx + 1}`,
-    category,
+    category: LEGACY_CATEGORY[category] || 'fun',
     question: q,
     questionMy: q,
     questionEn: q,
@@ -131,16 +202,75 @@ export const QUIZ_BANK_100: QuizQuestionItem[] = RAW_QUIZ_100.map(
     optionsMy: [...opts],
     optionsEn: [...opts],
     answerIndex: ans,
-  })
-);
+    explanationMy: `အဖြေမှန်မှာ “${opts[ans]}” ဖြစ်သည်။`,
+    explanationEn: `The correct answer is “${opts[ans]}”.`,
+  })),
+  ...EXTRA_QUIZ.map(([category, qMy, qEn, optsMy, optsEn, ans, expMy, expEn], idx) => ({
+    id: `quiz_extra_${idx + 1}`,
+    category,
+    question: qMy,
+    questionMy: qMy,
+    questionEn: qEn,
+    options: [...optsMy],
+    optionsMy: [...optsMy],
+    optionsEn: [...optsEn],
+    answerIndex: ans,
+    explanationMy: expMy,
+    explanationEn: expEn,
+  })),
+];
 
-export function getShuffledQuizSet(count = 10, customPool?: any[]): QuizQuestionItem[] {
-  const source =
-    Array.isArray(customPool) && customPool.length > 0 ? customPool : QUIZ_BANK_100;
-  const copy = [...source];
+export function normalizeQuizCategory(raw?: string | null): QuizCategory | 'all' {
+  const s = String(raw || 'all').toLowerCase();
+  if (s === 'riddle') return 'fun';
+  if (s === 'general') return 'world';
+  return (['myanmar', 'world', 'science', 'history', 'sports', 'fun'] as const)
+    .includes(s as QuizCategory) ? (s as QuizCategory) : 'all';
+}
+
+const SEEN_KEY = 'myanrena_quiz_seen_v1';
+
+function loadSeen(): Record<string, string[]> {
+  try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); } catch { return {}; }
+}
+
+/**
+ * Pick a shuffled, no-repeat set. Questions already seen in this category
+ * are skipped until the pool is exhausted, then the cycle restarts.
+ */
+export function getShuffledQuizSet(
+  count = 10,
+  customPool?: any[],
+  category?: string | null,
+): QuizQuestionItem[] {
+  const cat = normalizeQuizCategory(category);
+  const base = Array.isArray(customPool) && customPool.length > 0 ? customPool : QUIZ_BANK_100;
+  // Merge in fresh bank fields (category/explanation) for known ids so old
+  // persisted pools gain the Stage 2 data.
+  const byId = new Map(QUIZ_BANK_100.map((q) => [q.id, q]));
+  const merged = base.map((q: any) => (byId.has(q.id) ? { ...q, ...byId.get(q.id) } : q));
+  let pool = cat === 'all'
+    ? merged
+    : merged.filter((q: any) => normalizeQuizCategory(q.category) === cat);
+  if (pool.length < Math.min(count, 4)) pool = merged;
+
+  let seen: Record<string, string[]> = {};
+  try { seen = loadSeen(); } catch { seen = {}; }
+  const seenIds = new Set(seen[cat] || []);
+  let fresh = pool.filter((q: any) => !seenIds.has(q.id));
+  if (fresh.length < Math.min(count, pool.length)) {
+    fresh = pool;
+    seen[cat] = [];
+  }
+  const copy = [...fresh];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return copy.slice(0, Math.min(count, copy.length));
+  const picked = copy.slice(0, Math.min(count, copy.length));
+  try {
+    seen[cat] = [...(seen[cat] || []), ...picked.map((q: any) => q.id)];
+    localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+  } catch { /* storage unavailable (tests/SSR) */ }
+  return picked;
 }

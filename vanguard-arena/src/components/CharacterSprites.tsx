@@ -36,6 +36,8 @@ export const CHARACTER_IMAGES = {
   rpsBoy: rpsBoyImg,
   rpsGirl: rpsGirlImg,
   sakarhtar: wiseOwlImg,
+  memory: rpsGirlImg,
+  proverb: rpsBoyImg,
 } as const;
 
 /** Rich village-night scene: golden pagoda, huts, lantern strings, fireflies. */

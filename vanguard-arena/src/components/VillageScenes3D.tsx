@@ -862,13 +862,13 @@ export const WiseOwlTreeQuizScene: React.FC<{
     setFlashedOpt({ idx: oIdx, correct: isCorrect });
     if (isCorrect) {
       setCheeringKidId(currentUser.id);
-      window.setTimeout(() => { setCheeringKidId(null); setFlashedOpt(null); onAnswer(oIdx); }, 650);
+      window.setTimeout(() => { setCheeringKidId(null); setFlashedOpt(null); onAnswer(oIdx); }, current.explanationMy || current.explanationEn ? 2100 : 650);
     } else {
       setOwlDiving(true);
       window.setTimeout(() => setBonkingKidId(currentUser.id), 220);
       window.setTimeout(() => {
         setOwlDiving(false); setBonkingKidId(null); setFlashedOpt(null); onAnswer(oIdx);
-      }, 1050);
+      }, current.explanationMy || current.explanationEn ? 2600 : 1050);
     }
   };
 
@@ -934,7 +934,19 @@ export const WiseOwlTreeQuizScene: React.FC<{
           <span className="v3d-rivet" style={{ bottom: 8, left: 8 }} aria-hidden="true" />
           <span className="v3d-rivet" style={{ bottom: 8, right: 8 }} aria-hidden="true" />
           <div className="quiz-question-top relative" style={{ zIndex: 1 }}>
-            <span className="quiz-question-label"><span>✦</span>{lang === 'my' ? 'ဉာဏ်စမ်းမေးခွန်း' : 'BRAIN TEASER'}</span>
+            {(() => {
+              const catLabels: Record<string, [string, string]> = {
+                myanmar: ['မြန်မာ', 'MYANMAR'], world: ['ကမ္ဘာ', 'WORLD'], science: ['သိပ္ပံ', 'SCIENCE'],
+                history: ['သမိုင်း', 'HISTORY'], sports: ['အားကစား', 'SPORTS'], fun: ['စကားထာ', 'FUN RIDDLE'],
+                riddle: ['စကားထာ', 'FUN RIDDLE'], general: ['ကမ္ဘာ', 'WORLD'],
+              };
+              const cat = catLabels[String(current.category || '')];
+              return (
+                <span className="quiz-question-label"><span>✦</span>
+                  {cat ? (lang === 'my' ? cat[0] : cat[1]) : (lang === 'my' ? 'ဉာဏ်စမ်းမေးခွန်း' : 'BRAIN TEASER')}
+                </span>
+              );
+            })()}
             <span className="flex items-center gap-2">
               {secondsLeft !== null && (
                 <span
@@ -1033,7 +1045,15 @@ export const WiseOwlTreeQuizScene: React.FC<{
           </div>
         )}
       </section>
-      <div className="quiz-arena-footer"><span>✦</span>{lang === 'my' ? 'ဗဟုသုတက သင့်ရဲ့ အင်အားပါ' : 'KNOWLEDGE IS YOUR POWER'}<span>✦</span></div>
+      {flashedOpt && (current.explanationMy || current.explanationEn) ? (
+        <motion.div className="s2-explain quiz-explain" role="status"
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <strong>{flashedOpt.correct ? (lang === 'my' ? 'မှန်ပါပြီ!' : 'Correct!') : (lang === 'my' ? 'အဖြေမှန်ကို မှတ်ထားပါ' : 'Remember the right answer')}</strong>
+          <span>{lang === 'my' ? current.explanationMy || current.explanationEn : current.explanationEn || current.explanationMy}</span>
+        </motion.div>
+      ) : (
+        <div className="quiz-arena-footer"><span>✦</span>{lang === 'my' ? 'ဗဟုသုတက သင့်ရဲ့ အင်အားပါ' : 'KNOWLEDGE IS YOUR POWER'}<span>✦</span></div>
+      )}
     </div>
   );
 };

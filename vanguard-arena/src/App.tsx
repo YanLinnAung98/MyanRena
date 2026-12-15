@@ -39,6 +39,8 @@ import { soundEngine } from './utils/sound.ts';
 import { recordMission } from './utils/daily.ts';
 import { MyanRenaCrestIcon, RankTierIcon } from './components/PremiumIcons.tsx';
 import { getRankInfo } from './utils/rank.ts';
+import { levelForXp, newlyUnlocked } from './games/stage2Logic.ts';
+import { PREMIUM_BANNER_TEMPLATES, SVG_FRAME_TEMPLATES } from './utils/gameArtworks.ts';
 import { AvatarWithFrame } from './components/AvatarWithFrame.tsx';
 import { GameBootSequence } from './components/GameBootSequence.tsx';
 import { LandingView } from './components/LandingView.tsx';
@@ -332,6 +334,56 @@ function VanguardAppCore() {
     }
   }, [socket.activeMatch, user?.id]);
 
+  // Stage 2: XP awards from Memory Match / Proverb Quiz + level-up ceremony.
+  const [levelUp, setLevelUp] = React.useState<{
+    level: number; tier: string; frames: string[]; banners: string[];
+  } | null>(null);
+  const seenLevelRef = React.useRef<{ userId: string; xp: number } | null>(null);
+  React.useEffect(() => {
+    if (!user?.id) return;
+    const xp = user.xp || 0;
+    const key = `myanrena_seen_level_${user.id}`;
+    let seenXp: number | null = null;
+    try {
+      const raw = localStorage.getItem(key);
+      seenXp = raw === null ? null : Number(raw);
+    } catch { seenXp = null; }
+    if (seenXp === null || !Number.isFinite(seenXp)) {
+      try { localStorage.setItem(key, String(xp)); } catch { /* ignore */ }
+      seenLevelRef.current = { userId: user.id, xp };
+      return;
+    }
+    if (xp > seenXp && levelForXp(xp) > levelForXp(seenXp)) {
+      const frames = newlyUnlocked(SVG_FRAME_TEMPLATES, seenXp, xp)
+        .map((f) => (lang === 'my' ? f.nameMy : f.name));
+      const banners = newlyUnlocked(PREMIUM_BANNER_TEMPLATES, seenXp, xp)
+        .map((b) => (lang === 'my' ? b.nameMy : b.name));
+      setLevelUp({ level: levelForXp(xp), tier: getRankInfo(xp).tier, frames, banners });
+      soundEngine.playWin();
+    }
+    if (xp !== seenXp) {
+      try { localStorage.setItem(key, String(xp)); } catch { /* ignore */ }
+    }
+    seenLevelRef.current = { userId: user.id, xp };
+  }, [user?.id, user?.xp, lang]);
+
+  const handleAwardXp = React.useCallback((xp: number, won: boolean) => {
+    if (!user || xp <= 0) return;
+    const next = {
+      ...user,
+      xp: (user.xp || 0) + xp,
+      wins: (user.wins || 0) + (won ? 1 : 0),
+      losses: (user.losses || 0) + (won ? 0 : 1),
+    } as UserProfile;
+    saveActiveSessionUser(next);
+    setUser(next);
+    if (isFirebaseConfigured && db && !String(user.id).startsWith('guest_')) {
+      updateDoc(doc(db, 'users', user.id), {
+        xp: next.xp, wins: next.wins, losses: next.losses,
+      }).catch(() => { /* local copy already saved */ });
+    }
+  }, [user]);
+
   // Background music starts after first interaction (autoplay policy).
   React.useEffect(() => {
     const unlock = () => soundEngine.unlockAudio();
@@ -546,11 +598,12 @@ function VanguardAppCore() {
     socket.pushToast('success', 'Friend Request ပေးပို့ပြီးပါပြီ (တစ်ဖက်က လက်ခံမှ မိတ်ဆွေဖြစ်ပါမည်)');
   };
 
-  const handleStartSakarSolo = async () => {
+  const handleStartSakarSolo = async (category?: string) => {
     if (!token) return;
     const res = await fetch('/api/sakar/solo', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ category: category || 'all' }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) socket.pushToast('error', data.error || 'Unable to start Sakar-Htar.');
@@ -975,6 +1028,7 @@ function VanguardAppCore() {
             onSendChallenge={socket.sendChallenge}
             onInspectPlayer={(id) => setInspectUserId(id)}
             onAddFriend={handleSendFriendRequest}
+            onAwardXp={handleAwardXp}
           />
         ) : activeTab === 'tournaments' ? (
           <TournamentView
@@ -1022,6 +1076,42 @@ function VanguardAppCore() {
           />
         )}
       </main>
+
+      {levelUp && (
+        <div className="s2-ceremony" role="dialog" aria-modal="true"
+          aria-label={lang === 'my' ? 'အဆင့်တက်ပါပြီ' : 'Level up'}>
+          <motion.div className="s2-ceremony-card aaa-frame"
+            initial={{ scale: 0.85, y: 30 }} animate={{ scale: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 220, damping: 20 }}>
+            <div className="s2-sparkles" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div>
+            <Award className="s2-trophy" aria-hidden="true" />
+            <h2 className="aaa-gold-text s2-ceremony-title">
+              {lang === 'my' ? 'အဆင့်တက်ပါပြီ!' : 'LEVEL UP!'}
+            </h2>
+            <p className="s2-ceremony-xp">Lv.{levelUp.level} · {levelUp.tier}</p>
+            {(levelUp.frames.length > 0 || levelUp.banners.length > 0) && (
+              <p className="s2-ceremony-detail">
+                {lang === 'my' ? 'အသစ်ပွင့်သော ဆုများ — ' : 'Newly unlocked — '}
+                {[...levelUp.frames, ...levelUp.banners].join(' · ')}
+                <br />
+                {lang === 'my'
+                  ? 'Profile တွင် ရွေးချယ်တပ်ဆင်နိုင်ပါပြီ။'
+                  : 'Equip them in your Profile.'}
+              </p>
+            )}
+            <div className="s2-ceremony-btns">
+              <button type="button" className="aaa-btn-gold s2-btn"
+                onClick={() => { hudPress(); setLevelUp(null); setActiveTab('profile'); }}>
+                {lang === 'my' ? 'Profile တွင် ကြည့်မည်' : 'View in Profile'}
+              </button>
+              <button type="button" className="aaa-btn-navy s2-btn"
+                onClick={() => { hudPress(); setLevelUp(null); }}>
+                {lang === 'my' ? 'ဆက်ကစားမည်' : 'Keep Playing'}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       <SettingsModal
         open={settingsOpen}

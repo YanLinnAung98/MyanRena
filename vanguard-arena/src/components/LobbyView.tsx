@@ -7,6 +7,7 @@ import { GameBadgeIcon } from './PremiumIcons.tsx';
 import { GameArenaSetupView } from './GameArenaSetupView.tsx';
 import { Hall3D, CHARACTER_IMAGES } from './CharacterSprites.tsx';
 import { DailyPanel } from './DailyPanel.tsx';
+import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
@@ -26,13 +27,14 @@ interface LobbyViewProps {
   onStartBot: (gameType: GameType, difficulty: Difficulty, bestOf: 3 | 5, turnTimeLimit: TurnTimeLimit) => void | Promise<void>;
   onJoinQueue: (gameType: GameType, bestOf: 3 | 5, turnTimeLimit: TurnTimeLimit) => void | Promise<void>;
   onLeaveQueue: () => void | Promise<void>;
-  onStartSakarSolo: () => void | Promise<void>;
+  onStartSakarSolo: (category?: string) => void | Promise<void>;
   onJoinSakarQuick?: () => void;
   onStartSakarQuickNow?: () => void;
   onCreateSakarRoom: (title: string, maxPlayers: number, gameType: GameType) => void | Promise<void>;
   onJoinSakarRoom: (roomIdOrCode: string) => void | Promise<void>;
   onSendChallenge?: (userId: string, gameType: GameType) => void;
   onInspectPlayer: (userId: string) => void;
+  onAwardXp?: (xp: number, won: boolean) => void;
   onAddFriend?: (userId: string) => void;
 }
 
@@ -41,6 +43,8 @@ const FULL_GAME_CARDS = [
   { id: 'tictactoe', titleMy: 'X / O အကွက်ချ', titleEn: 'Tic-Tac-Toe', taglineMy: 'အချိန်တိုအတွင်း ဉာဏ်စမ်းယှဉ်ပြိုင်ပါ', taglineEn: 'A quick 3×3 battle of sharp decisions.', badgeMy: 'မြန်ဆန်ပွဲ', badgeEn: 'QUICK MATCH', accent: 'from-cyan-500/25 via-cyan-500/5', glow: 'rgba(56, 189, 248, 0.28)', playersMy: '၁ နှင့် ၁', playersEn: '1 VS 1', paceMy: 'မြန်ဆန်', paceEn: 'QUICK PLAY' },
   { id: 'rps', titleMy: 'ကျောက်တုံး စက္ကူ ကတ်ကြေး', titleEn: 'Rock Paper Scissors', taglineMy: 'ပြိုင်ဘက်ရဲ့ စိတ်ကို ဖတ်ပြီး အနိုင်ယူပါ', taglineEn: 'Read the rival. Predict the next move.', badgeMy: 'စိတ်ဖတ်ပွဲ', badgeEn: 'MIND GAME', accent: 'from-fuchsia-500/25 via-fuchsia-500/5', glow: 'rgba(244, 114, 182, 0.28)', playersMy: '၁ နှင့် ၁', playersEn: '1 VS 1', paceMy: 'တုံ့ပြန်မြန်', paceEn: 'REFLEX' },
   { id: 'sakarhtar', titleMy: 'ပညာရှိ ဇီးကွက် ဉာဏ်စမ်း', titleEn: 'Wise Owl Quiz', taglineMy: 'မြန်မာ့စကားထာနှင့် ဗဟုသုတကို စမ်းသပ်ပါ', taglineEn: 'Myanmar riddles and trivia for up to 8.', badgeMy: 'မြန်မာဉာဏ်စမ်း', badgeEn: 'MYANMAR QUIZ', accent: 'from-amber-500/25 via-amber-500/5', glow: 'rgba(251, 191, 36, 0.3)', playersMy: '၁–၈ ဦး', playersEn: '1–8 PLAYERS', paceMy: 'ဗဟုသုတ', paceEn: 'KNOWLEDGE' },
+  { id: 'memory', titleMy: 'မှတ်ဉာဏ် ကတ်တွဲ', titleEn: 'Memory Match', taglineMy: 'မြန်မာ့ပုံရိပ်ကတ်တွဲများ ရှာပါ', taglineEn: 'Find the matching Myanmar picture pairs.', badgeMy: 'မှတ်ဉာဏ်', badgeEn: 'MEMORY', accent: 'from-emerald-500/25 via-emerald-500/5', glow: 'rgba(52, 211, 153, 0.3)', playersMy: '၁–၂ ဦး', playersEn: '1–2 PLAYERS', paceMy: 'မှတ်ဉာဏ်', paceEn: 'MEMORY' },
+  { id: 'proverb', titleMy: 'မြန်မာ့ စကားပုံ', titleEn: 'Myanmar Proverbs', taglineMy: 'စကားပုံအဓိပ္ပာယ်ကို ဇီးကွက်နှင့် ဖြေပါ', taglineEn: 'Guess proverb meanings with the Wise Owl.', badgeMy: 'စကားပုံ', badgeEn: 'PROVERBS', accent: 'from-rose-500/25 via-rose-500/5', glow: 'rgba(251, 113, 133, 0.3)', playersMy: '၁–၂ ဦး', playersEn: '1–2 PLAYERS', paceMy: 'ပညာ', paceEn: 'WISDOM' },
 ] as const;
 
 function pressFeedback() {
@@ -53,6 +57,8 @@ const HALL_TITLES: Record<string, { my: string; en: string }> = {
   tictactoe: { my: 'X/O အကွက်ချ', en: 'Tic-Tac-Toe' },
   rps: { my: 'ကျောက် စက္ကူ ကတ်ကြေး', en: 'Rock Paper Scissors' },
   sakarhtar: { my: 'ဇီးကွက် ဉာဏ်စမ်း', en: 'Wise Owl Quiz' },
+  memory: { my: 'မှတ်ဉာဏ် ကတ်တွဲ', en: 'Memory Match' },
+  proverb: { my: 'မြန်မာ့ စကားပုံ', en: 'Myanmar Proverbs' },
 };
 
 const CHAR_NAMES: Record<string, { my: string; en: string }> = {
@@ -60,13 +66,16 @@ const CHAR_NAMES: Record<string, { my: string; en: string }> = {
   tictactoe: { my: 'မပုတုနှင့်', en: 'vs Ma Pu Tu' },
   rps: { my: 'ကလေးနှစ်ယောက်', en: 'Two kids duel' },
   sakarhtar: { my: 'ပညာရှိ ဇီးကွက်', en: 'The Wise Owl' },
+  memory: { my: 'မီးမီးနှင့်', en: 'with Mee Mee' },
+  proverb: { my: 'သားသားနှင့်', en: 'with Thar Thar' },
 };
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   lang, currentUser, onlinePlayers = [], featureLocks, queuedGame, openRooms,
-  onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom,
+  onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp,
 }) => {
   const [selectedGame, setSelectedGame] = React.useState<GameType | null>(null);
+  const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
   const [dailyOpen, setDailyOpen] = React.useState(false);
   const [daily, setDaily] = React.useState<DailyState>(() => loadDaily());
   const [muted, setMuted] = React.useState(() => soundEngine.isMuted());
@@ -85,6 +94,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const isMy = lang === 'my';
   const onlineCount = onlinePlayers.filter((player) => player?.online).length;
   const totalRooms = Array.isArray(openRooms) ? openRooms.length : 0;
+
+  if (selectedStage2) return (
+    <Stage2GameView lang={lang} game={selectedStage2}
+      playerName={currentUser?.displayName || (lang === 'my' ? 'သင်' : 'You')}
+      onBack={() => setSelectedStage2(null)}
+      onAwardXp={(xp, won) => onAwardXp?.(xp, won)} />
+  );
 
   if (selectedGame) return (
     <GameArenaSetupView lang={lang} gameType={selectedGame} featureLocks={featureLocks}
@@ -149,7 +165,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 transition={{ duration: 0.42, delay: 0.06 + index * 0.09, ease: 'easeOut' }}
                 disabled={locked}
                 aria-label={locked ? `${title} — ${isMy ? 'ပိတ်ထားသည်' : 'locked'}` : `${isMy ? 'ကစားမည်' : 'Play'} ${title}`}
-                onClick={() => { if (locked) return; pressFeedback(); setSelectedGame(game.id); }}
+                onClick={() => { if (locked) return; pressFeedback(); if (game.id === 'memory' || game.id === 'proverb') setSelectedStage2(game.id); else setSelectedGame(game.id as GameType); }}
                 className="hall-zone"
               >
                 <span className="hall-zone-char" aria-hidden="true">
