@@ -1,0 +1,271 @@
+/* ရွာကာကွယ်ရေး Village Defense — pure tower-defense logic (unit-tested).
+   Enemies walk right→left along 5 lanes toward the village. The player
+   builds lantern posts / fences / guard huts / shrines on a 5×7 grid with
+   wood, then starts the night battle. Shop upgrades raise defense levels. */
+
+export const VD_LANES = 5;
+export const VD_COLS = 7;
+export const VD_START_WOOD = 170;
+export const VD_VILLAGE_HP = 20;
+
+export type DefenseType = 'lantern' | 'fence' | 'hut' | 'shrine';
+export type EnemyType = 'boar' | 'monkey' | 'thief' | 'tiger';
+
+export interface DefenseDef {
+  type: DefenseType;
+  nameMy: string; nameEn: string;
+  descMy: string; descEn: string;
+  cost: number;       // wood
+  damage: number;     // per shot (0 = blocker)
+  rate: number;       // seconds between shots
+  range: number;      // cells
+  hp: number;
+  slowPct: number;    // lantern/shrine light scares enemies in range
+}
+
+export const DEFENSES: Record<DefenseType, DefenseDef> = {
+  lantern: {
+    type: 'lantern', nameMy: 'မီးပုံးတိုင်', nameEn: 'Lantern Post',
+    descMy: 'အလင်းဖြင့် ပစ်ခတ်ပြီး ရန်သူကို နှေးစေသည်', descEn: 'Shoots light bolts and slows enemies',
+    cost: 40, damage: 10, rate: 0.85, range: 3.4, hp: 90, slowPct: 0.25,
+  },
+  fence: {
+    type: 'fence', nameMy: 'ဝါးခြံစည်းရိုး', nameEn: 'Bamboo Fence',
+    descMy: 'ရန်သူကို ပိတ်ဆို့ထားသည် — ဖျက်မှ ကျော်နိုင်မည်', descEn: 'Blocks enemies until destroyed',
+    cost: 25, damage: 0, rate: 0, range: 0, hp: 260, slowPct: 0,
+  },
+  hut: {
+    type: 'hut', nameMy: 'ကင်းတဲ', nameEn: 'Guard Hut',
+    descMy: 'အစောင့်က အားပြင်းစွာ ပစ်ခတ်သည်', descEn: 'Guard fires heavy shots',
+    cost: 90, damage: 30, rate: 1.55, range: 4.0, hp: 150, slowPct: 0,
+  },
+  shrine: {
+    type: 'shrine', nameMy: 'ရွှေစေတီ', nameEn: 'Golden Shrine',
+    descMy: 'အလင်းလှိုင်းဖြင့် ပတ်ဝန်းကျင် ရန်သူအားလုံးကို ထိခိုက်စေသည်', descEn: 'Light pulses hurt all nearby enemies',
+    cost: 140, damage: 16, rate: 1.9, range: 2.6, hp: 200, slowPct: 0.4,
+  },
+};
+
+export interface EnemyDef {
+  type: EnemyType;
+  nameMy: string; nameEn: string;
+  hp: number; speed: number; // cells per second
+  damage: number;             // village HP lost on leak
+  reward: number;             // wood on kill
+  attackDps: number;          // vs fences/defenses
+}
+
+export const ENEMIES: Record<EnemyType, EnemyDef> = {
+  boar: { type: 'boar', nameMy: 'တောဝက်', nameEn: 'Wild Boar', hp: 58, speed: 0.52, damage: 2, reward: 9, attackDps: 16 },
+  monkey: { type: 'monkey', nameMy: 'မျောက်', nameEn: 'Monkey', hp: 40, speed: 0.88, damage: 1, reward: 11, attackDps: 9 },
+  thief: { type: 'thief', nameMy: 'သူခိုး', nameEn: 'Thief', hp: 135, speed: 0.44, damage: 3, reward: 20, attackDps: 14 },
+  tiger: { type: 'tiger', nameMy: 'ကျား', nameEn: 'Tiger', hp: 360, speed: 0.36, damage: 5, reward: 45, attackDps: 30 },
+};
+
+/** Shop upgrade levels 1..3 multiply damage/hp. */
+export function upgradeMultiplier(level: number): number {
+  return level >= 3 ? 2.5 : level === 2 ? 1.65 : 1;
+}
+export const UPGRADE_PRICES: Record<number, number> = { 2: 400, 3: 900 };
+
+export interface Defense {
+  id: number; type: DefenseType; lane: number; col: number;
+  hp: number; maxHp: number; cooldown: number;
+}
+export interface Enemy {
+  id: number; type: EnemyType; lane: number; x: number; // cell units, village at 0
+  hp: number; maxHp: number; speed: number; flash: number;
+}
+export interface Tracer { x1: number; y1: number; x2: number; y2: number; ttl: number; kind: DefenseType }
+
+export interface VdState {
+  night: number;
+  wood: number;
+  villageHp: number;
+  defenses: Defense[];
+  enemies: Enemy[];
+  tracers: Tracer[];
+  spawnQueue: EnemyType[];
+  spawnTimer: number;
+  spawned: number;
+  killed: number;
+  leaked: number;
+  nextId: number;
+  levels: Record<DefenseType, number>;
+}
+
+export function freshVdState(night: number, levels: Record<DefenseType, number>): VdState {
+  return {
+    night, wood: VD_START_WOOD + (night - 1) * 30, villageHp: VD_VILLAGE_HP,
+    defenses: [], enemies: [], tracers: [],
+    spawnQueue: waveForNight(night), spawnTimer: 0,
+    spawned: 0, killed: 0, leaked: 0, nextId: 1, levels,
+  };
+}
+
+/** Deterministic wave composition; harder + new enemy kinds each night. */
+export function waveForNight(night: number, rand: () => number = mulberry(night * 7919)): EnemyType[] {
+  const count = 6 + night * 3;
+  const pool: EnemyType[] = ['boar', 'boar', 'monkey'];
+  if (night >= 2) pool.push('monkey', 'thief');
+  if (night >= 3) pool.push('thief', 'boar');
+  if (night >= 4) pool.push('tiger');
+  if (night >= 6) pool.push('tiger', 'thief');
+  const wave: EnemyType[] = [];
+  for (let i = 0; i < count; i++) wave.push(pool[Math.floor(rand() * pool.length)]);
+  if (night >= 4) wave.push('tiger');
+  return wave;
+}
+
+export function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function enemyHpForNight(type: EnemyType, night: number): number {
+  return Math.round(ENEMIES[type].hp * (1 + 0.27 * (night - 1)));
+}
+
+export type PlaceResult = 'ok' | 'occupied' | 'no-wood' | 'out-of-grid';
+export function placeDefense(state: VdState, type: DefenseType, lane: number, col: number): PlaceResult {
+  if (lane < 0 || lane >= VD_LANES || col < 0 || col >= VD_COLS) return 'out-of-grid';
+  if (state.defenses.some((d) => d.lane === lane && d.col === col)) return 'occupied';
+  const def = DEFENSES[type];
+  if (state.wood < def.cost) return 'no-wood';
+  const mult = upgradeMultiplier(state.levels[type] || 1);
+  state.wood -= def.cost;
+  state.defenses.push({
+    id: state.nextId++, type, lane, col,
+    hp: Math.round(def.hp * mult), maxHp: Math.round(def.hp * mult), cooldown: 0,
+  });
+  return 'ok';
+}
+
+export function removeDefense(state: VdState, lane: number, col: number): boolean {
+  const idx = state.defenses.findIndex((d) => d.lane === lane && d.col === col);
+  if (idx < 0) return false;
+  state.wood += Math.floor(DEFENSES[state.defenses[idx].type].cost / 2);
+  state.defenses.splice(idx, 1);
+  return true;
+}
+
+export interface VdEvents { kills: { type: EnemyType; x: number; lane: number; reward: number }[]; leaks: EnemyType[]; shots: number }
+
+/** Advance the battle by dt seconds (mutates state, returns events). */
+export function stepVd(state: VdState, dt: number): VdEvents {
+  const events: VdEvents = { kills: [], leaks: [], shots: 0 };
+  const rand = mulberry(state.night * 104729 + state.spawned * 31 + 7);
+
+  // spawn
+  if (state.spawnQueue.length > 0) {
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      const type = state.spawnQueue.shift() as EnemyType;
+      const hp = enemyHpForNight(type, state.night);
+      state.enemies.push({
+        id: state.nextId++, type, lane: Math.floor(rand() * VD_LANES),
+        x: VD_COLS + 1.2, hp, maxHp: hp, speed: ENEMIES[type].speed, flash: 0,
+      });
+      state.spawned += 1;
+      state.spawnTimer = Math.max(0.55, 1.5 - state.night * 0.09);
+    }
+  }
+
+  // defenses fire
+  for (const d of state.defenses) {
+    const def = DEFENSES[d.type];
+    if (def.damage <= 0) continue;
+    d.cooldown -= dt;
+    if (d.cooldown > 0) continue;
+    const mult = upgradeMultiplier(state.levels[d.type] || 1);
+    if (d.type === 'shrine') {
+      const targets = state.enemies.filter((e) =>
+        Math.abs(e.lane - d.lane) <= 1 && Math.abs(e.x - (d.col + 0.5)) <= def.range);
+      if (targets.length === 0) continue;
+      d.cooldown = def.rate;
+      for (const e of targets) {
+        e.hp -= def.damage * mult; e.flash = 0.16;
+        state.tracers.push({ x1: d.col + 0.5, y1: d.lane, x2: e.x, y2: e.lane, ttl: 0.18, kind: d.type });
+        events.shots += 1;
+      }
+    } else {
+      const target = state.enemies
+        .filter((e) => e.lane === d.lane && e.x >= d.col - 0.4 && e.x - (d.col + 0.5) <= def.range)
+        .sort((a, b) => a.x - b.x)[0];
+      if (!target) continue;
+      d.cooldown = def.rate;
+      target.hp -= def.damage * mult;
+      target.flash = 0.16;
+      state.tracers.push({ x1: d.col + 0.5, y1: d.lane, x2: target.x, y2: target.lane, ttl: 0.16, kind: d.type });
+      events.shots += 1;
+    }
+  }
+
+  // deaths
+  for (const e of [...state.enemies]) {
+    if (e.hp <= 0) {
+      state.enemies.splice(state.enemies.indexOf(e), 1);
+      state.wood += ENEMIES[e.type].reward;
+      state.killed += 1;
+      events.kills.push({ type: e.type, x: e.x, lane: e.lane, reward: ENEMIES[e.type].reward });
+    }
+  }
+
+  // enemies move / attack blocking defense / leak
+  for (const e of [...state.enemies]) {
+    e.flash = Math.max(0, e.flash - dt);
+    let slow = 0;
+    for (const d of state.defenses) {
+      const def = DEFENSES[d.type];
+      if (def.slowPct > 0 && Math.abs(e.lane - d.lane) <= (d.type === 'shrine' ? 1 : 0)
+        && Math.abs(e.x - (d.col + 0.5)) <= def.range) {
+        slow = Math.max(slow, def.slowPct);
+      }
+    }
+    const blocker = state.defenses
+      .filter((d) => d.lane === e.lane && e.x > d.col + 0.55 && e.x <= d.col + 1.15)
+      .sort((a, b) => b.col - a.col)[0];
+    if (blocker) {
+      blocker.hp -= ENEMIES[e.type].attackDps * dt;
+      if (blocker.hp <= 0) state.defenses.splice(state.defenses.indexOf(blocker), 1);
+      continue;
+    }
+    // distinct behaviors: tiger shrugs off light-slow, wounded boar charges
+    const effSlow = e.type === 'tiger' ? slow * 0.5 : slow;
+    const effSpeed = e.type === 'boar' && e.hp < e.maxHp / 2 ? e.speed * 1.35 : e.speed;
+    e.x -= effSpeed * (1 - effSlow) * dt;
+    if (e.x <= 0.15) {
+      state.enemies.splice(state.enemies.indexOf(e), 1);
+      state.villageHp -= ENEMIES[e.type].damage;
+      if (e.type === 'thief') state.wood = Math.max(0, state.wood - 15); // thief steals wood
+      state.leaked += 1;
+      events.leaks.push(e.type);
+    }
+  }
+
+  for (const t of state.tracers) t.ttl -= dt;
+  state.tracers = state.tracers.filter((t) => t.ttl > 0);
+  return events;
+}
+
+export function battleOver(state: VdState): 'won' | 'lost' | null {
+  if (state.villageHp <= 0) return 'lost';
+  if (state.spawnQueue.length === 0 && state.enemies.length === 0) return 'won';
+  return null;
+}
+
+export interface NightReward { coins: number; xp: number; woodBonus: number; item: string | null }
+export function nightReward(night: number, villageHp: number): NightReward {
+  const perfect = villageHp >= VD_VILLAGE_HP;
+  return {
+    coins: 40 + night * 15 + (perfect ? 25 : 0),
+    xp: 30 + night * 10,
+    woodBonus: 50 + night * 10,
+    item: night % 3 === 0 ? 'hint-token' : perfect ? 'streak-shield' : null,
+  };
+}

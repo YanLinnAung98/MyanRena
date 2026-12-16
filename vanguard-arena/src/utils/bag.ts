@@ -104,6 +104,8 @@ export interface BagState {
   items: Record<string, number>;
   ownedCharacters: string[];
   equippedCharacter: string;
+  /** Village Defense upgrade levels per defense type (1..3). */
+  defenseUpgrades: Record<string, number>;
   /** Entry ids not yet seen in the bag (drives the nav badge). */
   unseen: string[];
 }
@@ -123,6 +125,7 @@ export function freshBag(): BagState {
     items: {},
     ownedCharacters: [DEFAULT_CHARACTER_ID],
     equippedCharacter: DEFAULT_CHARACTER_ID,
+    defenseUpgrades: { lantern: 1, fence: 1, hut: 1, shrine: 1 },
     unseen: [],
   };
 }
@@ -155,6 +158,12 @@ export function normalizeBag(raw: unknown): BagState {
   }
   if (charIds.has(String(r.equippedCharacter)) && base.ownedCharacters.includes(String(r.equippedCharacter))) {
     base.equippedCharacter = String(r.equippedCharacter);
+  }
+  if (r.defenseUpgrades && typeof r.defenseUpgrades === 'object') {
+    for (const k of ['lantern', 'fence', 'hut', 'shrine']) {
+      const v = Math.floor(Number(r.defenseUpgrades[k]));
+      if (v >= 1 && v <= 3) base.defenseUpgrades[k] = v;
+    }
   }
   if (Array.isArray(r.unseen)) base.unseen = r.unseen.map(String).slice(-50);
   return base;
@@ -323,6 +332,13 @@ export function equipCharacter(characterId: string): BagState {
 
 export function equippedCharacterId(): string {
   return loadBag().equippedCharacter;
+}
+
+export function applyDefenseUpgrade(bag: BagState, defenseType: string, level: number): BagState {
+  if (!['lantern', 'fence', 'hut', 'shrine'].includes(defenseType)) return bag;
+  if ((bag.defenseUpgrades[defenseType] || 1) !== level - 1) return bag;
+  return { ...bag, defenseUpgrades: { ...bag.defenseUpgrades, [defenseType]: level },
+    unseen: [...bag.unseen, `upgrade:${defenseType}-${level}`].slice(-50) };
 }
 
 /** CSS variables for equipped skins (disc / board / card back / aura). */

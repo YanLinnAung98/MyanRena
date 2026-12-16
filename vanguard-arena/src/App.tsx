@@ -156,6 +156,8 @@ function VanguardAppCore() {
     getPatchedLandingContent(DEFAULT_LANDING_CONTENT)
   );
   const [activeTab, setActiveTab] = React.useState<LobbyTab>('lobby');
+  /* Village Defense runs full-screen: hub HUD + bottom nav hidden. */
+  const [defenseFull, setDefenseFull] = React.useState(false);
   const [adminViewMode, setAdminViewMode] = React.useState<'admin' | 'lobby'>('admin');
   const [inspectUserId, setInspectUserId] = React.useState<string | null>(null);
   const [initialChatUserId, setInitialChatUserId] = React.useState<string | null>(null);
@@ -914,6 +916,7 @@ function VanguardAppCore() {
 
     <div className={`mr-app-shell cyber-bg text-slate-100 ${rootClass}`}>
 
+      {!defenseFull && (
       <header className="mr-app-header aaa-hud sticky top-0 z-30 shrink-0">
         <div className="relative mx-auto flex h-[4.25rem] max-w-[1440px] items-center justify-between gap-2 px-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
@@ -1050,6 +1053,7 @@ function VanguardAppCore() {
           </div>
         </div>
       </header>
+      )}
 
       <AnimatePresence>
         {socket.announcement && (
@@ -1093,7 +1097,7 @@ function VanguardAppCore() {
         </div>
       )}
 
-      <main className={`mr-main ${!socket.activeMatch && !onlineRoom ? 'mr-main--nav' : ''}`}>
+      <main className={`mr-main ${!socket.activeMatch && !onlineRoom && !defenseFull ? 'mr-main--nav' : ''}`}>
         {socket.activeMatch ? (
           <MatchArena
             key={socket.activeMatch.id}
@@ -1162,6 +1166,7 @@ function VanguardAppCore() {
             onOpenOnlineRoom={(game) => setOnlineRoom({ game })}
             onWallet={handleBagWallet}
             onNotify={socket.pushToast}
+            onDefenseFullChange={setDefenseFull}
           />
         ) : activeTab === 'tournaments' ? (
           <TournamentView
@@ -1347,7 +1352,7 @@ function VanguardAppCore() {
       </AnimatePresence>
 
       {/* Mobile Bottom Navigation with Incoming Friend Request Badge */}
-      {!socket.activeMatch && !onlineRoom && (
+      {!socket.activeMatch && !onlineRoom && !defenseFull && (
         <nav
           className="mr-mobile-nav aaa-bottomnav fixed bottom-0 left-0 right-0 z-40 lg:hidden"
           aria-label={lang === 'my' ? 'အဓိက မီနူး' : 'Main navigation'}

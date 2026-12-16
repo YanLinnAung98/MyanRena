@@ -17,7 +17,7 @@ import {
 import { yangonDate } from '../utils/daily.ts';
 import { PlayerCharacter, playerCharacterImage } from './CharacterSprites.tsx';
 
-type ShopTab = 'characters' | 'items' | 'skins';
+type ShopTab = 'characters' | 'items' | 'skins' | 'defense';
 
 interface ShopViewProps {
   lang: Language;
@@ -109,6 +109,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ lang, coins, onWallet, onClo
     { id: 'characters', my: 'ဇာတ်ကောင်များ', en: 'Characters' },
     { id: 'items', my: 'ပစ္စည်းများ', en: 'Items' },
     { id: 'skins', my: 'Skin များ', en: 'Skins' },
+    { id: 'defense', my: 'ကာကွယ်ရေး', en: 'Defense' },
   ];
 
   return (
@@ -220,6 +221,35 @@ export const ShopView: React.FC<ShopViewProps> = ({ lang, coins, onWallet, onClo
                         onClick={() => { press(); equipSkin(entry.id); soundEngine.playNotify(); }}>
                         {isMy ? 'တပ်ဆင်မည်' : 'Equip'}
                       </button>
+                    ) : buyButton(entry)}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+
+          {tab === 'defense' && (
+            <div className="bag-grid">
+              {catalog.filter((e) => e.kind === 'upgrade').map((entry) => {
+                const m = /^upgrade-(lantern|fence|hut|shrine)-([23])$/.exec(entry.id);
+                const type = m?.[1] || '';
+                const level = Number(m?.[2] || 2);
+                const current = bag.defenseUpgrades[type] || 1;
+                const owned = current >= level;
+                const locked = current < level - 1;
+                return (
+                  <article key={entry.id} className={`bag-card ${owned || locked ? 'is-locked' : ''}`} data-shop-upgrade={entry.id}>
+                    <span className="bag-item-icon" aria-hidden="true">{entry.icon}</span>
+                    <strong className="bag-card-name">{isMy ? entry.nameMy : entry.nameEn}</strong>
+                    <span className="bag-item-count">
+                      {isMy ? `လက်ရှိအဆင့် ${current}` : `Current Lv.${current}`}
+                    </span>
+                    <span className="bag-card-desc">{isMy ? entry.descMy : entry.descEn}</span>
+                    {owned ? (
+                      <span className="bag-equipped-tag"><Check className="h-4 w-4" /> {isMy ? 'ရရှိပြီး' : 'Owned'}</span>
+                    ) : locked ? (
+                      <span className="bag-locked-tag">{isMy ? `အဆင့် ${level - 1} အရင် ဝယ်ပါ` : `Buy Lv.${level - 1} first`}</span>
                     ) : buyButton(entry)}
                   </article>
                 );

@@ -6,12 +6,12 @@
    Honest limit: local-only economy, no server validation. */
 import {
   ITEM_CATALOG, PLAYER_CHARACTERS, SKIN_CATALOG,
-  applyEquipCharacter, applyGrantCharacter, applyGrantItem, applyGrantSkin,
+  applyDefenseUpgrade, applyEquipCharacter, applyGrantCharacter, applyGrantItem, applyGrantSkin,
   loadBag, playerCharacter, saveBag,
   type BagState,
 } from './bag.ts';
 
-export type ShopKind = 'character' | 'item' | 'skin';
+export type ShopKind = 'character' | 'item' | 'skin' | 'upgrade';
 
 export interface ShopEntry {
   kind: ShopKind;
@@ -48,7 +48,18 @@ export function shopCatalog(): ShopEntry[] {
       kind: 'skin', id: s.id, nameMy: s.nameMy, nameEn: s.nameEn,
       descMy: s.descMy, descEn: s.descEn, icon: s.icon, basePrice: s.price || 0,
     }));
-  return [...chars, ...items, ...skins];
+  const upgrades: ShopEntry[] = ([
+    ['lantern', 'မီးပုံးတိုင်', 'Lantern Post', '🏮'],
+    ['fence', 'ဝါးခြံစည်းရိုး', 'Bamboo Fence', '🎋'],
+    ['hut', 'ကင်းတဲ', 'Guard Hut', '🛖'],
+    ['shrine', 'ရွှေစေတီ', 'Golden Shrine', '🛕'],
+  ] as const).flatMap(([type, nameMy, nameEn, icon]) => [2, 3].map((level) => ({
+    kind: 'upgrade' as ShopKind, id: `upgrade-${type}-${level}`,
+    nameMy: `${nameMy} အဆင့် ${level}`, nameEn: `${nameEn} Lv.${level}`,
+    descMy: 'ရွာကာကွယ်ရေး ကာကွယ်မှု အားကောင်းလာမည်', descEn: 'Stronger Village Defense defense',
+    icon, basePrice: level === 2 ? 400 : 900,
+  })));
+  return [...chars, ...items, ...skins, ...upgrades];
 }
 
 function hashString(str: string): number {
@@ -100,10 +111,21 @@ export function applyBuy(
   if (kind === 'skin' && bag.ownedSkins.includes(id)) {
     return { ok: false, error: 'owned', cost };
   }
+  if (kind === 'upgrade') {
+    const m = /^upgrade-(lantern|fence|hut|shrine)-([23])$/.exec(id);
+    if (!m) return { ok: false, error: 'unknown', cost: 0 };
+    if ((bag.defenseUpgrades[m[1]] || 1) !== Number(m[2]) - 1) {
+      return { ok: false, error: 'owned', cost };
+    }
+  }
   if (coins < cost) return { ok: false, error: 'insufficient', cost };
   let next = bag;
   if (kind === 'character') next = applyEquipCharacter(applyGrantCharacter(bag, id), id);
   else if (kind === 'item') next = applyGrantItem(bag, id, 1);
+  else if (kind === 'upgrade') {
+    const m = /^upgrade-(lantern|fence|hut|shrine)-([23])$/.exec(id) as RegExpExecArray;
+    next = applyDefenseUpgrade(bag, m[1], Number(m[2]));
+  }
   else next = applyGrantSkin(bag, id);
   return { ok: true, next, cost };
 }

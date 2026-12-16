@@ -9,6 +9,7 @@ import { Hall3D, MotionCharacter, PlayerCharacter, type CharacterId, type Motion
 import { ShopView } from './ShopView.tsx';
 import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
+import { VillageDefense } from './games/VillageDefense.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
 import { copyShareLink, facebookShareUrl, nativeShare } from '../lib/share.ts';
 
@@ -41,6 +42,8 @@ interface LobbyViewProps {
   onOpenOnlineRoom?: (game?: 'tictactoe' | 'connect4' | 'rps') => void;
   onWallet?: (deltaCoins: number, deltaXp: number) => void;
   onNotify?: (level: 'success' | 'error' | 'info', message: string) => void;
+  /** Village Defense full-screen: App hides hub HUD + bottom nav. */
+  onDefenseFullChange?: (full: boolean) => void;
 }
 
 const FULL_GAME_CARDS = [
@@ -84,7 +87,7 @@ const HALL_CHARACTERS: Record<string, { character: CharacterId; idle: MotionStat
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   lang, currentUser, onlinePlayers = [], featureLocks, queuedGame, openRooms,
-  onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp, onOpenOnlineRoom, onWallet, onNotify,
+  onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp, onOpenOnlineRoom, onWallet, onNotify, onDefenseFullChange,
 }) => {
   const [selectedGame, setSelectedGame] = React.useState<GameType | null>(() => {
     try {
@@ -97,6 +100,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     return null;
   });
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
+  const [defenseOpen, setDefenseOpen] = React.useState(false);
+  React.useEffect(() => {
+    onDefenseFullChange?.(defenseOpen);
+    return () => onDefenseFullChange?.(false);
+  }, [defenseOpen, onDefenseFullChange]);
   const [folder, setFolder] = React.useState<'arcade' | 'survival' | null>(
     () => (selectedGame ? 'arcade' : null),
   );
@@ -136,6 +144,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const isMy = lang === 'my';
   const onlineCount = onlinePlayers.filter((player) => player?.online).length;
   const totalRooms = Array.isArray(openRooms) ? openRooms.length : 0;
+
+  if (defenseOpen) return (
+    <VillageDefense lang={lang} onBack={() => setDefenseOpen(false)}
+      onWallet={onWallet} onNotify={onNotify} />
+  );
 
   if (selectedStage2) return (
     <Stage2GameView lang={lang} game={selectedStage2}
@@ -286,7 +299,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               data-hall-folder="survival"
               initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
-              aria-label={isMy ? 'Survival folder — မကြာမီ လာမည်' : 'Survival folder — coming soon'}
+              aria-label={isMy ? 'Survival folder ဖွင့်မည် — ရွာကာကွယ်ရေး' : 'Open Survival folder — Village Defense'}
               onClick={() => { pressFeedback(); setFolder('survival'); }}>
               <span className="hall-folder-tab" aria-hidden="true" />
               <span className="hall-folder-chars is-silhouette" aria-hidden="true">
@@ -299,9 +312,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <span className="hall-folder-sub">
                   {isMy ? 'ရွာည အသက်ရှင်ရေး စွန့်စားခန်းများ' : 'Village-night survival adventures'}
                 </span>
-                <span className="hall-folder-soon">
-                  <Lock className="h-4 w-4" />
-                  {isMy ? 'မကြာမီ လာမည်' : 'Coming Soon'}
+                <span className="aaa-btn-gold hall-folder-open">
+                  <Play className="h-4 w-4 fill-current" />
+                  {isMy ? 'ရွာကာကွယ်ရေး ဖွင့်မည်' : 'Open Village Defense'}
                 </span>
               </span>
             </motion.button>
@@ -316,7 +329,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> Survival</h2>
-              <span className="hall-folder-soon"><Lock className="h-3.5 w-3.5" /> {isMy ? 'မကြာမီ' : 'Soon'}</span>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၁ ခု' : '1 game'}</span>
             </div>
             <div className="hall-survival-stage" aria-hidden="true">
               <span className="hall-survival-moon" />
@@ -328,11 +341,17 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </div>
             <p className="hall-survival-copy">
               {isMy
-                ? 'လမိုက်ညမှာ ရွာကို ကာကွယ်ပြီး အသက်ရှင်အောင် ကြိုးစားရမည့် Survival ဂိမ်းများ ပြင်ဆင်နေပါသည်။'
-                : 'Survival games are being prepared — defend the village and stay alive through the night.'}
+                ? 'လမိုက်ညတိုင်း တောဝက်၊ မျောက်၊ သူခိုးနှင့် ကျားများ ရွာသို့ ချဉ်းကပ်လာမည်။ မီးပုံးတိုင်၊ ခြံစည်းရိုး၊ ကင်းတဲများ တည်ဆောက်ပြီး ရွာကို ကာကွယ်ပါ။'
+                : 'Every night boars, monkeys, thieves and tigers approach the village. Build lantern posts, fences and guard huts to defend it.'}
             </p>
+            <button type="button" className="aaa-btn-gold hall-survival-play" data-survival-game="village-defense"
+              aria-label={isMy ? 'ရွာကာကွယ်ရေး ကစားမည်' : 'Play Village Defense'}
+              onClick={() => { pressFeedback(); setDefenseOpen(true); }}>
+              <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+              {isMy ? 'ရွာကာကွယ်ရေး ကစားမည်' : 'Play Village Defense'}
+            </button>
             <div className="hall-survival-teasers" aria-hidden="true">
-              {[0, 1, 2].map((i) => (
+              {[0, 1].map((i) => (
                 <span key={i} className="hall-survival-teaser">
                   <Lock className="h-5 w-5" />
                   <span>???</span>
