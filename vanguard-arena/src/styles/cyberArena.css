@@ -4688,3 +4688,6 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 .is-boy-shadow{left:0;top:0;transform:none;background:radial-gradient(ellipse,rgba(40,30,10,.42),transparent 70%);filter:blur(2px);will-change:transform}
 .is-joy-knob{will-change:transform}
 .is-fog,.is-fx{width:100%;height:100%}
+
+/* Island v3 fix: feathered fog edge */
+.is-fog{filter:blur(5px);transform:scale(1.03)}

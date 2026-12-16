@@ -256,7 +256,9 @@ export const IslandSurvival: React.FC<{
     const boyH = Math.min(g.h * 0.165, 150) * depth;
     const bx = b.x * g.bgW; const by = b.y * g.bgH;
     if (boyElRef.current) {
-      boyElRef.current.style.width = `${boyH * 0.446}px`;
+      /* walk cell 200x544 vs action cell 200x448: match element aspect per sheet
+         so one frame exactly fills the element (no neighbour bleed) */
+      boyElRef.current.style.width = `${boyH * (modeRef.current === 'walk' ? 0.368 : 0.446)}px`;
       boyElRef.current.style.height = `${boyH}px`;
       boyElRef.current.style.transform =
         `translate3d(${bx}px,${by}px,0) translate(-50%,-100%) scaleX(${b.face})`;
@@ -312,7 +314,8 @@ export const IslandSurvival: React.FC<{
         el.style.backgroundPosition = `${(Number(f) * 100) / 7}% ${(Number(r) * 100) / 3}%`;
       }
     };
-    const fade = Math.min(1, (now - fs.changedAt) / 50);
+    /* crossfade only when frames are flowing; on slow frames snap to avoid ghost doubles */
+    const fade = dt > 0.025 ? 1 : Math.min(1, (now - fs.changedAt) / 40);
     applyLayer(boyLayerA.current, fs.prevKey || fs.key);
     applyLayer(boyLayerB.current, fs.key);
     if (boyLayerA.current) boyLayerA.current.style.opacity = String(1 - fade);
@@ -333,10 +336,14 @@ export const IslandSurvival: React.FC<{
       const ex = exploredRef.current.getContext('2d');
       if (ex) {
         const gr = ex.createRadialGradient(boy.current.x * 450, boy.current.y * 800, 8,
-          boy.current.x * 450, boy.current.y * 800, 74);
-        gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          boy.current.x * 450, boy.current.y * 800, 118);
+        gr.addColorStop(0, 'rgba(0,0,0,1)');
+        gr.addColorStop(0.45, 'rgba(0,0,0,0.85)');
+        gr.addColorStop(0.72, 'rgba(0,0,0,0.45)');
+        gr.addColorStop(0.9, 'rgba(0,0,0,0.15)');
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
         ex.fillStyle = gr;
-        ex.beginPath(); ex.arc(boy.current.x * 450, boy.current.y * 800, 74, 0, 7); ex.fill();
+        ex.beginPath(); ex.arc(boy.current.x * 450, boy.current.y * 800, 118, 0, 7); ex.fill();
       }
       if (cv.width !== Math.round(g.w / 2)) { cv.width = Math.round(g.w / 2); cv.height = Math.round(g.h / 2); }
       const ctx = cv.getContext('2d');
@@ -346,13 +353,18 @@ export const IslandSurvival: React.FC<{
         ctx.fillStyle = 'rgba(4,14,32,0.74)';
         ctx.fillRect(0, 0, g.w, g.h);
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.globalAlpha = 0.70;
+        ctx.globalAlpha = 0.58;
         ctx.drawImage(exploredRef.current, camXv, camYv, g.bgW, g.bgH);
         ctx.globalAlpha = 1;
         const bx = camXv + boy.current.x * g.bgW; const by = camYv + boy.current.y * g.bgH;
-        const r = Math.min(g.w, g.h) * 0.66;
-        const g2 = ctx.createRadialGradient(bx, by, r * 0.22, bx, by, r);
-        g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+        const r = Math.min(g.w, g.h) * 0.82;
+        const g2 = ctx.createRadialGradient(bx, by, r * 0.1, bx, by, r);
+        g2.addColorStop(0, 'rgba(0,0,0,1)');
+        g2.addColorStop(0.38, 'rgba(0,0,0,0.94)');
+        g2.addColorStop(0.62, 'rgba(0,0,0,0.62)');
+        g2.addColorStop(0.82, 'rgba(0,0,0,0.28)');
+        g2.addColorStop(0.94, 'rgba(0,0,0,0.08)');
+        g2.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g2;
         ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill();
         ctx.globalCompositeOperation = 'source-over';
