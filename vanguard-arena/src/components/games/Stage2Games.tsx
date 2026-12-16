@@ -7,7 +7,7 @@ import { recordMission } from '../../utils/daily.ts';
 import { recordPlayed, recordResult } from '../../utils/playerProgress.ts';
 import { BAG_EVENT, itemCount, useItem } from '../../utils/bag.ts';
 import { HelpButton, HowToPlayOverlay, PauseMenu, useHowTo } from '../GameChrome.tsx';
-import { MatchPaintingBg, MotionCharacter, type CharacterId, type MotionState } from '../CharacterSprites.tsx';
+import { MatchPaintingBg, MotionCharacter, PlayerCharacter, type CharacterId, type MotionState } from '../CharacterSprites.tsx';
 import {
   MEMORY_FACES, MEMORY_LEVELS, botMemoryPick, buildMemoryDeck,
   isMemoryComplete, memoryXp,
@@ -377,6 +377,9 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
         )}
 
         <div className="s2-presence" aria-live="polite">
+          <PlayerCharacter
+            reaction={phase === 'done' || charMotion === 'celebrate' ? 'win' : charMotion === 'encourage' ? 'think' : 'idle'}
+            label={isMy ? 'သင့်ဇာတ်ကောင်' : 'Your character'} className="s2-presence-char" />
           <MotionCharacter character="memory-girl"
             motion={phase === 'done' || charMotion === 'celebrate' ? 'memory-celebrate'
               : charMotion === 'encourage' ? 'memory-encourage'

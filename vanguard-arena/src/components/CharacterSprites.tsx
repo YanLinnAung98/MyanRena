@@ -1,19 +1,143 @@
-/* Reference-matched rendered character sprites (2.5D), replacing procedural
-   Three.js characters everywhere. Art direction: Yan's AAA target sheet —
-   cute chibi kids + wise owl, Myanmar village-night, navy/antique-gold. */
+/* Pose-state character animation + player characters.
+   Bot characters are sliced pose frames from generated pose sheets (arms,
+   legs, body and face genuinely change). MotionCharacter keeps its original
+   API (character + motion) so every game/hall call site inherits pose
+   switching: crossfade with anticipation squash, subtle idle breathing,
+   periodic wave/teach greet, thinking pose on bot turn, placing pose synced
+   to the move, celebrate jump on win, sad on lose. Transform/opacity only,
+   ground shadow scales with height, prefers-reduced-motion = static pose.
+   Honest limit: pose-frame animation, not rigged 3D. */
 import React from 'react';
-import photharImg from '../assets/characters/phothar.svg';
-import maputuImg from '../assets/characters/maputu.svg';
-import rpsBoyImg from '../assets/characters/rps-boy.svg';
-import rpsGirlImg from '../assets/characters/rps-girl.svg';
-import rpsKidsImg from '../assets/characters/rps-kids.svg';
-import wiseOwlImg from '../assets/characters/wise-owl.svg';
 import hallBgImg from '../assets/images/hall-village-night.svg';
 import hutBgImg from '../assets/images/match-bg-hut.svg';
 import squareBgImg from '../assets/images/match-bg-square.svg';
+import photharIdleImg from '../assets/characters/phothar-idle.svg';
+import photharWaveImg from '../assets/characters/phothar-wave.svg';
+import photharThinkImg from '../assets/characters/phothar-think.svg';
+import photharPlaceImg from '../assets/characters/phothar-place.svg';
+import photharCelebrateImg from '../assets/characters/phothar-celebrate.svg';
+import photharSadImg from '../assets/characters/phothar-sad.svg';
+import maputuIdleImg from '../assets/characters/maputu-idle.svg';
+import maputuWaveImg from '../assets/characters/maputu-wave.svg';
+import maputuThinkImg from '../assets/characters/maputu-think.svg';
+import maputuPlaceImg from '../assets/characters/maputu-place.svg';
+import maputuCelebrateImg from '../assets/characters/maputu-celebrate.svg';
+import maputuSadImg from '../assets/characters/maputu-sad.svg';
+import owlIdleImg from '../assets/characters/owl-idle.svg';
+import owlTeachImg from '../assets/characters/owl-teach.svg';
+import owlThinkImg from '../assets/characters/owl-think.svg';
+import owlCelebrateImg from '../assets/characters/owl-celebrate.svg';
+import owlSternImg from '../assets/characters/owl-stern.svg';
+import rpsBoyPumpUpImg from '../assets/characters/rps-boy-pump-up.svg';
+import rpsBoyPumpDownImg from '../assets/characters/rps-boy-pump-down.svg';
+import rpsBoyRockImg from '../assets/characters/rps-boy-rock.svg';
+import rpsBoyPaperImg from '../assets/characters/rps-boy-paper.svg';
+import rpsBoyCelebrateImg from '../assets/characters/rps-boy-celebrate.svg';
+import rpsBoySadImg from '../assets/characters/rps-boy-sad.svg';
+import rpsGirlPumpUpImg from '../assets/characters/rps-girl-pump-up.svg';
+import rpsGirlPumpDownImg from '../assets/characters/rps-girl-pump-down.svg';
+import rpsGirlScissorsImg from '../assets/characters/rps-girl-scissors.svg';
+import rpsGirlRockImg from '../assets/characters/rps-girl-rock.svg';
+import rpsGirlSadImg from '../assets/characters/rps-girl-sad.svg';
+import rpsGirlCelebrateImg from '../assets/characters/rps-girl-celebrate.svg';
+import playerTaikponBoyImg from '../assets/characters/player-taikpon-boy.svg';
+import playerAcheikGirlImg from '../assets/characters/player-acheik-girl.svg';
+import playerShanGirlImg from '../assets/characters/player-shan-girl.svg';
+import playerFootballBoyImg from '../assets/characters/player-football-boy.svg';
+import playerThingyanGirlImg from '../assets/characters/player-thingyan-girl.svg';
+import playerRoyalPrinceImg from '../assets/characters/player-royal-prince.svg';
+import {
+  idleGreetPose, isIdleMotion, poseForMotion, rpsPose,
+  type PlayerReaction, type PoseName,
+} from '../utils/poses.ts';
+import { BAG_EVENT, DEFAULT_CHARACTER_ID, loadBag, type BagState } from '../utils/bag.ts';
 
 export const HALL_BG_IMAGE = hallBgImg;
 export const MATCH_BG_IMAGES = { hut: hutBgImg, square: squareBgImg } as const;
+
+export type KidMood3D = 'idle' | 'thinking' | 'placing' | 'win' | 'lose' | 'draw';
+export type PhoTharMood3D = 'idle' | 'thinking' | 'dropping' | 'happy' | 'crying';
+export type OwlMood3D = 'asking' | 'happy' | 'sad' | 'thinking';
+export type RpsChoice3D = 'rock' | 'paper' | 'scissors';
+export type { PlayerReaction };
+
+export type CharacterId =
+  | 'phothar' | 'maputu' | 'rps-boy' | 'rps-girl' | 'rps-kids' | 'owl' | 'memory-girl';
+
+export type MotionState =
+  | 'c4-idle' | 'c4-thinking' | 'c4-placing' | 'c4-win' | 'c4-lose'
+  | 'ttt-idle' | 'ttt-thinking' | 'ttt-placing' | 'ttt-win' | 'ttt-lose' | 'ttt-draw'
+  | 'rps-ready' | 'rps-pump' | 'rps-reveal-win' | 'rps-reveal-lose' | 'rps-reveal-draw'
+  | 'owl-idle' | 'owl-teach' | 'owl-thinking' | 'owl-correct' | 'owl-wrong'
+  | 'memory-idle' | 'memory-peek' | 'memory-celebrate' | 'memory-encourage'
+  | 'hall-idle-sway' | 'hall-idle-bounce' | 'hall-idle-duel' | 'hall-idle-flap' | 'hall-idle-peek'
+  | 'hall-happy';
+
+const POSE_IMAGES: Record<string, Partial<Record<PoseName, string>>> = {
+  phothar: {
+  'idle': photharIdleImg,
+  'wave': photharWaveImg,
+  'think': photharThinkImg,
+  'place': photharPlaceImg,
+  'celebrate': photharCelebrateImg,
+  'sad': photharSadImg,
+  },
+  maputu: {
+  'idle': maputuIdleImg,
+  'wave': maputuWaveImg,
+  'think': maputuThinkImg,
+  'place': maputuPlaceImg,
+  'celebrate': maputuCelebrateImg,
+  'sad': maputuSadImg,
+  },
+  owl: {
+  'idle': owlIdleImg,
+  'teach': owlTeachImg,
+  'think': owlThinkImg,
+  'celebrate': owlCelebrateImg,
+  'stern': owlSternImg,
+  },
+  'rps-boy': {
+  'pump-up': rpsBoyPumpUpImg,
+  'pump-down': rpsBoyPumpDownImg,
+  'rock': rpsBoyRockImg,
+  'paper': rpsBoyPaperImg,
+  'celebrate': rpsBoyCelebrateImg,
+  'sad': rpsBoySadImg,
+  },
+  'rps-girl': {
+  'pump-up': rpsGirlPumpUpImg,
+  'pump-down': rpsGirlPumpDownImg,
+  'scissors': rpsGirlScissorsImg,
+  'rock': rpsGirlRockImg,
+  'sad': rpsGirlSadImg,
+  'celebrate': rpsGirlCelebrateImg,
+  },
+};
+POSE_IMAGES['memory-girl'] = POSE_IMAGES['rps-girl'];
+
+export const PLAYER_CHARACTER_IMAGES: Record<string, string> = {
+  'taikpon-boy': playerTaikponBoyImg,
+  'acheik-girl': playerAcheikGirlImg,
+  'shan-girl': playerShanGirlImg,
+  'football-boy': playerFootballBoyImg,
+  'thingyan-girl': playerThingyanGirlImg,
+  'royal-prince': playerRoyalPrinceImg,
+};
+
+export function playerCharacterImage(id: string): string {
+  return PLAYER_CHARACTER_IMAGES[id] || PLAYER_CHARACTER_IMAGES[DEFAULT_CHARACTER_ID];
+}
+
+export const CHARACTER_IMAGES = {
+  connect4: POSE_IMAGES.phothar.idle as string,
+  tictactoe: POSE_IMAGES.maputu.idle as string,
+  rps: POSE_IMAGES['rps-boy']['pump-up'] as string,
+  rpsBoy: POSE_IMAGES['rps-boy']['pump-up'] as string,
+  rpsGirl: POSE_IMAGES['rps-girl']['pump-up'] as string,
+  sakarhtar: POSE_IMAGES.owl.idle as string,
+  memory: POSE_IMAGES['rps-girl']['pump-down'] as string,
+} as const;
 
 /** Painted match backdrop (hut interior / village square) with readability shade. */
 export const MatchPaintingBg: React.FC<{ variant: 'hut' | 'square'; className?: string }> =
@@ -23,21 +147,6 @@ export const MatchPaintingBg: React.FC<{ variant: 'hut' | 'square'; className?: 
     <div className="match-painting-shade" />
   </div>
 );
-
-export type KidMood3D = 'idle' | 'thinking' | 'placing' | 'win' | 'lose' | 'draw';
-export type PhoTharMood3D = 'idle' | 'thinking' | 'dropping' | 'happy' | 'crying';
-export type OwlMood3D = 'asking' | 'happy' | 'sad' | 'thinking';
-export type RpsChoice3D = 'rock' | 'paper' | 'scissors';
-
-export const CHARACTER_IMAGES = {
-  connect4: photharImg,
-  tictactoe: maputuImg,
-  rps: rpsKidsImg,
-  rpsBoy: rpsBoyImg,
-  rpsGirl: rpsGirlImg,
-  sakarhtar: wiseOwlImg,
-  memory: rpsGirlImg,
-} as const;
 
 /** Rich village-night scene: golden pagoda, huts, lantern strings, fireflies. */
 export const VillageSceneBg: React.FC<{ className?: string; pagoda?: boolean }> = ({ className = '', pagoda = true }) => (
@@ -136,36 +245,32 @@ export const VillageSceneBg: React.FC<{ className?: string; pagoda?: boolean }> 
   </svg>
 );
 
-/* ── Per-game natural character motion system (2026-12-16) ────────────────
-   One sprite rig for every game + hall. Motion is transform/opacity only
-   (60fps, no layout shift), with anticipation, squash-and-stretch, springy
-   overshoot easing and a ground shadow that scales with height. Every
-   character exposes data-character + data-motion so states are assertable
-   headlessly. prefers-reduced-motion disables all of it (see CSS).
-   Honest limit: sprites are single rendered images, so "arm-pump", "flap"
-   and "blink" are whole-body squash/lean/tilt illusions, not limb rigs. */
-export type CharacterId =
-  | 'phothar' | 'maputu' | 'rps-boy' | 'rps-girl' | 'rps-kids' | 'owl' | 'memory-girl';
 
-export type MotionState =
-  /* Connect 4 — Maung Pho Thar */ | 'c4-idle' | 'c4-thinking' | 'c4-placing' | 'c4-win' | 'c4-lose'
-  /* Tic-Tac-Toe — Ma Pu Tu */ | 'ttt-idle' | 'ttt-thinking' | 'ttt-placing' | 'ttt-win' | 'ttt-lose' | 'ttt-draw'
-  /* Rock Paper Scissors kids */ | 'rps-ready' | 'rps-pump' | 'rps-reveal-win' | 'rps-reveal-lose' | 'rps-reveal-draw'
-  /* Wise Owl — quiz */ | 'owl-idle' | 'owl-thinking' | 'owl-correct' | 'owl-wrong'
-  /* Memory Match — Mee Mee */ | 'memory-idle' | 'memory-peek' | 'memory-celebrate' | 'memory-encourage'
-  /* Hall distinct idles + tap reaction */
-  | 'hall-idle-sway' | 'hall-idle-bounce' | 'hall-idle-duel' | 'hall-idle-flap' | 'hall-idle-peek'
-  | 'hall-happy';
 
-const CHARACTER_SRC: Record<CharacterId, string> = {
-  phothar: photharImg,
-  maputu: maputuImg,
-  'rps-boy': rpsBoyImg,
-  'rps-girl': rpsGirlImg,
-  'rps-kids': rpsKidsImg,
-  owl: wiseOwlImg,
-  'memory-girl': rpsGirlImg,
-};
+export function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = React.useState(
+    () => typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  );
+  React.useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const on = () => setReduced(mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  return reduced;
+}
+
+/** Equipped player character id, live-updated from the bag. */
+export function useEquippedCharacter(): string {
+  const [id, setId] = React.useState(() => loadBag().equippedCharacter);
+  React.useEffect(() => {
+    const onBag = (e: Event) => setId((e as CustomEvent<BagState>).detail.equippedCharacter);
+    window.addEventListener(BAG_EVENT, onBag);
+    return () => window.removeEventListener(BAG_EVENT, onBag);
+  }, []);
+  return id;
+}
 
 const CONFETTI = [
   [-46, '#f6b73c', 0], [-34, '#f0446a', .18], [-22, '#34d399', .05], [-12, '#38bdf8', .3],
@@ -173,52 +278,145 @@ const CONFETTI = [
   [34, '#38bdf8', .28], [46, '#f0446a', .1], [-28, '#ffe9a8', .44], [28, '#f472b6', .5],
 ] as const;
 
+/** Crossfading pose frames inside the breathing/motion stage. */
+const PoseStage: React.FC<{ character: string; pose: PoseName }> = ({ character, pose }) => {
+  const [prev, setPrev] = React.useState<PoseName | null>(null);
+  const last = React.useRef(pose);
+  React.useEffect(() => {
+    if (last.current === pose) return undefined;
+    setPrev(last.current);
+    last.current = pose;
+    const t = window.setTimeout(() => setPrev(null), 260);
+    return () => window.clearTimeout(t);
+  }, [pose]);
+  const src = (p: PoseName) => POSE_IMAGES[character]?.[p] || POSE_IMAGES[character]?.idle || '';
+  return (
+    <span className="pose-stage" aria-hidden="true">
+      {prev && prev !== pose && (
+        <img src={src(prev)} alt="" draggable={false} className="char-sprite motion-img pose-img pose-img-prev" />
+      )}
+      <img key={pose} src={src(pose)} alt="" draggable={false}
+        className="char-sprite motion-img pose-img pose-img-current" />
+    </span>
+  );
+};
+
 export const MotionCharacter: React.FC<{
   character: CharacterId;
   motion: MotionState;
   label?: string;
   className?: string;
-  /** +1 lunges right, -1 lunges left (RPS reveal / stagger). */
   side?: 1 | -1;
-  /** Phase offset so paired idles breathe out of sync. */
   delay?: number;
-  /** Symbol on Ma Pu Tu's stamp prop while placing. */
   stampSymbol?: string;
-}> = ({ character, motion, label, className = '', side, delay, stampSymbol }) => (
-  <div
-    className={`char-sprite-wrap motion-wrap ${className}`}
-    data-character={character}
-    data-motion={motion}
-    role="img"
-    aria-label={label}
-    style={{
-      ...(side ? ({ '--lunge': side } as React.CSSProperties) : null),
-      ...(delay ? ({ '--motion-delay': `${delay}s` } as React.CSSProperties) : null),
-    }}
-  >
-    <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
-    <img src={CHARACTER_SRC[character]} alt="" draggable={false} className="char-sprite motion-img" />
-    {(motion === 'c4-thinking' || motion === 'c4-placing') && (
-      <span className="motion-disc" aria-hidden="true" />
-    )}
-    {motion === 'ttt-placing' && (
-      <span className="motion-stamp" aria-hidden="true">{stampSymbol || 'O'}</span>
-    )}
-    {(motion.endsWith('-thinking')) && <span className="char-think motion-think" aria-hidden="true">…</span>}
-    {(motion === 'c4-win') && (
-      <span className="motion-confetti" aria-hidden="true">
-        {CONFETTI.map(([x, color, d], i) => (
-          <i key={i} style={{ '--cx': `${x}px`, '--cd': `${d}s`, background: color } as React.CSSProperties} />
-        ))}
+  /** Explicit pose frame (RPS hand reveal / pump sequencing). */
+  poseOverride?: PoseName;
+  /** Periodic idle greet (wave/teach). Default on for idle motions. */
+  greet?: boolean;
+}> = ({ character, motion, label, className = '', side, delay, stampSymbol, poseOverride, greet = true }) => {
+  const reduced = usePrefersReducedMotion();
+  const [greeting, setGreeting] = React.useState(false);
+  const idle = isIdleMotion(motion) && !poseOverride;
+
+  React.useEffect(() => {
+    if (!idle || !greet || reduced || character === 'rps-kids') return undefined;
+    let alive = true;
+    let t1 = 0; let t2 = 0;
+    const offset = Math.abs(delay || 0) * 1400;
+    const cycle = (first: boolean) => {
+      t1 = window.setTimeout(() => {
+        if (!alive) return;
+        setGreeting(true);
+        t2 = window.setTimeout(() => {
+          if (!alive) return;
+          setGreeting(false);
+          cycle(false);
+        }, 1750);
+      }, (first ? 3600 + offset : 6400 + offset));
+    };
+    cycle(true);
+    return () => { alive = false; window.clearTimeout(t1); window.clearTimeout(t2); setGreeting(false); };
+  }, [idle, greet, reduced, character, delay]);
+
+  if (character === 'rps-kids') {
+    const happy = motion === 'hall-happy';
+    return (
+      <div className={`char-sprite-wrap motion-wrap pose-pair ${className}`}
+        data-character={character} data-motion={motion}
+        data-pose={happy ? 'celebrate' : 'pump-up'} role="img" aria-label={label}>
+        <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
+        <span className="pose-pair-kid">
+          <PoseStage character="rps-boy" pose={happy ? 'celebrate' : 'pump-up'} />
+        </span>
+        <span className="pose-pair-kid">
+          <PoseStage character="rps-girl" pose={happy ? 'celebrate' : 'pump-down'} />
+        </span>
+        {happy && <span className="char-sparkles motion-sparkles" aria-hidden="true">✦ ✧ ✦</span>}
+      </div>
+    );
+  }
+
+  const pose: PoseName = poseOverride
+    || (greeting && idle ? idleGreetPose(character) : poseForMotion(character, motion));
+
+  return (
+    <div
+      className={`char-sprite-wrap motion-wrap ${className}`}
+      data-character={character}
+      data-motion={motion}
+      data-pose={pose}
+      role="img"
+      aria-label={label}
+      style={{
+        ...(side ? ({ '--lunge': side } as React.CSSProperties) : null),
+        ...(delay ? ({ '--motion-delay': `${delay}s` } as React.CSSProperties) : null),
+      }}
+    >
+      <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
+      <PoseStage character={character} pose={pose} />
+      {motion === 'ttt-placing' && (
+        <span className="motion-stamp" aria-hidden="true">{stampSymbol || 'O'}</span>
+      )}
+      {motion.endsWith('-thinking') && <span className="char-think motion-think" aria-hidden="true">…</span>}
+      {motion === 'c4-win' && (
+        <span className="motion-confetti" aria-hidden="true">
+          {CONFETTI.map(([x, color, d], i) => (
+            <i key={i} style={{ '--cx': `${x}px`, '--cd': `${d}s`, background: color } as React.CSSProperties} />
+          ))}
+        </span>
+      )}
+      {(motion === 'ttt-win' || motion === 'owl-correct' || motion === 'memory-celebrate'
+        || motion === 'hall-happy' || motion === 'rps-reveal-win') && (
+        <span className="char-sparkles motion-sparkles" aria-hidden="true">✦ ✧ ✦</span>
+      )}
+      {motion === 'memory-encourage' && <span className="motion-encourage" aria-hidden="true">♥</span>}
+    </div>
+  );
+};
+
+/** Your equipped player character (shop). Single idle frame per character;
+    reactions are squash/bounce/tilt + sparkles (honest: no pose sheet). */
+export const PlayerCharacter: React.FC<{
+  reaction?: PlayerReaction;
+  className?: string;
+  label?: string;
+  characterId?: string;
+}> = ({ reaction = 'idle', className = '', label, characterId }) => {
+  const equipped = useEquippedCharacter();
+  const id = characterId || equipped;
+  return (
+    <div className={`char-sprite-wrap motion-wrap player-char ${className}`}
+      data-player-character={id} data-pose={reaction} role="img" aria-label={label}>
+      <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
+      <span className={`pose-stage player-pose-${reaction}`} aria-hidden="true">
+        <img key={id} src={playerCharacterImage(id)} alt="" draggable={false}
+          className="char-sprite motion-img pose-img pose-img-current" />
       </span>
-    )}
-    {(motion === 'ttt-win' || motion === 'owl-correct' || motion === 'memory-celebrate'
-      || motion === 'hall-happy' || motion === 'rps-reveal-win') && (
-      <span className="char-sparkles motion-sparkles" aria-hidden="true">✦ ✧ ✦</span>
-    )}
-    {motion === 'memory-encourage' && <span className="motion-encourage" aria-hidden="true">♥</span>}
-  </div>
-);
+      {reaction === 'win' && <span className="char-sparkles motion-sparkles" aria-hidden="true">✦ ✧ ✦</span>}
+      {reaction === 'think' && <span className="char-think motion-think" aria-hidden="true">…</span>}
+    </div>
+  );
+};
 
 export const MaPuTu3D: React.FC<{ mood: KidMood3D; className?: string; label?: string; stampSymbol?: string }> =
 ({ mood, className, label, stampSymbol }) => (
@@ -238,7 +436,8 @@ export const OwlScene3D: React.FC<{ mood: OwlMood3D; className?: string; label?:
   <div className={`char-stage ${className || ''}`} role="img" aria-label={label || 'Wise Owl'}>
     <MatchPaintingBg variant="square" />
     <MotionCharacter character="owl" label={label || 'Wise Owl'} className="char-stage-owl"
-      motion={mood === 'happy' ? 'owl-correct' : mood === 'sad' ? 'owl-wrong' : mood === 'thinking' ? 'owl-thinking' : 'owl-idle'} />
+      motion={mood === 'happy' ? 'owl-correct' : mood === 'sad' ? 'owl-wrong'
+        : mood === 'thinking' ? 'owl-thinking' : 'owl-teach'} />
   </div>
 );
 
@@ -252,28 +451,53 @@ export const RpsKids3D: React.FC<{
   className?: string;
   label?: string;
 }> = ({ phase, p1Choice, p2Choice, winner, className, label }) => {
+  const reduced = usePrefersReducedMotion();
+  const [tick, setTick] = React.useState(0);
+  const [revealStage, setRevealStage] = React.useState<'hand' | 'result'>('hand');
+
+  React.useEffect(() => {
+    if (reduced || phase === 'reveal') return undefined;
+    const ms = phase === 'pumping' ? 165 : 1050;
+    const t = window.setInterval(() => setTick((v) => v + 1), ms);
+    return () => window.clearInterval(t);
+  }, [phase, reduced]);
+
+  React.useEffect(() => {
+    if (phase !== 'reveal') { setRevealStage('hand'); return undefined; }
+    setRevealStage('hand');
+    const t = window.setTimeout(() => setRevealStage('result'), reduced ? 60 : 820);
+    return () => window.clearTimeout(t);
+  }, [phase, p1Choice, p2Choice, winner, reduced]);
+
   const motionFor = (side: 'p1' | 'p2'): MotionState =>
     phase === 'pumping' ? 'rps-pump'
-    : phase === 'reveal' && winner && winner !== 'draw' ? (winner === side ? 'rps-reveal-win' : 'rps-reveal-lose')
-    : phase === 'reveal' && winner === 'draw' ? 'rps-reveal-draw' : 'rps-ready';
+    : phase === 'reveal' && winner && winner !== 'draw' && revealStage === 'result'
+      ? (winner === side ? 'rps-reveal-win' : 'rps-reveal-lose')
+    : phase === 'reveal' ? 'rps-reveal-draw' : 'rps-ready';
+
+  const outcomeFor = (side: 'p1' | 'p2') =>
+    !winner ? null : winner === 'draw' ? 'draw' as const : winner === side ? 'win' as const : 'lose' as const;
+
   return (
     <div className={`char-stage ${className || ''}`} role="img" aria-label={label || 'Two kids playing rock paper scissors'}
-      data-rps-phase={phase}>
+      data-rps-phase={phase} data-rps-stage={phase === 'reveal' ? revealStage : phase}>
       <MatchPaintingBg variant="square" />
       <div className="char-rps-row">
         <div className="char-rps-side">
-          <MotionCharacter character="rps-boy" motion={motionFor('p1')} side={1} className="char-rps-kid" />
+          <MotionCharacter character="rps-boy" motion={motionFor('p1')} side={1} className="char-rps-kid" greet={false}
+            poseOverride={rpsPose('boy', phase, p1Choice, outcomeFor('p1'), tick, revealStage)} />
           {phase === 'reveal' && p1Choice && <span className="char-rps-badge char-rps-badge-p1" aria-hidden="true">{CHOICE_GLYPH[p1Choice]}</span>}
         </div>
         <div className="char-rps-side">
-          <MotionCharacter character="rps-girl" motion={motionFor('p2')} side={-1} delay={phase === 'idle' ? -0.45 : 0} className="char-rps-kid" />
+          <MotionCharacter character="rps-girl" motion={motionFor('p2')} side={-1} className="char-rps-kid" greet={false}
+            poseOverride={rpsPose('girl', phase, p2Choice, outcomeFor('p2'), tick + 1, revealStage)} />
           {phase === 'reveal' && p2Choice && <span className="char-rps-badge char-rps-badge-p2" aria-hidden="true">{CHOICE_GLYPH[p2Choice]}</span>}
         </div>
       </div>
       {phase === 'pumping' && (
         <span className="motion-count" aria-hidden="true"><i>1</i><i>2</i><i>3</i></span>
       )}
-      {phase === 'reveal' && <span className="char-clash" aria-hidden="true">✦</span>}
+      {phase === 'reveal' && revealStage === 'hand' && <span className="char-clash" aria-hidden="true">✦</span>}
     </div>
   );
 };

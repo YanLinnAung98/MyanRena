@@ -7,7 +7,7 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { MaPuTu3D, MatchPaintingBg } from './CharacterSprites.tsx';
+import { MaPuTu3D, MatchPaintingBg, PlayerCharacter } from './CharacterSprites.tsx';
 import { soundEngine } from '../utils/sound.ts';
 import type { KidMood3D } from './CharacterSprites.tsx';
 
@@ -242,20 +242,12 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
 
       {/* Player identities are shown once in the persistent match scoreboard. */}
       <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1020px] mx-auto flex items-center justify-center gap-1.5 sm:gap-7" style={{ perspective: 1150 }}>
-        {/* Player medallion */}
-        <div className="flex flex-col items-center gap-2 w-14 sm:w-32 shrink-0 self-center" aria-label={currentName}>
-          <motion.div
-            className="relative w-12 h-12 sm:w-24 sm:h-24 rounded-full p-[3px] bg-gradient-to-b from-[#f3d48c] via-[#c79d4b] to-[#8c6827] shadow-[0_14px_28px_rgba(0,0,0,0.65)]"
-            animate={reduced ? undefined : { y:[0,-4,0] }}
-            transition={{ duration:4.2, repeat:Infinity, ease:'easeInOut' }}
-          >
-            <div className="w-full h-full rounded-full overflow-hidden bg-[#16244a] grid place-items-center shadow-[inset_0_4px_12px_rgba(0,0,0,0.6)]">
-              {currentPlayer?.avatarUrl
-                ? <img src={currentPlayer.avatarUrl} alt="" className="w-full h-full object-cover" />
-                : <span className="text-lg sm:text-3xl font-black text-amber-200">{currentName.slice(0,1).toUpperCase()}</span>}
-            </div>
-            <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-[#101c3d] border border-amber-300/80 p-1 shadow-[0_4px_10px_rgba(0,0,0,0.6)]"><PieceMark symbol={mySymbol} /></span>
-          </motion.div>
+        {/* Your equipped character standing on the player side */}
+        <div className="flex flex-col items-center gap-1 w-[5.5rem] sm:w-44 shrink-0 self-center" aria-label={currentName} data-match-player>
+          <PlayerCharacter
+            reaction={isFinished ? (isDraw ? 'idle' : didWin ? 'win' : 'lose') : isMyTurn ? 'think' : 'idle'}
+            className="w-full h-[30dvh] sm:h-[44dvh] max-h-[400px]"
+            label={my ? 'သင့်ဇာတ်ကောင်' : 'Your character'} />
           <span className="max-w-full truncate px-2.5 py-1 rounded-full bg-[#0c1734]/80 border border-amber-200/30 text-xs font-semibold text-amber-50">{currentName}</span>
           <div className="w-12 sm:w-24 h-2 rounded-full bg-black/55 blur-[5px]" />
         </div>

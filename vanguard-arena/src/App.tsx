@@ -1160,6 +1160,8 @@ function VanguardAppCore() {
             onAddFriend={handleSendFriendRequest}
             onAwardXp={handleAwardXp}
             onOpenOnlineRoom={(game) => setOnlineRoom({ game })}
+            onWallet={handleBagWallet}
+            onNotify={socket.pushToast}
           />
         ) : activeTab === 'tournaments' ? (
           <TournamentView

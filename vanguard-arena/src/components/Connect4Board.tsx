@@ -11,7 +11,7 @@ import {
   KID_BOT_AVATAR_DATA_URI,
   type KidMood,
 } from '../config/connect4Assets.ts';
-import { MatchPaintingBg, PhoThar3D } from './CharacterSprites.tsx';
+import { MatchPaintingBg, PhoThar3D, PlayerCharacter } from './CharacterSprites.tsx';
 import { soundEngine } from '../utils/sound.ts';
 
 export { getConnect4BotName, KID_BOT_AVATAR_DATA_URI };
@@ -282,6 +282,13 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
       <div className="absolute inset-0 bg-gradient-to-b from-[#060913]/42 via-transparent to-[#060913]/55 pointer-events-none" />
       {/* Village-night depth layers over the room */}
       <MatchPaintingBg variant="hut" />
+      {/* Your equipped character on the player side */}
+      <div className="match-player-side" data-match-player>
+        <PlayerCharacter
+          reaction={isFinished ? (match?.winnerId === currentUserId ? 'win' : match?.isDraw ? 'idle' : 'lose') : isMyTurn ? 'think' : 'idle'}
+          className="match-player-pose" label={my ? 'သင့်ဇာတ်ကောင်' : 'Your character'} />
+        <span className="match-player-tag">{my ? 'သင်' : 'YOU'}</span>
+      </div>
 
       {/* 2. LOADING VIDEO OVERLAY */}
 

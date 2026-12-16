@@ -30,6 +30,9 @@ import {
   SVG_FRAME_TEMPLATES,
 } from '../utils/gameArtworks.ts';
 import { AvatarWithFrame } from './AvatarWithFrame.tsx';
+import { PlayerCharacter } from './CharacterSprites.tsx';
+import { playerCharacter } from '../utils/bag.ts';
+import { useEquippedCharacter } from './CharacterSprites.tsx';
 import { GameBadgeIcon, GiftTrophyIcon, RankTierIcon } from './PremiumIcons.tsx';
 import { ShareProfileModal } from './ShareProfileModal.tsx';
 import { MyanmarCityPicker } from './MyanmarCityPicker.tsx';
@@ -76,6 +79,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onUserUpdated,
   onNotify,
 }) => {
+  const equippedCharacter = useEquippedCharacter();
   const [displayName, setDisplayName] = React.useState(user.displayName || '');
   const [bio, setBio] = React.useState(user.bio || '');
   const [favoriteGame, setFavoriteGame] = React.useState<GameType>(user.favoriteGame || 'connect4');
@@ -530,6 +534,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <Camera className="w-4 h-4" />
               </button>
               <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelected} className="hidden" />
+            </div>
+            <div className="profile-character" data-profile-character={equippedCharacter}>
+              <PlayerCharacter reaction="idle" className="profile-character-pose"
+                label={lang === 'my' ? 'သင့်ဇာတ်ကောင်' : 'Your character'} />
+              <span className="profile-character-name">
+                {lang === 'my' ? playerCharacter(equippedCharacter).nameMy : playerCharacter(equippedCharacter).nameEn}
+              </span>
             </div>
 
             <div className="text-center sm:text-left space-y-1 pb-1">

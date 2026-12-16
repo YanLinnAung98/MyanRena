@@ -1,18 +1,20 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Backpack, Check, Coins, Lock, PackageOpen, Sparkles, X } from 'lucide-react';
+import { Backpack, Check, Coins, Lock, PackageOpen, ShoppingBag, Sparkles, X } from 'lucide-react';
 import type { Language, UserProfile } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import {
-  BAG_EVENT, BAG_TOAST_EVENT, ITEM_CATALOG, SKIN_CATALOG, SLOT_NAMES,
-  buySkin, equipSkin, isSkinOwned, loadBag, markBagSeen, obtainText, useItem,
+  BAG_EVENT, BAG_TOAST_EVENT, ITEM_CATALOG, PLAYER_CHARACTERS, SKIN_CATALOG, SLOT_NAMES,
+  buySkin, equipCharacter, equipSkin, isSkinOwned, loadBag, markBagSeen, obtainText, useItem,
   type BagState,
 } from '../utils/bag.ts';
 import { loadProgress } from '../utils/playerProgress.ts';
 import { PREMIUM_BANNER_TEMPLATES, SVG_FRAME_TEMPLATES } from '../utils/gameArtworks.ts';
 import { AvatarWithFrame } from './AvatarWithFrame.tsx';
+import { PlayerCharacter, playerCharacterImage } from './CharacterSprites.tsx';
+import { ShopView } from './ShopView.tsx';
 
-type BagTab = 'skins' | 'items' | 'frames';
+type BagTab = 'characters' | 'skins' | 'items' | 'frames';
 
 interface BagViewProps {
   lang: Language;
@@ -31,7 +33,8 @@ function press() {
 
 export const BagView: React.FC<BagViewProps> = ({ lang, user, frames, onUserUpdated, onWallet, onNotify }) => {
   const isMy = lang === 'my';
-  const [tab, setTab] = React.useState<BagTab>('skins');
+  const [tab, setTab] = React.useState<BagTab>('characters');
+  const [shopOpen, setShopOpen] = React.useState(false);
   const [bag, setBag] = React.useState<BagState>(() => loadBag());
   const [opening, setOpening] = React.useState<string | null>(null);
   const achievements = React.useMemo(() => loadProgress().achievements, [bag]);
@@ -74,6 +77,7 @@ export const BagView: React.FC<BagViewProps> = ({ lang, user, frames, onUserUpda
   };
 
   const tabs: { id: BagTab; my: string; en: string }[] = [
+    { id: 'characters', my: 'ဇာတ်ကောင်များ', en: 'Characters' },
     { id: 'skins', my: 'Skin များ', en: 'Skins' },
     { id: 'items', my: 'ပစ္စည်းများ', en: 'Items' },
     { id: 'frames', my: 'ဘောင် / တံခွန်', en: 'Frames & Banners' },
@@ -89,10 +93,15 @@ export const BagView: React.FC<BagViewProps> = ({ lang, user, frames, onUserUpda
           <h1 className="aaa-gold-text bag-title">{isMy ? 'ကျွန်ုပ်၏ အိတ်' : 'My Bag'}</h1>
           <p className="bag-sub">
             {isMy
-              ? `Skin ${bag.ownedSkins.length} ခု · ပစ္စည်း ${totalItems} ခု`
-              : `${bag.ownedSkins.length} skins · ${totalItems} items`}
+              ? `ဇာတ်ကောင် ${bag.ownedCharacters.length} ဦး · Skin ${bag.ownedSkins.length} ခု · ပစ္စည်း ${totalItems} ခု`
+              : `${bag.ownedCharacters.length} characters · ${bag.ownedSkins.length} skins · ${totalItems} items`}
           </p>
         </div>
+        <button type="button" className="aaa-btn-gold bag-shop-btn" data-open-shop
+          onClick={() => { press(); setShopOpen(true); }}>
+          <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+          {isMy ? 'ဆိုင်' : 'Shop'}
+        </button>
         <span className="s3-hud-coins" aria-label={isMy ? `ဒင်္ဂါး ${user.coins || 0}` : `${user.coins || 0} coins`}>
           <Coins className="h-4 w-4 text-amber-300" aria-hidden="true" />
           <span className="tabular-nums">{user.coins || 0}</span>
@@ -108,6 +117,50 @@ export const BagView: React.FC<BagViewProps> = ({ lang, user, frames, onUserUpda
           </button>
         ))}
       </div>
+
+
+      {tab === 'characters' && (
+        <div className="mr-scroll-panel bag-panel" role="tabpanel">
+          <div className="bag-grid shop-grid-chars">
+            {PLAYER_CHARACTERS.map((c) => {
+              const owned = bag.ownedCharacters.includes(c.id);
+              const equipped = bag.equippedCharacter === c.id;
+              return (
+                <article key={c.id} data-bag-character={c.id}
+                  className={`bag-card shop-char-card ${equipped ? 'is-equipped' : ''} ${owned ? '' : 'is-locked'} ${isNew(`character:${c.id}`) ? 'is-new' : ''}`}>
+                  {isNew(`character:${c.id}`) && <span className="bag-new-badge">{isMy ? 'အသစ်' : 'NEW'}</span>}
+                  <span className="shop-tier">{isMy ? c.tierMy : c.tierEn}</span>
+                  <span className="shop-char-stage" aria-hidden="true">
+                    {equipped
+                      ? <PlayerCharacter characterId={c.id} reaction="win" className="shop-char-pose" />
+                      : <img src={playerCharacterImage(c.id)} alt="" draggable={false} className="shop-char-img" />}
+                  </span>
+                  <strong className="bag-card-name">{isMy ? c.nameMy : c.nameEn}</strong>
+                  <span className="bag-card-desc">{isMy ? c.descMy : c.descEn}</span>
+                  {equipped ? (
+                    <span className="bag-equipped-tag"><Check className="h-4 w-4" /> {isMy ? 'သုံးနေသည်' : 'Equipped'}</span>
+                  ) : owned ? (
+                    <button type="button" className="aaa-btn-gold bag-card-btn" data-bag-equip-character={c.id}
+                      onClick={() => { press(); equipCharacter(c.id); soundEngine.playKidHappy(); }}>
+                      {isMy ? 'ရွေးချယ်သုံးမည်' : 'Equip'}
+                    </button>
+                  ) : (
+                    <button type="button" className="aaa-btn-navy bag-card-btn" data-bag-buy-character={c.id}
+                      onClick={() => { press(); setShopOpen(true); }}>
+                      <Coins className="h-4 w-4" /> {c.price} · {isMy ? 'ဆိုင်မှာ ဝယ်မည်' : 'Buy in Shop'}
+                    </button>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          <p className="bag-note">
+            {isMy
+              ? '🧑 ရွေးချယ်ထားသော ဇာတ်ကောင်သည် ခန်းမ၊ VS မျက်နှာပြင်နှင့် ပွဲထဲတွင် သင့်ကိုယ်စား ပေါ်လာမည်'
+              : '🧑 Your equipped character appears in the hall, VS screen and matches'}
+          </p>
+        </div>
+      )}
 
       {tab === 'skins' && (
         <div className="mr-scroll-panel bag-panel" role="tabpanel">
@@ -249,6 +302,10 @@ export const BagView: React.FC<BagViewProps> = ({ lang, user, frames, onUserUpda
             })}
           </div>
         </div>
+      )}
+      {shopOpen && (
+        <ShopView lang={lang} coins={user.coins || 0} onWallet={onWallet}
+          onClose={() => setShopOpen(false)} onNotify={onNotify} />
       )}
     </section>
   );

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Award, Search, Trophy } from 'lucide-react';
 import type { Language, UserProfile } from '../types.ts';
 import { AvatarWithFrame } from './AvatarWithFrame.tsx';
+import { playerCharacterImage, useEquippedCharacter } from './CharacterSprites.tsx';
 import { fetchWeeklyScores, failureText, type WeeklyScoreEntry } from '../lib/onlineRoom.ts';
 import { yangonWeekId } from '../games/roomLogic.ts';
 import { loadWeekly } from './WeeklyTournament.tsx';
@@ -23,6 +24,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   frames,
   onInspectPlayer,
 }) => {
+  const equippedCharacter = useEquippedCharacter();
+  const myAvatar = playerCharacterImage(equippedCharacter);
   const [search, setSearch] = React.useState('');
   const [tab, setTab] = React.useState<'xp' | 'weekly'>('xp');
   const [weekly, setWeekly] = React.useState<WeeklyScoreEntry[] | null>(null);
@@ -142,7 +145,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 <div key={e.id} className={`w-full px-3.5 sm:px-5 py-3 flex items-center justify-between gap-3 ${e.id === currentUser.id ? 'bg-amber-500/10' : ''}`}>
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="font-mono text-xs font-bold text-slate-400 w-8 text-center">#{i + 1}</span>
-                    <AvatarWithFrame avatarUrl={e.avatarUrl} frames={frames} displayName={e.displayName} size="sm" />
+                    <AvatarWithFrame avatarUrl={e.id === currentUser.id ? myAvatar : e.avatarUrl} frames={frames} displayName={e.displayName} size="sm" />
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-white truncate">
                         {e.displayName}
@@ -185,7 +188,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                   className={isFirst ? 'w-10 h-10 mb-2' : 'w-8 h-8 mb-1.5'}
                 />
                 <AvatarWithFrame
-                  avatarUrl={u.avatarUrl}
+                  avatarUrl={u.id === currentUser.id ? myAvatar : u.avatarUrl}
                   frameId={u.frameId}
                   frames={frames}
                   displayName={u.displayName}
@@ -251,7 +254,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     </div>
 
                     <AvatarWithFrame
-                      avatarUrl={u.avatarUrl}
+                      avatarUrl={isMe ? myAvatar : u.avatarUrl}
                       frameId={u.frameId}
                       frames={frames}
                       displayName={u.displayName}

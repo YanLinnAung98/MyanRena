@@ -1,7 +1,7 @@
 import React from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Language, UserProfile } from '../types.ts';
-import { OwlScene3D, RpsKids3D } from './CharacterSprites.tsx';
+import { OwlScene3D, PlayerCharacter, RpsKids3D, playerCharacterImage, useEquippedCharacter } from './CharacterSprites.tsx';
 import type { OwlMood3D, RpsChoice3D } from './CharacterSprites.tsx';
 import { soundEngine } from '../utils/sound.ts';
 import { recordMission } from '../utils/daily.ts';
@@ -819,6 +819,7 @@ export const WiseOwlTreeQuizScene: React.FC<{
   isPvp: boolean;
   onAnswer: (oIdx: number) => void;
 }> = ({ lang, match, currentUser, isPvp, onAnswer }) => {
+  const equippedCharacter = useEquippedCharacter();
   const reduce = useReducedMotion();
   const parallax = useParallax(!reduce);
   const players: any[] = match.players || [currentUser];
@@ -931,7 +932,7 @@ export const WiseOwlTreeQuizScene: React.FC<{
             <div key={pl.id} className={`quiz-player-seat ${pl.id === currentUser.id ? 'is-you' : ''}`}>
               <QuizContestantAvatar
                 name={pl.displayName}
-                avatarUrl={pl.avatarUrl}
+                avatarUrl={pl.id === currentUser.id ? playerCharacterImage(equippedCharacter) : pl.avatarUrl}
                 isBot={!isPvp && pl.id !== currentUser.id}
                 state={bonkingKidId === pl.id ? 'bonked' : cheeringKidId === pl.id ? 'dancing' : 'idle'}
               />
@@ -1224,6 +1225,11 @@ export const VillageRpsScene: React.FC<{
             className="absolute inset-0 w-full h-full"
           />
           {/* Name plates over the 3D kids */}
+          <div className="match-player-side match-player-side-rps" data-match-player>
+            <PlayerCharacter
+              reaction={lr && !isDrawRound ? (p1Wins ? 'win' : 'lose') : shaking ? 'think' : 'idle'}
+              className="match-player-pose" label={lang === 'my' ? 'သင့်ဇာတ်ကောင်' : 'Your character'} />
+          </div>
           <div className="absolute left-2 sm:left-5 bottom-1.5 flex flex-col items-start gap-1 pointer-events-none" style={{ zIndex: 4 }}>
             <span className="px-3 py-1 rounded-full bg-[#0c1734]/85 border border-sky-300/50 text-xs sm:text-[13px] font-bold text-sky-50 backdrop-blur-md shadow-[0_8px_20px_rgba(0,0,0,.55)]">
               {p1.displayName || (lang === 'my' ? 'သင်' : 'You')}

@@ -1,11 +1,12 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, BellRing, Check, Copy, Facebook, Gamepad2, Gift, Lock, Play, Share2, Swords, Target, Users, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, BellRing, Check, Copy, Facebook, Gamepad2, Gift, Lock, Play, Share2, ShoppingBag, Swords, Target, Users, Volume2, VolumeX } from 'lucide-react';
 import type { GameType, LandingContent, Language, UserProfile } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
 import { GameArenaSetupView } from './GameArenaSetupView.tsx';
-import { Hall3D, MotionCharacter, type CharacterId, type MotionState } from './CharacterSprites.tsx';
+import { Hall3D, MotionCharacter, PlayerCharacter, type CharacterId, type MotionState } from './CharacterSprites.tsx';
+import { ShopView } from './ShopView.tsx';
 import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
@@ -38,6 +39,8 @@ interface LobbyViewProps {
   onAwardXp?: (xp: number, won: boolean) => void;
   onAddFriend?: (userId: string) => void;
   onOpenOnlineRoom?: (game?: 'tictactoe' | 'connect4' | 'rps') => void;
+  onWallet?: (deltaCoins: number, deltaXp: number) => void;
+  onNotify?: (level: 'success' | 'error' | 'info', message: string) => void;
 }
 
 const FULL_GAME_CARDS = [
@@ -81,7 +84,7 @@ const HALL_CHARACTERS: Record<string, { character: CharacterId; idle: MotionStat
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   lang, currentUser, onlinePlayers = [], featureLocks, queuedGame, openRooms,
-  onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp, onOpenOnlineRoom,
+  onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp, onOpenOnlineRoom, onWallet, onNotify,
 }) => {
   const [selectedGame, setSelectedGame] = React.useState<GameType | null>(() => {
     try {
@@ -101,6 +104,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     try { return localStorage.getItem('myanrena_survival_interest') === '1'; } catch { return false; }
   });
   const [dailyOpen, setDailyOpen] = React.useState(false);
+  const [shopOpen, setShopOpen] = React.useState(false);
+  const [playerHappy, setPlayerHappy] = React.useState(false);
+  const playerHappyTimer = React.useRef<number | null>(null);
   const [shareOpen, setShareOpen] = React.useState(false);
   const [linkCopied, setLinkCopied] = React.useState(false);
   const [daily, setDaily] = React.useState<DailyState>(() => loadDaily());
@@ -225,8 +231,30 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <Users className="h-4 w-4 text-emerald-300" />
               {isMy ? 'အွန်လိုင်းအခန်း' : 'Online Room'}
             </button>
+            <button type="button" className="aaa-chip hall-chip hall-shop-btn" data-open-shop
+              aria-label={isMy ? 'ဆိုင် — ဇာတ်ကောင်နှင့် ပစ္စည်းများ ဝယ်မည်' : 'Shop — buy characters and items'}
+              onClick={() => { pressFeedback(); setShopOpen(true); }}>
+              <ShoppingBag className="h-4 w-4 text-amber-300" />
+              {isMy ? 'ဆိုင်' : 'Shop'}
+            </button>
           </div>
         </header>
+
+        {folder === null && (
+          <button type="button" className="hall-player-char" data-hall-player
+            aria-label={isMy ? 'သင့်ဇာတ်ကောင်ကို နှုတ်ဆက်မည်' : 'Say hello to your character'}
+            onClick={() => {
+              soundEngine.playKidHappy(); soundEngine.vibrate(14);
+              setPlayerHappy(true);
+              if (playerHappyTimer.current) window.clearTimeout(playerHappyTimer.current);
+              playerHappyTimer.current = window.setTimeout(() => setPlayerHappy(false), 1400);
+            }}>
+            <span className="hall-podium" aria-hidden="true" />
+            <PlayerCharacter reaction={playerHappy ? 'win' : 'idle'} className="hall-player-pose"
+              label={isMy ? 'သင့်ဇာတ်ကောင်' : 'Your character'} />
+            <span className="hall-player-tag">{isMy ? 'သင်' : 'YOU'}</span>
+          </button>
+        )}
 
         {folder === null && (
           <div className="hall-folders">
@@ -394,6 +422,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         )}
       </div>
       <DailyPanel lang={lang} open={dailyOpen} onClose={() => setDailyOpen(false)} />
+      {shopOpen && (
+        <ShopView lang={lang} coins={currentUser?.coins || 0}
+          onWallet={(dc, dx) => onWallet?.(dc, dx)}
+          onClose={() => setShopOpen(false)} onNotify={onNotify} />
+      )}
     </section>
   );
 };

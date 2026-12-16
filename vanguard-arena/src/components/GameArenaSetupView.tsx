@@ -26,6 +26,7 @@ import type { GameType, Language } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
 import { CharacterPresence, VillageNightBackdrop } from './Game3DVisuals.tsx';
+import { PlayerCharacter } from './CharacterSprites.tsx';
 import { QUIZ_CATEGORIES, type QuizCategory } from '../data/quizBank100.ts';
 import { HelpButton, HowToPlayOverlay, useHowTo } from './GameChrome.tsx';
 
@@ -498,8 +499,15 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
               {/* Opponent preview */}
               <div className="aaa-night mr-hero-strip relative flex items-center gap-3 overflow-hidden rounded-2xl border border-amber-200/25">
                 <VillageNightBackdrop className="opacity-45" />
-                <div className="aaa-floaty relative shrink-0">
-                  <CharacterPresence gameType={normGame} className="h-[4.5rem] w-[4.5rem] sm:h-20 sm:w-20" />
+                <div className="vs-duo relative shrink-0" data-vs-duo>
+                  <span className="vs-medallion" aria-hidden="true">
+                    <PlayerCharacter reaction="idle" className="vs-player-pose"
+                      label={lang === 'my' ? 'သင့်ဇာတ်ကောင်' : 'Your character'} />
+                  </span>
+                  <span className="vs-badge" aria-hidden="true">VS</span>
+                  <span className="aaa-floaty">
+                    <CharacterPresence gameType={normGame} className="h-[4.5rem] w-[4.5rem] sm:h-20 sm:w-20" />
+                  </span>
                 </div>
                 <div className="relative min-w-0">
                   <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">

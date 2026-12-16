@@ -69,10 +69,41 @@ export const ITEM_CATALOG: ItemDef[] = [
   { id: 'xp-boost', icon: '⚡', nameMy: 'XP အားဖြည့်', nameEn: 'XP Boost', descMy: 'သုံးလျှင် XP ၅၀ ချက်ချင်းရမည်', descEn: 'Use for +50 XP instantly', use: 'open', xp: 50 },
 ];
 
+
+/* ---------------- player characters (shop) ---------------- */
+
+export interface PlayerCharacterDef {
+  id: string;
+  nameMy: string;
+  nameEn: string;
+  descMy: string;
+  descEn: string;
+  price: number; // coins; 0 = free starter
+  tierMy: string;
+  tierEn: string;
+}
+
+export const PLAYER_CHARACTERS: PlayerCharacterDef[] = [
+  { id: 'taikpon-boy', nameMy: 'မောင်တိုက်ပုံ', nameEn: 'Maung Taikpon', descMy: 'တိုက်ပုံနှင့် ပုဆိုး — စတင်ဇာတ်ကောင်', descEn: 'Taikpon jacket & longyi — starter hero', price: 0, tierMy: 'စတင်', tierEn: 'Starter' },
+  { id: 'acheik-girl', nameMy: 'မအချိတ်', nameEn: 'Ma Acheik', descMy: 'ခရမ်းရောင် အချိတ်လုံချည် အလှမယ်', descEn: 'Purple acheik longyi beauty', price: 300, tierMy: 'သာမန်', tierEn: 'Common' },
+  { id: 'shan-girl', nameMy: 'ရှမ်းမလေး', nameEn: 'Shan Girl', descMy: 'ရှမ်းရိုးရာ ဝတ်စုံနှင့် ငွေထည် အဆင်တန်ဆာ', descEn: 'Shan traditional outfit with silver ornaments', price: 600, tierMy: 'ရှားပါး', tierEn: 'Rare' },
+  { id: 'football-boy', nameMy: 'ဘောလုံးသမား', nameEn: 'Football Star', descMy: 'အစိမ်းရောင် ဘောလုံးဝတ်စုံ နံပါတ် ၇', descEn: 'Green football kit, number 7', price: 1000, tierMy: 'ရှားပါး', tierEn: 'Rare' },
+  { id: 'thingyan-girl', nameMy: 'သင်္ကြန်မလေး', nameEn: 'Thingyan Girl', descMy: 'သင်္ကြန်ပွဲတော် ပန်းကုံးနှင့် ရောင်စုံဝတ်စုံ', descEn: 'Thingyan festival garland & colours', price: 1500, tierMy: 'အထူး', tierEn: 'Epic' },
+  { id: 'royal-prince', nameMy: 'ရွှေမင်းသား', nameEn: 'Golden Prince', descMy: 'ရွှေသရဖူနှင့် တော်ဝင်ဝတ်စုံ', descEn: 'Golden crown & royal attire', price: 2500, tierMy: 'ဒဏ္ဍာရီ', tierEn: 'Legendary' },
+];
+
+export const DEFAULT_CHARACTER_ID = 'taikpon-boy';
+
+export function playerCharacter(id: string): PlayerCharacterDef {
+  return PLAYER_CHARACTERS.find((c) => c.id === id) || PLAYER_CHARACTERS[0];
+}
+
 export interface BagState {
   ownedSkins: string[];
   equipped: Record<SkinSlot, string>;
   items: Record<string, number>;
+  ownedCharacters: string[];
+  equippedCharacter: string;
   /** Entry ids not yet seen in the bag (drives the nav badge). */
   unseen: string[];
 }
@@ -90,6 +121,8 @@ export function freshBag(): BagState {
     ownedSkins: SKIN_CATALOG.filter((s) => s.obtain === 'default').map((s) => s.id),
     equipped: defaultEquipped(),
     items: {},
+    ownedCharacters: [DEFAULT_CHARACTER_ID],
+    equippedCharacter: DEFAULT_CHARACTER_ID,
     unseen: [],
   };
 }
@@ -114,6 +147,14 @@ export function normalizeBag(raw: unknown): BagState {
     for (const [id, n] of Object.entries(r.items)) {
       if (itemIds.has(id) && Number(n) > 0) base.items[id] = Math.floor(Number(n));
     }
+  }
+  const charIds = new Set(PLAYER_CHARACTERS.map((c) => c.id));
+  if (Array.isArray(r.ownedCharacters)) {
+    base.ownedCharacters = [...new Set([DEFAULT_CHARACTER_ID,
+      ...r.ownedCharacters.filter((id: unknown) => charIds.has(String(id)))])];
+  }
+  if (charIds.has(String(r.equippedCharacter)) && base.ownedCharacters.includes(String(r.equippedCharacter))) {
+    base.equippedCharacter = String(r.equippedCharacter);
   }
   if (Array.isArray(r.unseen)) base.unseen = r.unseen.map(String).slice(-50);
   return base;
@@ -252,6 +293,36 @@ export function markBagSeen(): BagState {
   const bag = loadBag();
   if (bag.unseen.length === 0) return bag;
   return saveBag({ ...bag, unseen: [] });
+}
+
+
+export function applyGrantCharacter(bag: BagState, characterId: string): BagState {
+  if (!PLAYER_CHARACTERS.some((c) => c.id === characterId) || bag.ownedCharacters.includes(characterId)) return bag;
+  return { ...bag, ownedCharacters: [...bag.ownedCharacters, characterId],
+    unseen: [...bag.unseen, `character:${characterId}`].slice(-50) };
+}
+
+export function applyEquipCharacter(bag: BagState, characterId: string): BagState {
+  if (!bag.ownedCharacters.includes(characterId)) return bag;
+  return { ...bag, equippedCharacter: characterId };
+}
+
+export function grantCharacter(characterId: string): BagState {
+  const before = loadBag();
+  const next = saveBag(applyGrantCharacter(before, characterId));
+  if (next !== before) {
+    const def = playerCharacter(characterId);
+    announce(def.nameMy, def.nameEn, '🧑');
+  }
+  return next;
+}
+
+export function equipCharacter(characterId: string): BagState {
+  return saveBag(applyEquipCharacter(loadBag(), characterId));
+}
+
+export function equippedCharacterId(): string {
+  return loadBag().equippedCharacter;
 }
 
 /** CSS variables for equipped skins (disc / board / card back / aura). */
