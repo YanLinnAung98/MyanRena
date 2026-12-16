@@ -1,10 +1,11 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Bot, Clock, MousePointerClick, Pause, Play, RotateCcw, SlidersHorizontal, Trophy, Users, User } from 'lucide-react';
+import { ArrowLeft, Bot, Clock, Lightbulb, MousePointerClick, Pause, Play, RotateCcw, SlidersHorizontal, Trophy, Users, User } from 'lucide-react';
 import type { Language } from '../../types.ts';
 import { soundEngine } from '../../utils/sound.ts';
 import { recordMission } from '../../utils/daily.ts';
 import { recordPlayed, recordResult } from '../../utils/playerProgress.ts';
+import { BAG_EVENT, itemCount, useItem } from '../../utils/bag.ts';
 import { HelpButton, HowToPlayOverlay, PauseMenu, useHowTo } from '../GameChrome.tsx';
 import { MatchPaintingBg, MotionCharacter, type CharacterId, type MotionState } from '../CharacterSprites.tsx';
 import {
@@ -164,6 +165,21 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
   const [xpEarned, setXpEarned] = React.useState(0);
   const [charMotion, setCharMotion] = React.useState<'idle' | 'celebrate' | 'encourage'>('idle');
   const [pauseOpen, setPauseOpen] = React.useState(false);
+  const [peeking, setPeeking] = React.useState(false);
+  const [hints, setHints] = React.useState(() => itemCount('hint-token'));
+  React.useEffect(() => {
+    const onBag = () => setHints(itemCount('hint-token'));
+    window.addEventListener(BAG_EVENT, onBag);
+    return () => window.removeEventListener(BAG_EVENT, onBag);
+  }, []);
+  const useHint = () => {
+    if (phase !== 'playing' || peeking || lockRef.current) return;
+    if (!useItem('hint-token')) return;
+    press();
+    soundEngine.playNotify();
+    setPeeking(true);
+    later(() => setPeeking(false), 1400);
+  };
   const { howToOpen, openHowTo, closeHowTo } = useHowTo('memory', false);
   const seenRef = React.useRef<Map<number, string>>(new Map());
   const lockRef = React.useRef(false);
@@ -318,6 +334,14 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
           </button>
           <h1 className="aaa-gold-text s2-title">{isMy ? 'မှတ်ဉာဏ် ကတ်တွဲ' : 'Memory Match'}</h1>
           <span className="flex items-center gap-1.5 shrink-0">
+            {phase === 'playing' && hints > 0 && (
+              <button type="button" className="aaa-icon-btn bag-hint-btn" onClick={useHint}
+                disabled={peeking}
+                aria-label={isMy ? `အကြံပေး တိုကင် သုံးမည် — ကတ်အားလုံး ခဏပြမည် (${hints} ခု ရှိ)` : `Use hint token — peek at all cards (${hints} left)`}>
+                <Lightbulb className="h-5 w-5" />
+                <span className="bag-hint-count">{hints}</span>
+              </button>
+            )}
             <HelpButton lang={lang} onClick={openHowTo} />
             <button type="button" className="aaa-icon-btn" onClick={() => { press(); setPauseOpen(true); }}
               aria-label={isMy ? 'ခဏရပ်မည်' : 'Pause'}>
@@ -369,7 +393,7 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
         <div className="s2-memory-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, '--rows': Math.ceil(cards.length / cols) } as React.CSSProperties}>
           {cards.map((card, idx) => {
             const face = MEMORY_FACES.find((f) => f.id === card.faceId);
-            const faceUp = card.matched || flipped.includes(idx);
+            const faceUp = card.matched || flipped.includes(idx) || peeking;
             return (
               <button key={card.key} type="button"
                 className={`s2-card ${faceUp ? 'is-up' : ''} ${card.matched ? 'is-matched' : ''}`}

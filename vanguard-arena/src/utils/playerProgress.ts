@@ -3,6 +3,8 @@
    pure reducers can be unit-tested. Old saves with a removed 'proverb'
    game entry are ignored on load. */
 
+import { grantItem, itemCount, useItem } from './bag.ts';
+
 export type ProgressGameId = 'connect4' | 'tictactoe' | 'rps' | 'sakarhtar' | 'memory';
 export const PROGRESS_GAMES: ProgressGameId[] = ['connect4', 'tictactoe', 'rps', 'sakarhtar', 'memory'];
 
@@ -149,10 +151,13 @@ export function applyResult(
   p: PlayerProgress,
   game: ProgressGameId,
   outcome: MatchOutcome,
-  opts: { key?: string; memoryPerfect?: boolean; memoryFast?: boolean } = {},
-): { next: PlayerProgress; unlocked: string[] } {
-  if (opts.key && p.recordedKeys.includes(opts.key)) return { next: p, unlocked: [] };
-  return applyProgress(p, (d) => {
+  opts: { key?: string; memoryPerfect?: boolean; memoryFast?: boolean; shieldAvailable?: boolean } = {},
+): { next: PlayerProgress; unlocked: string[]; shieldUsed: boolean } {
+  if (opts.key && p.recordedKeys.includes(opts.key)) return { next: p, unlocked: [], shieldUsed: false };
+  // Streak shield: a loss with a live streak keeps the streak, once.
+  const shieldUsed = outcome === 'loss' && Boolean(opts.shieldAvailable)
+    && p.stats[game].currentStreak >= 2;
+  const res = applyProgress(p, (d) => {
     if (opts.key) d.recordedKeys = [...d.recordedKeys, opts.key].slice(-200);
     if (!d.playedGames.includes(game)) d.playedGames.push(game);
     const s = d.stats[game];
@@ -163,7 +168,7 @@ export function applyResult(
       s.bestStreak = Math.max(s.bestStreak, s.currentStreak);
     } else if (outcome === 'loss') {
       s.losses += 1;
-      s.currentStreak = 0;
+      if (!shieldUsed) s.currentStreak = 0;
     } else {
       s.draws += 1;
       s.currentStreak = 0;
@@ -171,6 +176,7 @@ export function applyResult(
     if (opts.memoryPerfect) d.memoryPerfect += 1;
     if (opts.memoryFast) d.memoryFast += 1;
   });
+  return { ...res, shieldUsed };
 }
 
 /* ---------------- storage-backed API ---------------- */
@@ -192,6 +198,8 @@ function commit(result: { next: PlayerProgress; unlocked: string[] }): string[] 
       window.dispatchEvent(new CustomEvent(ACHIEVEMENT_EVENT, { detail: result.unlocked }));
     }
   } catch { /* ignore */ }
+  // Achievement reward lands in the bag.
+  for (const _id of result.unlocked) grantItem('coin-pack');
   return result.unlocked;
 }
 
@@ -206,7 +214,11 @@ export function recordResult(
   outcome: MatchOutcome,
   opts: { key?: string; memoryPerfect?: boolean; memoryFast?: boolean } = {},
 ): string[] {
-  return commit(applyResult(loadProgress(), game, outcome, opts));
+  const res = applyResult(loadProgress(), game, outcome, {
+    ...opts, shieldAvailable: itemCount('streak-shield') > 0,
+  });
+  if (res.shieldUsed) useItem('streak-shield');
+  return commit(res);
 }
 
 export function recordQuizAnswer(correct: boolean): void {

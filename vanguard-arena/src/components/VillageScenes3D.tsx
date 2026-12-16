@@ -6,6 +6,7 @@ import type { OwlMood3D, RpsChoice3D } from './CharacterSprites.tsx';
 import { soundEngine } from '../utils/sound.ts';
 import { recordMission } from '../utils/daily.ts';
 import { recordQuizAnswer } from '../utils/playerProgress.ts';
+import { BAG_EVENT, itemCount, useItem } from '../utils/bag.ts';
 
 
 /* Illustrated RPS hands (SVG) — replaces emoji/glyph hands everywhere. */
@@ -828,6 +829,13 @@ export const WiseOwlTreeQuizScene: React.FC<{
   const [cheeringKidId, setCheeringKidId] = React.useState<string | null>(null);
   const [owlDiving, setOwlDiving] = React.useState(false);
   const [flashedOpt, setFlashedOpt] = React.useState<{ idx: number; correct: boolean | null } | null>(null);
+  const [eliminated, setEliminated] = React.useState<{ q: number; opts: number[] }>({ q: -1, opts: [] });
+  const [hints, setHints] = React.useState(() => itemCount('hint-token'));
+  React.useEffect(() => {
+    const onBag = () => setHints(itemCount('hint-token'));
+    window.addEventListener(BAG_EVENT, onBag);
+    return () => window.removeEventListener(BAG_EVENT, onBag);
+  }, []);
 
   /* Display-only countdown ring, read from the same deadline MatchArena uses. */
   const turnDeadline: number | null = typeof match.turnDeadline === 'number' ? match.turnDeadline : null;
@@ -851,8 +859,21 @@ export const WiseOwlTreeQuizScene: React.FC<{
   const isFinished = match.status === 'finished';
   const score = match.scores?.[currentUser.id] ?? 0;
 
+  const eliminatedOpts = eliminated.q === idx ? eliminated.opts : [];
+  const canHint = !isPvp && !isFinished && !alreadyAnswered && !flashedOpt
+    && typeof current.answerIndex === 'number' && hints > 0 && eliminatedOpts.length === 0;
+  const useQuizHint = () => {
+    if (!canHint || !useItem('hint-token')) return;
+    const wrong = opts.map((_, i) => i).filter((i) => i !== current.answerIndex);
+    // Eliminate two wrong options (keep at least one wrong + the answer).
+    const shuffled = [...wrong].sort(() => Math.random() - 0.5);
+    setEliminated({ q: idx, opts: shuffled.slice(0, Math.min(2, wrong.length - 1)) });
+    soundEngine.playNotify();
+    soundEngine.vibrate(12);
+  };
+
   const handleSelectOption = (oIdx: number) => {
-    if (flashedOpt || isFinished || alreadyAnswered) return;
+    if (flashedOpt || isFinished || alreadyAnswered || eliminatedOpts.includes(oIdx)) return;
     if (typeof current.answerIndex !== 'number') {
       setFlashedOpt({ idx: oIdx, correct: null });
       window.setTimeout(() => { setFlashedOpt(null); onAnswer(oIdx); }, 450);
@@ -990,7 +1011,16 @@ export const WiseOwlTreeQuizScene: React.FC<{
       </AnimatePresence>
 
       <section className="quiz-answer-section" style={{ perspective: 1000 }}>
-        <div className="quiz-answer-heading"><span>{isFinished ? (lang === 'my' ? 'ပွဲရလဒ်' : 'MATCH RESULT') : lang === 'my' ? 'အဖြေမှန်ကို ရွေးချယ်ပါ' : 'CHOOSE YOUR ANSWER'}</span><small>{isFinished ? (lang === 'my' ? 'အောင်မြင်မှု' : 'FINAL STANDING') : lang === 'my' ? 'တစ်ခုသာ ရွေးပါ' : 'SELECT ONE OPTION'}</small></div>
+        <div className="quiz-answer-heading"><span>{isFinished ? (lang === 'my' ? 'ပွဲရလဒ်' : 'MATCH RESULT') : lang === 'my' ? 'အဖြေမှန်ကို ရွေးချယ်ပါ' : 'CHOOSE YOUR ANSWER'}</span>
+          {canHint ? (
+            <button type="button" className="bag-quiz-hint" onClick={useQuizHint}
+              aria-label={lang === 'my' ? `အကြံပေး တိုကင် သုံးမည် — အဖြေမှား ၂ ခု ဖယ်မည် (${hints} ခု ရှိ)` : `Use hint token — remove 2 wrong answers (${hints} left)`}>
+              💡 {lang === 'my' ? 'အကြံပေး' : 'Hint'} ×{hints}
+            </button>
+          ) : (
+            <small>{isFinished ? (lang === 'my' ? 'အောင်မြင်မှု' : 'FINAL STANDING') : lang === 'my' ? 'တစ်ခုသာ ရွေးပါ' : 'SELECT ONE OPTION'}</small>
+          )}
+        </div>
         {isFinished ? (
           <motion.div initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="quiz-finish-panel v3d-plaque relative">
             <div className="quiz-finish-medal"><span>♛</span></div>
@@ -1009,12 +1039,14 @@ export const WiseOwlTreeQuizScene: React.FC<{
             {opts.map((opt, oIdx) => {
               const flash = flashedOpt?.idx === oIdx;
               const cls = flash ? (flashedOpt.correct === true ? 'is-correct' : flashedOpt.correct === false ? 'is-wrong' : 'is-selected') : '';
-              const dimmed = Boolean(flashedOpt) && !flash;
+              const isEliminated = eliminatedOpts.includes(oIdx);
+              const dimmed = (Boolean(flashedOpt) && !flash) || isEliminated;
               return (
                 <motion.button
                   key={`${idx}_${oIdx}`}
                   type="button"
-                  disabled={Boolean(flashedOpt)}
+                  disabled={Boolean(flashedOpt) || isEliminated}
+                  aria-hidden={isEliminated || undefined}
                   onClick={() => handleSelectOption(oIdx)}
                   className={`quiz-answer-card v3d-answer v3d-plaque ${cls}`}
                   style={{ transformPerspective: 850, minHeight: 60 }}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Check, Copy, Facebook, Gift, Lock, Play, Share2, Target, Users, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, BellRing, Check, Copy, Facebook, Gamepad2, Gift, Lock, Play, Share2, Swords, Target, Users, Volume2, VolumeX } from 'lucide-react';
 import type { GameType, LandingContent, Language, UserProfile } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
@@ -94,6 +94,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     return null;
   });
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
+  const [folder, setFolder] = React.useState<'arcade' | 'survival' | null>(
+    () => (selectedGame ? 'arcade' : null),
+  );
+  const [survivalInterest, setSurvivalInterest] = React.useState<boolean>(() => {
+    try { return localStorage.getItem('myanrena_survival_interest') === '1'; } catch { return false; }
+  });
   const [dailyOpen, setDailyOpen] = React.useState(false);
   const [shareOpen, setShareOpen] = React.useState(false);
   const [linkCopied, setLinkCopied] = React.useState(false);
@@ -222,6 +228,116 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </div>
         </header>
 
+        {folder === null && (
+          <div className="hall-folders">
+            <motion.button type="button" className="hall-folder hall-folder-arcade"
+              data-hall-folder="arcade"
+              initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: 'easeOut' }}
+              aria-label={isMy ? 'Arcade folder ဖွင့်မည် — ဂိမ်း ၅ ခု' : 'Open Arcade folder — 5 games'}
+              onClick={() => { pressFeedback(); setFolder('arcade'); }}>
+              <span className="hall-folder-tab" aria-hidden="true" />
+              <span className="hall-folder-chars" aria-hidden="true">
+                <MotionCharacter character="maputu" motion="hall-idle-bounce" className="hall-folder-char is-side" />
+                <MotionCharacter character="phothar" motion="hall-idle-sway" className="hall-folder-char is-main" />
+                <MotionCharacter character="owl" motion="hall-idle-flap" className="hall-folder-char is-side" />
+              </span>
+              <span className="hall-folder-plate">
+                <span className="hall-folder-name"><Gamepad2 className="h-6 w-6" /> Arcade</span>
+                <span className="hall-folder-sub">
+                  {isMy ? '၄ လုံးတန်း · X/O · ကျောက်-ကတ်-ကြေး · ဉာဏ်စမ်း · မှတ်ဉာဏ်' : '4 in a Row · X/O · RPS · Quiz · Memory'}
+                </span>
+                <span className="aaa-btn-gold hall-folder-open">
+                  <Play className="h-4 w-4 fill-current" />
+                  {isMy ? 'ဂိမ်း ၅ ခု ဖွင့်မည်' : 'Open 5 Games'}
+                </span>
+              </span>
+            </motion.button>
+
+            <motion.button type="button" className="hall-folder hall-folder-survival"
+              data-hall-folder="survival"
+              initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
+              aria-label={isMy ? 'Survival folder — မကြာမီ လာမည်' : 'Survival folder — coming soon'}
+              onClick={() => { pressFeedback(); setFolder('survival'); }}>
+              <span className="hall-folder-tab" aria-hidden="true" />
+              <span className="hall-folder-chars is-silhouette" aria-hidden="true">
+                <MotionCharacter character="rps-boy" motion="hall-idle-sway" className="hall-folder-char is-side" />
+                <MotionCharacter character="owl" motion="hall-idle-flap" className="hall-folder-char is-main" />
+                <MotionCharacter character="rps-girl" motion="hall-idle-bounce" className="hall-folder-char is-side" />
+              </span>
+              <span className="hall-folder-plate">
+                <span className="hall-folder-name"><Swords className="h-6 w-6" /> Survival</span>
+                <span className="hall-folder-sub">
+                  {isMy ? 'ရွာည အသက်ရှင်ရေး စွန့်စားခန်းများ' : 'Village-night survival adventures'}
+                </span>
+                <span className="hall-folder-soon">
+                  <Lock className="h-4 w-4" />
+                  {isMy ? 'မကြာမီ လာမည်' : 'Coming Soon'}
+                </span>
+              </span>
+            </motion.button>
+          </div>
+        )}
+
+        {folder === 'survival' && (
+          <div className="hall-survival" data-survival-layer>
+            <div className="hall-folder-bar">
+              <button type="button" className="s2-back" onClick={() => { pressFeedback(); setFolder(null); }}
+                aria-label={isMy ? 'ဂိမ်းခန်းမသို့ ပြန်မည်' : 'Back to Game Hall'}>
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> Survival</h2>
+              <span className="hall-folder-soon"><Lock className="h-3.5 w-3.5" /> {isMy ? 'မကြာမီ' : 'Soon'}</span>
+            </div>
+            <div className="hall-survival-stage" aria-hidden="true">
+              <span className="hall-survival-moon" />
+              <span className="hall-survival-chars">
+                <MotionCharacter character="phothar" motion="hall-idle-sway" className="hall-survival-char is-silhouette" />
+                <MotionCharacter character="owl" motion="hall-idle-flap" className="hall-survival-char is-hero" />
+                <MotionCharacter character="maputu" motion="hall-idle-bounce" className="hall-survival-char is-silhouette" />
+              </span>
+            </div>
+            <p className="hall-survival-copy">
+              {isMy
+                ? 'လမိုက်ညမှာ ရွာကို ကာကွယ်ပြီး အသက်ရှင်အောင် ကြိုးစားရမည့် Survival ဂိမ်းများ ပြင်ဆင်နေပါသည်။'
+                : 'Survival games are being prepared — defend the village and stay alive through the night.'}
+            </p>
+            <div className="hall-survival-teasers" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="hall-survival-teaser">
+                  <Lock className="h-5 w-5" />
+                  <span>???</span>
+                </span>
+              ))}
+            </div>
+            <button type="button"
+              className={`hall-survival-notify ${survivalInterest ? 'is-on' : ''}`}
+              aria-pressed={survivalInterest}
+              onClick={() => {
+                pressFeedback();
+                const next = !survivalInterest;
+                setSurvivalInterest(next);
+                try { localStorage.setItem('myanrena_survival_interest', next ? '1' : '0'); } catch { /* ignore */ }
+                if (next) soundEngine.playNotify();
+              }}>
+              {survivalInterest
+                ? <><Check className="h-5 w-5" /> {isMy ? 'စာရင်းသွင်းပြီး — ထွက်လျှင် အသိပေးမည်' : 'You’re on the list — we’ll let you know'}</>
+                : <><BellRing className="h-5 w-5" /> {isMy ? 'ထွက်လျှင် အသိပေးပါ' : 'Notify Me'}</>}
+            </button>
+          </div>
+        )}
+
+        {folder === 'arcade' && (
+          <>
+            <div className="hall-folder-bar">
+              <button type="button" className="s2-back" onClick={() => { pressFeedback(); setFolder(null); }}
+                aria-label={isMy ? 'ဂိမ်းခန်းမသို့ ပြန်မည်' : 'Back to Game Hall'}>
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <h2 className="aaa-gold-text hall-folder-title"><Gamepad2 className="h-5 w-5" /> Arcade</h2>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၅ ခု' : '5 games'}</span>
+            </div>
         <div className="hall-zones">
           {FULL_GAME_CARDS.map((game, index) => {
             const locked = Boolean(featureLocks?.[game.id]);
@@ -274,6 +390,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             );
           })}
         </div>
+          </>
+        )}
       </div>
       <DailyPanel lang={lang} open={dailyOpen} onClose={() => setDailyOpen(false)} />
     </section>

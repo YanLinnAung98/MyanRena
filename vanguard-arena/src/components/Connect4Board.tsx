@@ -87,7 +87,7 @@ const DiscFace: React.FC<{ cell: string; winning?: boolean; ghost?: boolean }> =
     style={{
       opacity: ghost ? 0.55 : 1,
       background: cell === 'P1'
-        ? 'radial-gradient(circle at 34% 28%, #fff7cc 0%, #fde047 34%, #f5b921 62%, #c07f08 86%, #8a5a05 100%)'
+        ? 'radial-gradient(circle at 34% 28%, #fff7cc 0%, var(--skin-disc-a, #fde047) 34%, var(--skin-disc-b, #f5b921) 62%, var(--skin-disc-c, #c07f08) 92%)'
         : 'radial-gradient(circle at 34% 28%, #ffe4e6 0%, #fb7185 32%, #e11d48 62%, #9f1239 86%, #6d0a26 100%)',
       boxShadow: winning
         ? '0 0 20px rgba(255,240,190,0.95), 0 6px 12px rgba(0,0,0,0.55), inset 0 -5px 9px rgba(0,0,0,0.38), inset 0 3px 5px rgba(255,255,255,0.55)'
@@ -398,8 +398,11 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
               <div className="absolute inset-x-2 -bottom-[11px] h-[13px] bg-gradient-to-b from-[#5b3f1e] to-[#261708] [clip-path:polygon(1.5%_0,98.5%_0,100%_100%,0_100%)]" aria-hidden="true" />
 
               <div
-                className="relative rounded-2xl p-[5px] sm:p-[6px] bg-gradient-to-b from-[#f3d48c] via-[#c79d4b] to-[#8c6827] shadow-[0_-10px_28px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,248,212,0.85)]"
-                style={{ transform: 'translateZ(16px)', transformStyle: 'preserve-3d' }}
+                className="relative rounded-2xl p-[5px] sm:p-[6px] shadow-[0_-10px_28px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,248,212,0.85)]"
+                style={{
+                  background: 'linear-gradient(180deg, var(--skin-board-a, #f3d48c), var(--skin-board-b, #c79d4b) 55%, var(--skin-board-c, #8c6827))',
+                  transform: 'translateZ(16px)', transformStyle: 'preserve-3d',
+                }}
               >
                 <div className="relative rounded-[12px] bg-[linear-gradient(165deg,#5d401e_0%,#422c13_40%,#31200e_74%,#241608_100%)] p-1.5 sm:p-2.5 shadow-[inset_0_5px_16px_rgba(0,0,0,0.75),inset_0_-2px_6px_rgba(255,214,140,0.16)]">
                   <div className="absolute inset-0 rounded-[12px] pointer-events-none bg-[repeating-linear-gradient(94deg,transparent_0_30px,rgba(0,0,0,0.14)_30px_31px,transparent_31px_62px,rgba(255,220,160,0.05)_62px_63px)]" />

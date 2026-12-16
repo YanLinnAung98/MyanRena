@@ -13,6 +13,7 @@ export interface DailyState {
 }
 
 import { recordDailyClaim } from './playerProgress.ts';
+import { grantItem } from './bag.ts';
 
 const KEY = 'myanrena_daily_v1';
 
@@ -96,6 +97,9 @@ export function claimDailyReward(): { state: DailyState; coins: number; xp: numb
   };
   saveDaily(next);
   recordDailyClaim(next.totalClaims, next.streak);
+  // Bag reward: a hint token every day, plus a streak shield on day 7.
+  grantItem('hint-token');
+  if (idx === 6) grantItem('streak-shield');
   return { state: next, coins: reward.coins, xp: reward.xp };
 }
 
@@ -122,6 +126,11 @@ export function claimMission(id: MissionId): { state: DailyState; coins: number;
     claimedMissions: [...s.claimedMissions, id],
   };
   saveDaily(next);
+  // Bag reward per mission.
+  const bagReward: Record<string, string> = {
+    play: 'hint-token', win: 'streak-shield', quiz: 'hint-token', newgame: 'coin-pack',
+  };
+  if (bagReward[id]) grantItem(bagReward[id]);
   return { state: next, coins: mission.coins, xp: mission.xp };
 }
 

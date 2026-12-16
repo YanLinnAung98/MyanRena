@@ -5,9 +5,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   AlertTriangle,
+  ArrowLeft,
   Award,
+  Backpack,
   Bell,
   CheckCheck,
+  ChevronRight,
   Clock,
   Gamepad2,
   Megaphone,
@@ -16,7 +19,6 @@ import {
   ShieldAlert,
   Swords,
   Trophy,
-  User,
   Users,
   Wifi,
   Wrench,
@@ -60,7 +62,11 @@ import { PlayerProfileModal } from './components/PlayerProfileModal.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
 import { SwUpdateBanner } from './components/ShareInstallPanel.tsx';
 import { AchievementToasts } from './components/GameChrome.tsx';
+import { BagToasts, BagView } from './components/BagView.tsx';
 import { recordPlayed, recordResult } from './utils/playerProgress.ts';
+import {
+  BAG_EVENT, bagBadgeCount, equippedSkinVars, grantItem, loadBag, type BagState,
+} from './utils/bag.ts';
 
 const AdminPanel = React.lazy(() =>
   import('./components/AdminPanel.tsx').then((m) => ({ default: m.AdminPanel }))
@@ -108,7 +114,7 @@ class GlobalErrorBoundary extends React.Component<
   }
 }
 
-type LobbyTab = 'lobby' | 'tournaments' | 'leaderboard' | 'social' | 'profile';
+type LobbyTab = 'lobby' | 'tournaments' | 'leaderboard' | 'social' | 'bag' | 'profile';
 const USE_SERVER_API = import.meta.env.VITE_USE_SERVER_API === 'true';
 
 function readStoredToken(): string | null {
@@ -166,8 +172,24 @@ function VanguardAppCore() {
     const d = loadDaily();
     return { coins: d.coins, xpBonus: d.xpBonus };
   });
+  const [bagBadge, setBagBadge] = React.useState(() => bagBadgeCount(loadBag()));
   const userRef = React.useRef<UserProfile | null>(null);
   userRef.current = user;
+
+  // Bag badge + equipped-skin CSS variables follow bag changes.
+  React.useEffect(() => {
+    const apply = (bag: BagState) => {
+      setBagBadge(bagBadgeCount(bag));
+      const vars = equippedSkinVars(bag);
+      for (const [k, v] of Object.entries(vars)) {
+        document.documentElement.style.setProperty(k, v);
+      }
+    };
+    apply(loadBag());
+    const onBag = (e: Event) => apply((e as CustomEvent<BagState>).detail);
+    window.addEventListener(BAG_EVENT, onBag);
+    return () => window.removeEventListener(BAG_EVENT, onBag);
+  }, []);
 
   const t = TRANSLATIONS[lang];
 
@@ -385,6 +407,9 @@ function VanguardAppCore() {
         .map((b) => (lang === 'my' ? b.nameMy : b.name));
       setLevelUp({ level: levelForXp(xp), tier: getRankInfo(xp).tier, frames, banners });
       soundEngine.playWin();
+      // Level-up reward lands in the bag.
+      grantItem('coin-pack');
+      grantItem('streak-shield');
     }
     if (xp !== seenXp) {
       try { localStorage.setItem(key, String(xp)); } catch { /* ignore */ }
@@ -856,7 +881,7 @@ function VanguardAppCore() {
     { id: 'tournaments', label: t.nav.tournaments, icon: <span className="nav-icon nav-icon-violet"><Swords className="w-6 h-6" /></span> },
     { id: 'leaderboard', label: t.nav.leaderboard, icon: <span className="nav-icon nav-icon-gold"><Trophy className="w-6 h-6" /></span> },
     { id: 'social', label: t.nav.social, icon: <span className="nav-icon nav-icon-emerald"><Users className="w-6 h-6" /></span>, badge: pendingFriendReqCount },
-    { id: 'profile', label: t.nav.profile, icon: <span className="nav-icon nav-icon-rose"><User className="w-6 h-6" /></span> },
+    { id: 'bag', label: lang === 'my' ? 'အိတ်' : 'Bag', icon: <span className="nav-icon nav-icon-rose"><Backpack className="w-6 h-6" /></span>, badge: bagBadge },
   ];
   // Phone bottom nav: Lobby is the raised center medallion.
   const mobileNavItems = [navItems[1], navItems[3], navItems[0], navItems[2], navItems[4]];
@@ -872,6 +897,17 @@ function VanguardAppCore() {
     setUser(enforced);
   };
 
+  // Bag wallet: opening packs / buying skins moves coins + XP on the profile.
+  const handleBagWallet = (deltaCoins: number, deltaXp: number) => {
+    const next = {
+      ...user,
+      coins: Math.max(0, (user.coins || 0) + deltaCoins),
+      xp: Math.max(0, (user.xp || 0) + deltaXp),
+    } as UserProfile;
+    saveActiveSessionUser(next);
+    setUser(next);
+  };
+
   return (
 
 
@@ -885,8 +921,9 @@ function VanguardAppCore() {
             <button
               type="button"
               onClick={() => goTab('profile')}
-              aria-label={lang === 'my' ? `ကိုယ်ရေးအချက်အလက် — ${user.displayName}` : `Profile — ${user.displayName}`}
-              className="aaa-player-plate flex min-w-0 items-center gap-2.5 rounded-2xl py-1.5 pl-1.5 pr-3 text-left cursor-pointer"
+              aria-label={lang === 'my' ? `ကိုယ်ရေးအချက်အလက် ဖွင့်မည် — ${user.displayName}` : `Open profile — ${user.displayName}`}
+              aria-current={activeTab === 'profile' ? 'page' : undefined}
+              className="aaa-player-plate aaa-press flex min-w-0 items-center gap-2.5 rounded-2xl py-1.5 pl-1.5 pr-2 text-left cursor-pointer"
             >
               <span className="relative shrink-0">
                 <AvatarWithFrame
@@ -924,6 +961,7 @@ function VanguardAppCore() {
                   {rankInfo.xpInLevel}/{rankInfo.xpForNextLevel} XP
                 </span>
               </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-amber-300/90" aria-hidden="true" />
             </button>
 
             <button
@@ -1161,15 +1199,40 @@ function VanguardAppCore() {
             onNotify={socket.pushToast}
             onChallengeByCode={(friendName, game) => setOnlineRoom({ game, autoCreate: true, challengeName: friendName })}
           />
-        ) : (
-          <ProfileView
+        ) : activeTab === 'bag' ? (
+          <BagView
             lang={lang}
-            token={token}
             user={user}
             frames={socket.frames}
             onUserUpdated={handleUserProfileUpdated}
+            onWallet={handleBagWallet}
             onNotify={socket.pushToast}
           />
+        ) : (
+          <div className="mr-profile-layer">
+            <div className="mr-profile-bar">
+              <button type="button" className="s2-back" onClick={() => goTab('lobby')}
+                aria-label={lang === 'my' ? 'ဂိမ်းခန်းမသို့ ပြန်မည်' : 'Back to Game Hall'}>
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <h1 className="aaa-gold-text mr-profile-bar-title">
+                {lang === 'my' ? 'ကိုယ်ရေးအချက်အလက်' : 'Profile'}
+              </h1>
+              <button type="button" className="aaa-icon-btn"
+                onClick={() => { hudPress(); setSettingsOpen(true); }}
+                aria-label={lang === 'my' ? 'ဂိမ်း ဆက်တင်' : 'Game Settings'}>
+                <Settings className="h-5 w-5" />
+              </button>
+            </div>
+            <ProfileView
+              lang={lang}
+              token={token}
+              user={user}
+              frames={socket.frames}
+              onUserUpdated={handleUserProfileUpdated}
+              onNotify={socket.pushToast}
+            />
+          </div>
         )}
       </main>
 
@@ -1191,14 +1254,14 @@ function VanguardAppCore() {
                 {[...levelUp.frames, ...levelUp.banners].join(' · ')}
                 <br />
                 {lang === 'my'
-                  ? 'Profile တွင် ရွေးချယ်တပ်ဆင်နိုင်ပါပြီ။'
-                  : 'Equip them in your Profile.'}
+                  ? 'အိတ်ထဲမှာ ရွေးချယ်တပ်ဆင်နိုင်ပါပြီ။'
+                  : 'Equip them from your Bag.'}
               </p>
             )}
             <div className="s2-ceremony-btns">
               <button type="button" className="aaa-btn-gold s2-btn"
-                onClick={() => { hudPress(); setLevelUp(null); setActiveTab('profile'); }}>
-                {lang === 'my' ? 'ပရိုဖိုင်တွင် ကြည့်မည်' : 'View in Profile'}
+                onClick={() => { hudPress(); setLevelUp(null); setActiveTab('bag'); }}>
+                {lang === 'my' ? '🎒 အိတ်တွင် ကြည့်မည်' : '🎒 View in Bag'}
               </button>
               <button type="button" className="aaa-btn-navy s2-btn"
                 onClick={() => { hudPress(); setLevelUp(null); }}>
@@ -1425,6 +1488,7 @@ function VanguardAppCore() {
 
       <ToastStack toasts={socket.toasts} />
       <AchievementToasts lang={lang} />
+      <BagToasts lang={lang} />
     </div>
   );
 }
