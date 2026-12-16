@@ -4677,3 +4677,14 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 @media (prefers-reduced-motion:reduce){.is-foam,.is-gauge.is-low .is-gauge-icon{animation:none}}
 .is-inv{flex-wrap:nowrap;gap:.25rem}
 .is-inv-item{white-space:nowrap}
+
+/* Island v3: transform-only world, crossfaded frames, cohesion */
+.is-stage{touch-action:none}
+.is-world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.is-canopy{position:absolute;pointer-events:none;z-index:14}
+.is-boy{left:0;top:0;will-change:transform;filter:none}
+.is-boy-layer{position:absolute;inset:0;background-repeat:no-repeat;will-change:opacity;
+  filter:saturate(1.02) contrast(1.01) sepia(.08) drop-shadow(0 3px 4px rgba(70,45,10,.28))}
+.is-boy-shadow{left:0;top:0;transform:none;background:radial-gradient(ellipse,rgba(40,30,10,.42),transparent 70%);filter:blur(2px);will-change:transform}
+.is-joy-knob{will-change:transform}
+.is-fog,.is-fx{width:100%;height:100%}
