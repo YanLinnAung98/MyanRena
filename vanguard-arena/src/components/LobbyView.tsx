@@ -10,6 +10,7 @@ import { ShopView } from './ShopView.tsx';
 import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { VillageDefense } from './games/VillageDefense.tsx';
+import { IslandSurvival } from './games/IslandSurvival.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
 import { copyShareLink, facebookShareUrl, nativeShare } from '../lib/share.ts';
 
@@ -101,10 +102,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   });
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
   const [defenseOpen, setDefenseOpen] = React.useState(false);
+  const [islandOpen, setIslandOpen] = React.useState(false);
   React.useEffect(() => {
-    onDefenseFullChange?.(defenseOpen);
+    onDefenseFullChange?.(defenseOpen || islandOpen);
     return () => onDefenseFullChange?.(false);
-  }, [defenseOpen, onDefenseFullChange]);
+  }, [defenseOpen, islandOpen, onDefenseFullChange]);
   const [folder, setFolder] = React.useState<'arcade' | 'survival' | null>(
     () => (selectedGame ? 'arcade' : null),
   );
@@ -144,6 +146,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const isMy = lang === 'my';
   const onlineCount = onlinePlayers.filter((player) => player?.online).length;
   const totalRooms = Array.isArray(openRooms) ? openRooms.length : 0;
+
+  if (islandOpen) return (
+    <IslandSurvival lang={lang} onBack={() => setIslandOpen(false)}
+      onWallet={onWallet} onNotify={onNotify} />
+  );
 
   if (defenseOpen) return (
     <VillageDefense lang={lang} onBack={() => setDefenseOpen(false)}
@@ -329,7 +336,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> Survival</h2>
-              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၁ ခု' : '1 game'}</span>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၂ ခု' : '2 games'}</span>
             </div>
             <div className="hall-survival-stage" aria-hidden="true">
               <span className="hall-survival-moon" />
@@ -344,14 +351,26 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 ? 'လမိုက်ညတိုင်း တောဝက်၊ မျောက်၊ သူခိုးနှင့် ကျားများ ရွာသို့ ချဉ်းကပ်လာမည်။ မီးပုံးတိုင်၊ ခြံစည်းရိုး၊ ကင်းတဲများ တည်ဆောက်ပြီး ရွာကို ကာကွယ်ပါ။'
                 : 'Every night boars, monkeys, thieves and tigers approach the village. Build lantern posts, fences and guard huts to defend it.'}
             </p>
-            <button type="button" className="aaa-btn-gold hall-survival-play" data-survival-game="village-defense"
-              aria-label={isMy ? 'ရွာကာကွယ်ရေး ကစားမည်' : 'Play Village Defense'}
-              onClick={() => { pressFeedback(); setDefenseOpen(true); }}>
-              <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-              {isMy ? 'ရွာကာကွယ်ရေး ကစားမည်' : 'Play Village Defense'}
-            </button>
+            <div className="hall-survival-games">
+              <button type="button" className="hall-survival-card" data-survival-game="village-defense"
+                aria-label={isMy ? 'ရွာကာကွယ်ရေး ကစားမည်' : 'Play Village Defense'}
+                onClick={() => { pressFeedback(); setDefenseOpen(true); }}>
+                <span className="is-emoji" aria-hidden="true">🏮</span>
+                {isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}
+                <small>{isMy ? 'ညတိုင်း ရွာကို ကာကွယ်ပါ' : 'Defend the village each night'}</small>
+                <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
+              </button>
+              <button type="button" className="hall-survival-card" data-survival-game="island-survival"
+                aria-label={isMy ? 'ကျွန်းပေါ် ရှင်သန်ရေး ကစားမည်' : 'Play Island Survival'}
+                onClick={() => { pressFeedback(); setIslandOpen(true); }}>
+                <span className="is-emoji" aria-hidden="true">🏝️</span>
+                {isMy ? 'ကျွန်းပေါ် ရှင်သန်ရေး' : 'Island Survival'}
+                <small>{isMy ? 'စုဆောင်း၊ စား၊ သောက်၊ ရှင်သန်ပါ' : 'Gather, eat, drink, survive'}</small>
+                <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
+              </button>
+            </div>
             <div className="hall-survival-teasers" aria-hidden="true">
-              {[0, 1].map((i) => (
+              {[0].map((i) => (
                 <span key={i} className="hall-survival-teaser">
                   <Lock className="h-5 w-5" />
                   <span>???</span>

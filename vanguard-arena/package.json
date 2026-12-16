@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/games/engine.test.ts src/games/stage2.test.ts src/games/stage3.test.ts src/data/myanmarTownships.test.ts src/data/myanmarTowns.test.ts src/lib/stage4.test.ts src/utils/playerProgress.test.ts src/utils/bag.test.ts src/utils/shop.test.ts src/games/villageDefense.test.ts",
+    "test": "tsx --test src/games/engine.test.ts src/games/stage2.test.ts src/games/stage3.test.ts src/data/myanmarTownships.test.ts src/data/myanmarTowns.test.ts src/lib/stage4.test.ts src/utils/playerProgress.test.ts src/utils/bag.test.ts src/utils/shop.test.ts src/games/villageDefense.test.ts src/games/islandSurvival.test.ts",
     "cap:resources": "node scripts/extract-android-resources.mjs",
     "cap:sync": "npm run build && npm run cap:resources && npx cap sync android"
   },
