@@ -1,6 +1,6 @@
 /* ရွာကာကွယ်ရေး Village Defense — pure tower-defense logic (unit-tested).
    Enemies walk right→left along 5 lanes toward the village. The player
-   builds lantern posts / fences / guard huts / shrines on a 5×7 grid with
+   builds lantern posts / fences / guard huts / watchtowers on a 5×7 grid with
    wood, then starts the night battle. Shop upgrades raise defense levels. */
 
 export const VD_LANES = 5;
@@ -20,7 +20,7 @@ export interface DefenseDef {
   rate: number;       // seconds between shots
   range: number;      // cells
   hp: number;
-  slowPct: number;    // lantern/shrine light scares enemies in range
+  slowPct: number;    // lantern/watchtower light scares enemies in range
 }
 
 export const DEFENSES: Record<DefenseType, DefenseDef> = {
@@ -40,8 +40,8 @@ export const DEFENSES: Record<DefenseType, DefenseDef> = {
     cost: 90, damage: 30, rate: 1.55, range: 4.0, hp: 150, slowPct: 0,
   },
   shrine: {
-    type: 'shrine', nameMy: 'ရွှေစေတီ', nameEn: 'Golden Shrine',
-    descMy: 'အလင်းလှိုင်းဖြင့် ပတ်ဝန်းကျင် ရန်သူအားလုံးကို ထိခိုက်စေသည်', descEn: 'Light pulses hurt all nearby enemies',
+    type: 'shrine', nameMy: 'မျှော်စင်', nameEn: 'Watchtower',
+    descMy: 'မျှော်စင်မီးဖြင့် ပတ်ဝန်းကျင် ရန်သူအားလုံးကို ထိခိုက်စေပြီး နှေးစေသည်', descEn: 'Tower light pulses hurt and slow all nearby enemies',
     cost: 140, damage: 16, rate: 1.9, range: 2.6, hp: 200, slowPct: 0.4,
   },
 };

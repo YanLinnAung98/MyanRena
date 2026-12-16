@@ -1,5 +1,5 @@
 /* ရွာကာကွယ်ရေး Village Defense — first Survival game.
-   Build phase: place lantern posts / fences / guard huts / shrines with wood.
+   Build phase: place lantern posts / fences / guard huts / watchtowers with wood.
    Battle phase: waves of boars, monkeys, thieves and tigers walk the lanes
    toward the village; defenses shoot, slow and block them. */
 import React from 'react';
@@ -21,13 +21,14 @@ import tigerImg from '../../assets/characters/vd-tiger.svg';
 import lanternImg from '../../assets/characters/vd-lantern-post.svg';
 import fenceImg from '../../assets/characters/vd-fence.svg';
 import hutImg from '../../assets/characters/vd-guard-hut.svg';
-import shrineImg from '../../assets/characters/vd-shrine.svg';
+import banyanImg from '../../assets/characters/vd-banyan.svg';
+import watchtowerImg from '../../assets/characters/vd-watchtower.svg';
 
 const ENEMY_IMG: Record<EnemyType, string> = {
   boar: boarImg, monkey: monkeyImg, thief: thiefImg, tiger: tigerImg,
 };
 const DEFENSE_IMG: Record<DefenseType, string> = {
-  lantern: lanternImg, fence: fenceImg, hut: hutImg, shrine: shrineImg,
+  lantern: lanternImg, fence: fenceImg, hut: hutImg, shrine: watchtowerImg,
 };
 const DEFENSE_ORDER: DefenseType[] = ['lantern', 'fence', 'hut', 'shrine'];
 const BEST_KEY = 'myanrena_vd_best_night';
@@ -244,14 +245,14 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
       </header>
 
       <div className="vd-board vd-iso" data-vd-board>
-        {/* 2.5D isometric village: pagoda shrine west, jungle edges east,
+        {/* 2.5D isometric village: banyan tree west, jungle edges east,
             diamond grid, depth-sorted sprites, lantern glow. */}
         <span className="vd-moon" aria-hidden="true" />
         <span className="vd-jungle vd-jungle-top" aria-hidden="true" />
         <span className="vd-jungle vd-jungle-bottom" aria-hidden="true" />
         <span className="vd-village-iso" aria-hidden="true"
           style={{ left: isoLeft(-0.7, 2), top: isoTop(-0.7, 2) }}>
-          <img src={shrineImg} alt="" draggable={false} className="vd-village-iso-img" />
+          <img src={banyanImg} alt="" draggable={false} className="vd-village-iso-img" />
           <span className="vd-village-hpbar"><i style={{ width: `${Math.max(0, st.villageHp) * 5}%` }} /></span>
         </span>
         {Array.from({ length: VD_LANES }, (_, lane) =>

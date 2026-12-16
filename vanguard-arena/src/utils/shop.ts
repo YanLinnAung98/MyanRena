@@ -52,7 +52,7 @@ export function shopCatalog(): ShopEntry[] {
     ['lantern', 'မီးပုံးတိုင်', 'Lantern Post', '🏮'],
     ['fence', 'ဝါးခြံစည်းရိုး', 'Bamboo Fence', '🎋'],
     ['hut', 'ကင်းတဲ', 'Guard Hut', '🛖'],
-    ['shrine', 'ရွှေစေတီ', 'Golden Shrine', '🛕'],
+    ['shrine', 'မျှော်စင်', 'Watchtower', '🗼'],
   ] as const).flatMap(([type, nameMy, nameEn, icon]) => [2, 3].map((level) => ({
     kind: 'upgrade' as ShopKind, id: `upgrade-${type}-${level}`,
     nameMy: `${nameMy} အဆင့် ${level}`, nameEn: `${nameEn} Lv.${level}`,
