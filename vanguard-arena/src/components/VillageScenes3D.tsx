@@ -896,7 +896,9 @@ export const WiseOwlTreeQuizScene: React.FC<{
             ? 'happy'
             : owlDiving || flashedOpt?.correct === false
               ? 'sad'
-              : 'asking') as OwlMood3D}
+              : timerUrgent || alreadyAnswered
+                ? 'thinking'
+                : 'asking') as OwlMood3D}
           label={lang === 'my' ? 'ပညာရှိ ဇီးကွက် 3D' : 'Wise Owl 3D'}
           className="absolute inset-0 w-full h-full"
         />

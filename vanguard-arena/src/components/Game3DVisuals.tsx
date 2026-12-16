@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'motion/react';
 import type { GameType } from '../types.ts';
-import { CHARACTER_IMAGES, MATCH_BG_IMAGES } from './CharacterSprites.tsx';
+import { MATCH_BG_IMAGES, MotionCharacter, type CharacterId, type MotionState } from './CharacterSprites.tsx';
 
 interface TiltCard3DProps {
   children: React.ReactNode;
@@ -350,11 +350,19 @@ export const CharacterPresence: React.FC<{
   className?: string;
 }> = ({ gameType, className = 'h-20 w-20' }) => {
   const norm = gameType === 'ttt' ? 'tictactoe' : gameType === 'sakar_htar' ? 'sakarhtar' : gameType;
-  const src = CHARACTER_IMAGES[norm as keyof typeof CHARACTER_IMAGES] || CHARACTER_IMAGES.sakarhtar;
+  const presence: Record<string, { character: CharacterId; motion: MotionState }> = {
+    connect4: { character: 'phothar', motion: 'c4-idle' },
+    tictactoe: { character: 'maputu', motion: 'ttt-idle' },
+    rps: { character: 'rps-kids', motion: 'hall-idle-duel' },
+    sakarhtar: { character: 'owl', motion: 'owl-idle' },
+    memory: { character: 'memory-girl', motion: 'memory-peek' },
+    proverb: { character: 'proverb-boy', motion: 'hall-idle-wave' },
+  };
+  const { character, motion } = presence[norm] || presence.sakarhtar;
   return (
     <span aria-hidden="true" className={`relative inline-grid place-items-end overflow-hidden rounded-full border-[3px] border-amber-200/80 shadow-[0_12px_28px_rgba(0,0,0,.55),inset_0_0_24px_rgba(242,200,120,.25)] ${className}`}
       style={{ background: 'radial-gradient(circle at 50% 30%, #2a4066 0%, #12233f 62%, #081120 100%)' }}>
-      <img src={src} alt="" draggable={false} className="char-presence-img" />
+      <MotionCharacter character={character} motion={motion} className="h-full w-full" />
     </span>
   );
 };

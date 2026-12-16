@@ -1273,32 +1273,59 @@ export function useArenaSocket({ token, lang, onUserUpdate, onKicked }: UseArena
           return;
         }
 
+        // Solo vs Ma Pu Tu: her reply is delayed so her thinking motion
+        // reads, then her stamp-pump lands with the O (like Pho Thar's
+        // thinking/dropping phases in Connect 4).
+        if (next.turnUserId === p2.id) return; // she is still thinking
         board[idx] = 'X';
-        let outcome = checkTTTWinner(board);
-        if (!outcome) {
-          const botPick = pickSmartTTTMove(board, next.difficulty || 'medium');
-          if (botPick >= 0) {
-            board[botPick] = 'O';
-            outcome = checkTTTWinner(board);
-          }
-        }
+        const playerOutcome = checkTTTWinner(board);
         next.tttBoard = board;
-        if (outcome) {
+        if (playerOutcome) {
           next.status = 'finished';
-          if (outcome === 'DRAW') {
+          if (playerOutcome === 'DRAW') {
             next.isDraw = true;
             soundEngine.playDraw();
             applyXpDelta('draw', next.id);
           } else {
-            const p1Won = outcome === 'X';
-            next.winnerId = p1Won ? p1.id : p2.id;
+            next.winnerId = p1.id;
             next.scores[next.winnerId] = (next.scores[next.winnerId] || 0) + 1;
-            if (p1Won) soundEngine.playWin();
-            else soundEngine.playLose();
-            applyXpDelta(p1Won ? 'win' : 'loss', next.id);
+            soundEngine.playWin();
+            applyXpDelta('win', next.id);
           }
+          setActiveMatch(next);
+          return;
         }
+        next.turnUserId = p2.id;
         setActiveMatch(next);
+        clearBotTimers();
+        const thinkSfx = window.setTimeout(() => soundEngine.playKidThinking(), 260);
+        const botTimer = window.setTimeout(() => {
+          setActiveMatch((prev: any) => {
+            if (!prev || prev.id !== next.id || prev.status !== 'active') return prev;
+            const botBoard: Array<string | null> = [...(prev.tttBoard || board)];
+            const botPick = pickSmartTTTMove(botBoard, prev.difficulty || next.difficulty || 'medium');
+            if (botPick < 0) return { ...prev, turnUserId: p1.id };
+            botBoard[botPick] = 'O';
+            soundEngine.playTilePlace();
+            const updated = { ...prev, tttBoard: botBoard, turnUserId: p1.id };
+            const outcome = checkTTTWinner(botBoard);
+            if (outcome) {
+              updated.status = 'finished';
+              if (outcome === 'DRAW') {
+                updated.isDraw = true;
+                window.setTimeout(() => soundEngine.playDraw(), 300);
+                applyXpDelta('draw', updated.id);
+              } else {
+                updated.winnerId = p2.id;
+                updated.scores = { ...updated.scores, [p2.id]: (updated.scores[p2.id] || 0) + 1 };
+                window.setTimeout(() => soundEngine.playLose(), 300);
+                applyXpDelta('loss', updated.id);
+              }
+            }
+            return updated;
+          });
+        }, 820);
+        botTimersRef.current.push(thinkSfx, botTimer);
         return;
       }
 

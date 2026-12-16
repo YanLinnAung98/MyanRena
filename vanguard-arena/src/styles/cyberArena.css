@@ -3841,3 +3841,175 @@ p { text-wrap: pretty; }
 .hall-titlebar>div:first-child{flex-shrink:0}
 @media (max-width:480px){.hall-title{font-size:1.25rem}}
 .hall-titlebar{position:relative;z-index:40}
+
+/* ===== Per-game natural character motion system (2026-12-16) =====
+   Transform/opacity only. Anticipation -> action -> overshoot settle,
+   squash-and-stretch, ground shadow scales with height. States are keyed
+   off [data-motion] so every game state is assertable headlessly. */
+.motion-wrap{perspective:700px}
+.motion-img{animation-delay:var(--motion-delay,0s);will-change:transform}
+.motion-shadow{will-change:transform,opacity}
+
+/* --- Connect 4: Maung Pho Thar --- */
+[data-motion="c4-idle"] .motion-img{animation:moBreatheSway 3.4s ease-in-out infinite}
+[data-motion="c4-thinking"] .motion-img{animation:moThinkTilt 1.5s ease-in-out infinite}
+[data-motion="c4-placing"] .motion-img{animation:moC4Place .5s cubic-bezier(.34,1.3,.5,1) both}
+[data-motion="c4-win"] .motion-img{animation:moJumpSpin 1.5s cubic-bezier(.34,1.2,.5,1) infinite}
+[data-motion="c4-lose"] .motion-img{animation:moDroop 2.6s ease-in-out infinite;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55)) saturate(.7) brightness(.88)}
+@keyframes moBreatheSway{0%,100%{transform:translateY(0) rotate(-.7deg) scale(1,1)}50%{transform:translateY(-.7%) rotate(.7deg) scale(1.006,1.02)}}
+@keyframes moThinkTilt{0%,100%{transform:rotate(-4deg) translateY(.4%) scale(1,.985)}30%{transform:rotate(-4.6deg) translateY(0)}55%{transform:rotate(3.4deg) translateY(-.8%) scale(1,1.01)}80%{transform:rotate(2.6deg) translateY(.2%)}}
+@keyframes moC4Place{0%{transform:rotate(0) translateY(0) scale(1,1)}30%{transform:rotate(-3.4deg) translateY(1.8%) scale(1.03,.93)}62%{transform:rotate(5deg) translateY(-1.4%) scale(.98,1.04)}80%{transform:rotate(3.6deg) translateY(.9%) scale(1.02,.96)}100%{transform:rotate(1deg) translateY(0) scale(1,1)}}
+@keyframes moJumpSpin{0%{transform:translateY(0) rotateY(0) scale(1.04,.92)}16%{transform:translateY(-9%) rotateY(150deg) scale(.97,1.05)}32%{transform:translateY(-10.5%) rotateY(300deg) scale(1,1.03)}46%{transform:translateY(0) rotateY(360deg) scale(1.05,.9)}60%{transform:translateY(-4.5%) rotateY(360deg) rotate(-3deg) scale(1,1.02)}74%{transform:translateY(0) rotateY(360deg) scale(1.03,.95)}88%,100%{transform:translateY(0) rotateY(360deg) scale(1,1)}}
+@keyframes moDroop{0%,100%{transform:rotate(-3.2deg) translateY(2.1%) scale(1,.965)}50%{transform:rotate(-4.4deg) translateY(2.7%) scale(1,.955)}}
+
+/* --- Tic-Tac-Toe: Ma Pu Tu --- */
+[data-motion="ttt-idle"] .motion-img{animation:moBounce 1.6s cubic-bezier(.34,1.4,.5,1) infinite}
+[data-motion="ttt-thinking"] .motion-img{animation:moThinkBounce 1.3s ease-in-out infinite}
+[data-motion="ttt-placing"] .motion-img{animation:moStamp .9s cubic-bezier(.34,1.3,.5,1) both}
+[data-motion="ttt-win"] .motion-img{animation:moTwirl 1.4s cubic-bezier(.34,1.25,.5,1) infinite}
+[data-motion="ttt-lose"] .motion-img{animation:moPoutDroop 2.4s ease-in-out infinite;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55)) saturate(.75) brightness(.9)}
+[data-motion="ttt-draw"] .motion-img{animation:moShrug 2.2s ease-in-out infinite}
+@keyframes moBounce{0%,100%{transform:translateY(0) scale(1.03,.95)}18%{transform:translateY(-3.2%) scale(.98,1.04)}36%{transform:translateY(0) scale(1.035,.94)}50%{transform:translateY(-1.4%) scale(1,1.015)}64%{transform:translateY(0) scale(1.015,.98)}80%{transform:translateY(-.4%) scale(1,1)}}
+@keyframes moThinkBounce{0%,100%{transform:rotate(-3.6deg) translateY(0) scale(1,.98)}50%{transform:rotate(3.6deg) translateY(-1.6%) scale(1,1.02)}}
+@keyframes moStamp{0%{transform:translateY(0) scale(1,1) rotate(0)}18%{transform:translateY(-3.4%) scale(.97,1.05) rotate(-2.4deg)}32%{transform:translateY(1.6%) scale(1.06,.9) rotate(3.2deg)}48%{transform:translateY(-2.2%) scale(.99,1.03) rotate(-1deg)}66%{transform:translateY(.5%) scale(1.02,.97)}100%{transform:translateY(0) scale(1,1) rotate(0)}}
+@keyframes moTwirl{0%{transform:translateY(0) rotateY(0) scale(1.04,.92)}20%{transform:translateY(-8%) rotateY(190deg) scale(.97,1.05)}40%{transform:translateY(0) rotateY(360deg) scale(1.05,.9)}56%{transform:translateY(-3.6%) rotateY(360deg) rotate(3deg)}72%{transform:translateY(0) rotateY(360deg) scale(1.02,.97)}86%,100%{transform:translateY(-.6%) rotateY(360deg) rotate(-1.4deg) scale(1,1)}}
+@keyframes moPoutDroop{0%,100%{transform:rotate(3deg) translateY(1.9%) scale(.985,.96)}25%{transform:rotate(1.6deg) translateY(2.3%) scale(.98,.955)}55%{transform:rotate(3.8deg) translateY(1.7%) scale(.99,.965)}}
+@keyframes moShrug{0%,100%{transform:rotate(-1.6deg) translateY(0) scale(1,1)}30%{transform:rotate(1.6deg) translateY(-1.8%) scale(1.01,1.02)}55%{transform:rotate(0) translateY(.4%) scale(1.02,.97)}}
+
+/* --- Rock Paper Scissors kids --- */
+[data-motion="rps-ready"] .motion-img{animation:moReadyBounce .9s cubic-bezier(.34,1.4,.5,1) infinite}
+[data-motion="rps-pump"] .motion-img{animation:moFistPump .95s ease-in-out both}
+[data-motion="rps-reveal-win"] .motion-img{animation:moRevealWin 1.7s cubic-bezier(.34,1.25,.5,1) infinite}
+[data-motion="rps-reveal-lose"] .motion-img{animation:moRevealLose 1.7s ease-in-out infinite}
+[data-motion="rps-reveal-draw"] .motion-img{animation:moRevealDraw 1.7s ease-in-out infinite}
+@keyframes moReadyBounce{0%,100%{transform:translateY(0) scale(1.04,.93) rotate(calc(var(--lunge,1)*1.6deg))}45%{transform:translateY(-3.6%) scale(.97,1.05) rotate(calc(var(--lunge,1)*-1.2deg))}70%{transform:translateY(-.6%) scale(1.01,.99)}}
+@keyframes moFistPump{0%{transform:translateY(0) scale(1,1) rotate(0)}14%{transform:translateY(2.4%) scale(1.05,.9) rotate(calc(var(--lunge,1)*3deg))}30%{transform:translateY(-2.6%) scale(.97,1.05) rotate(calc(var(--lunge,1)*-2deg))}47%{transform:translateY(2.4%) scale(1.05,.9) rotate(calc(var(--lunge,1)*3deg))}63%{transform:translateY(-2.6%) scale(.97,1.05) rotate(calc(var(--lunge,1)*-2deg))}80%{transform:translateY(2.6%) scale(1.06,.89) rotate(calc(var(--lunge,1)*3.4deg))}100%{transform:translateY(-1.6%) scale(.98,1.04) rotate(calc(var(--lunge,1)*-2.6deg))}}
+@keyframes moRevealWin{0%{transform:translateX(0) translateY(1.6%) scale(1.04,.93)}20%{transform:translateX(calc(var(--lunge,1)*13%)) translateY(-1%) scale(1.05,1.02) rotate(calc(var(--lunge,1)*5deg))}38%{transform:translateX(calc(var(--lunge,1)*5%)) translateY(-8.5%) scale(.97,1.05) rotate(calc(var(--lunge,1)*-3deg))}54%{transform:translateX(calc(var(--lunge,1)*3%)) translateY(0) scale(1.05,.9)}70%{transform:translateX(calc(var(--lunge,1)*2%)) translateY(-4%) rotate(2.4deg)}86%,100%{transform:translateX(0) translateY(-.6%) rotate(-1.4deg) scale(1,1)}}
+@keyframes moRevealLose{0%{transform:translateX(0) translateY(1.6%) scale(1.04,.93)}20%{transform:translateX(calc(var(--lunge,1)*13%)) translateY(-1%) scale(1.05,1.02) rotate(calc(var(--lunge,1)*5deg))}40%{transform:translateX(calc(var(--lunge,1)*-9%)) translateY(.8%) rotate(calc(var(--lunge,1)*-7deg)) scale(.98,.96)}56%{transform:translateX(calc(var(--lunge,1)*-11%)) translateY(1.8%) rotate(calc(var(--lunge,1)*-4deg)) scale(.99,.95)}72%{transform:translateX(calc(var(--lunge,1)*-9%)) translateY(2.2%) rotate(calc(var(--lunge,1)*-6deg)) scale(.985,.95)}100%{transform:translateX(calc(var(--lunge,1)*-8%)) translateY(2%) rotate(calc(var(--lunge,1)*-5deg)) scale(.99,.955)}}
+@keyframes moRevealDraw{0%{transform:translateX(0) translateY(1.6%) scale(1.04,.93)}20%{transform:translateX(calc(var(--lunge,1)*12%)) translateY(-1%) rotate(calc(var(--lunge,1)*5deg))}42%{transform:translateX(calc(var(--lunge,1)*-3%)) translateY(-2.6%) rotate(calc(var(--lunge,1)*-3deg))}64%{transform:translateX(0) translateY(0) scale(1.03,.95)}100%{transform:translateX(0) translateY(-.8%) rotate(1.4deg)}}
+
+/* --- Wise Owl: quiz + proverbs (blink-feel = brief whole-body dip) --- */
+[data-motion="owl-idle"] .motion-img{animation:moOwlIdle 3.8s ease-in-out infinite}
+[data-motion="owl-thinking"] .motion-img{animation:moOwlThink 1.6s ease-in-out infinite}
+[data-motion="owl-correct"] .motion-img{animation:moOwlFlap 1.05s cubic-bezier(.34,1.3,.5,1) infinite}
+[data-motion="owl-wrong"] .motion-img{animation:moOwlShake 1.7s ease-in-out infinite}
+@keyframes moOwlIdle{0%,100%{transform:rotate(-1.7deg) translateY(0) scale(1,1)}42%{transform:rotate(1.7deg) translateY(-1.3%) scale(1.004,1.012)}86%{transform:rotate(-.8deg) translateY(-.3%) scale(1,1)}91%{transform:rotate(-.8deg) translateY(.2%) scale(1.01,.962)}95%{transform:rotate(-1.2deg) translateY(0) scale(1,1)}}
+@keyframes moOwlThink{0%,100%{transform:rotate(-6deg) translateY(.3%)}28%{transform:rotate(-6.8deg) translateY(0)}58%{transform:rotate(5deg) translateY(-1.2%)}82%{transform:rotate(3.8deg) translateY(-.4%)}}
+@keyframes moOwlFlap{0%{transform:translateY(0) scale(1.05,.92) rotate(0)}18%{transform:translateY(-6.5%) scale(1.09,1.02) rotate(-3deg)}34%{transform:translateY(-4%) scale(.93,1.05) rotate(3deg)}50%{transform:translateY(-7%) scale(1.09,1.02) rotate(-2.4deg)}68%{transform:translateY(0) scale(1.05,.92)}84%{transform:translateY(-2.6%) scale(1.04,1) rotate(1.6deg)}100%{transform:translateY(0) scale(1,1)}}
+@keyframes moOwlShake{0%{transform:rotate(0) translateY(0)}8%{transform:rotate(-7deg) translateY(.6%)}18%{transform:rotate(6.4deg) translateY(.6%)}28%{transform:rotate(-5deg) translateY(1%)}38%{transform:rotate(3.6deg) translateY(1.2%)}50%,100%{transform:rotate(-2deg) translateY(1.8%) scale(1,.97)}}
+
+/* --- Memory Match: Mee Mee --- */
+[data-motion="memory-idle"] .motion-img{animation:moBreatheSway 2.9s ease-in-out infinite}
+[data-motion="memory-peek"] .motion-img{animation:moPeek 1.5s ease-in-out infinite}
+[data-motion="memory-celebrate"] .motion-img{animation:moTwirl 1.25s cubic-bezier(.34,1.25,.5,1) infinite}
+[data-motion="memory-encourage"] .motion-img{animation:moEncourage 1.8s ease-in-out infinite}
+@keyframes moPeek{0%,100%{transform:rotate(-3.4deg) translateX(-2.5%) translateY(-.6%) scale(.99,1.03)}50%{transform:rotate(3.8deg) translateX(2.5%) translateY(-1.6%) scale(.99,1.04)}}
+@keyframes moEncourage{0%,100%{transform:rotate(-2deg) translateY(0) scale(1,1)}25%{transform:rotate(1deg) translateY(-2%) scale(1,1.02)}45%{transform:rotate(2.6deg) translateY(.4%) scale(1.02,.97)}70%{transform:rotate(-1deg) translateY(-1.2%)}}
+
+/* --- Hall distinct idles + tap reaction --- */
+[data-motion="hall-idle-sway"] .motion-img{animation:moBreatheSway 3.8s ease-in-out infinite}
+[data-motion="hall-idle-bounce"] .motion-img{animation:moBounce 1.9s cubic-bezier(.34,1.4,.5,1) infinite}
+[data-motion="hall-idle-duel"] .motion-img{animation:moDuelRock 1.7s ease-in-out infinite}
+[data-motion="hall-idle-flap"] .motion-img{animation:moHallFlap 2.3s ease-in-out infinite}
+[data-motion="hall-idle-peek"] .motion-img{animation:moPeek 2.4s ease-in-out infinite}
+[data-motion="hall-idle-wave"] .motion-img{animation:moWave 2.1s ease-in-out infinite}
+[data-motion="hall-happy"] .motion-img{animation:moHallHappy .92s cubic-bezier(.34,1.35,.5,1) both}
+@keyframes moDuelRock{0%,100%{transform:rotate(-2.3deg) translateY(0) scale(1.02,.97)}50%{transform:rotate(2.3deg) translateY(-2.4%) scale(.99,1.03)}}
+@keyframes moHallFlap{0%,100%{transform:translateY(0) scale(1,1) rotate(-1.2deg)}30%{transform:translateY(-3.4%) scale(1.07,1.01) rotate(1.2deg)}55%{transform:translateY(-1.4%) scale(.95,1.03) rotate(-.6deg)}78%{transform:translateY(-2.8%) scale(1.06,1.01) rotate(1deg)}}
+@keyframes moWave{0%,100%{transform:rotate(-4.2deg) translateY(0)}25%{transform:rotate(3.6deg) translateY(-2.2%) scale(1,1.02)}50%{transform:rotate(-3.4deg) translateY(-.6%)}75%{transform:rotate(3deg) translateY(-1.8%)}}
+@keyframes moHallHappy{0%{transform:translateY(0) scale(1.06,.9) rotateY(0)}26%{transform:translateY(-10%) scale(.96,1.06) rotateY(170deg)}48%{transform:translateY(-3%) scale(1,1.03) rotateY(340deg)}64%{transform:translateY(0) scale(1.06,.9) rotateY(360deg)}82%{transform:translateY(-4%) scale(1,1.02) rotateY(360deg) rotate(-2.6deg)}100%{transform:translateY(0) scale(1,1) rotateY(360deg)}}
+
+/* --- Ground shadow sync: shrinks + fades as the character leaves ground --- */
+[data-motion="ttt-idle"] .motion-shadow,[data-motion="hall-idle-bounce"] .motion-shadow{animation:moShadowBounce 1.6s ease-in-out infinite}
+[data-motion="hall-idle-bounce"] .motion-shadow{animation-duration:1.9s}
+[data-motion="rps-ready"] .motion-shadow{animation:moShadowBounce .9s ease-in-out infinite;animation-delay:var(--motion-delay,0s)}
+[data-motion="rps-pump"] .motion-shadow{animation:moShadowPump .95s ease-in-out both}
+[data-motion="c4-win"] .motion-shadow,[data-motion="ttt-win"] .motion-shadow,
+[data-motion="memory-celebrate"] .motion-shadow{animation:moShadowJump 1.5s ease-in-out infinite}
+[data-motion="ttt-win"] .motion-shadow{animation-duration:1.4s}
+[data-motion="memory-celebrate"] .motion-shadow{animation-duration:1.25s}
+[data-motion="rps-reveal-win"] .motion-shadow{animation:moShadowReveal 1.7s ease-in-out infinite}
+[data-motion="owl-correct"] .motion-shadow{animation:moShadowFlap 1.05s ease-in-out infinite}
+[data-motion="hall-happy"] .motion-shadow{animation:moShadowHappy .92s ease-in-out both}
+[data-motion="c4-lose"] .motion-shadow,[data-motion="ttt-lose"] .motion-shadow,
+[data-motion="rps-reveal-lose"] .motion-shadow{transform:translateX(-50%) scaleX(1.12);opacity:.9}
+@keyframes moShadowBounce{0%,100%{transform:translateX(-50%) scaleX(1.06);opacity:.95}20%{transform:translateX(-50%) scaleX(.8);opacity:.6}38%{transform:translateX(-50%) scaleX(1.08);opacity:1}52%{transform:translateX(-50%) scaleX(.9);opacity:.75}}
+@keyframes moShadowPump{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.9}14%,47%,80%{transform:translateX(-50%) scaleX(1.12);opacity:1}30%,63%{transform:translateX(-50%) scaleX(.82);opacity:.62}}
+@keyframes moShadowJump{0%,46%,74%,100%{transform:translateX(-50%) scaleX(1.05);opacity:.95}24%,60%{transform:translateX(-50%) scaleX(.68);opacity:.45}}
+@keyframes moShadowReveal{0%,54%,100%{transform:translateX(-50%) scaleX(1.05);opacity:.95}38%,70%{transform:translateX(-50%) scaleX(.7);opacity:.5}}
+@keyframes moShadowFlap{0%,68%,100%{transform:translateX(-50%) scaleX(1.05);opacity:.95}26%,50%{transform:translateX(-50%) scaleX(.74);opacity:.55}}
+@keyframes moShadowHappy{0%,64%,100%{transform:translateX(-50%) scaleX(1.06);opacity:.95}30%,82%{transform:translateX(-50%) scaleX(.66);opacity:.42}}
+
+/* --- Props / FX --- */
+.motion-disc{position:absolute;right:9%;top:30%;width:clamp(1.7rem,9%,3.4rem);aspect-ratio:1;border-radius:50%;z-index:2;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#fda4af,#f43f5e 58%,#881337);
+  border:2px solid rgba(255,240,200,.85);box-shadow:0 8px 18px rgba(0,0,0,.55),inset 0 -4px 8px rgba(0,0,0,.35)}
+[data-motion="c4-thinking"] .motion-disc{animation:moDiscToss 1.5s ease-in-out infinite}
+[data-motion="c4-placing"] .motion-disc{animation:moDiscRelease .5s ease-in both}
+@keyframes moDiscToss{0%,100%{transform:translateY(0) rotate(0)}38%{transform:translateY(-130%) rotate(200deg)}62%{transform:translateY(-150%) rotate(300deg)}86%{transform:translateY(-12%) rotate(350deg)}}
+@keyframes moDiscRelease{0%{transform:translate(0,0) rotate(0);opacity:1}30%{transform:translate(-14%,16%) rotate(-40deg);opacity:1}62%{transform:translate(34%,-46%) rotate(120deg);opacity:1}100%{transform:translate(88%,150%) rotate(260deg);opacity:0}}
+.motion-stamp{position:absolute;right:4%;top:14%;z-index:2;pointer-events:none;width:clamp(2.2rem,24%,4.2rem);aspect-ratio:1;
+  display:grid;place-items:center;border-radius:50%;font-weight:900;font-size:clamp(.8rem,4.5vw,1.5rem);color:#fff7e0;
+  background:radial-gradient(circle at 36% 28%,#fda4af,#e11d48 58%,#881337);
+  border:2.5px solid rgba(255,240,200,.9);box-shadow:0 10px 22px rgba(0,0,0,.55);
+  animation:moStampProp .9s cubic-bezier(.34,1.3,.5,1) both}
+@keyframes moStampProp{0%{transform:translateY(0) rotate(-14deg) scale(1)}18%{transform:translateY(-70%) rotate(-6deg) scale(1.06)}32%{transform:translateY(90%) rotate(8deg) scale(1.12,.86)}48%{transform:translateY(-24%) rotate(2deg) scale(1)}72%{transform:translateY(6%) rotate(0)}100%{transform:translateY(0);opacity:.92}}
+.motion-confetti{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:3}
+.motion-confetti i{position:absolute;left:50%;top:6%;width:9px;height:14px;border-radius:2px;opacity:0;
+  animation:moConfetti 1.5s ease-in infinite;animation-delay:var(--cd,0s)}
+@keyframes moConfetti{0%{transform:translate(0,0) rotate(0);opacity:0}12%{opacity:1}55%{transform:translate(calc(var(--cx)*1.15),190px) rotate(340deg);opacity:1}100%{transform:translate(var(--cx),330px) rotate(560deg);opacity:0}}
+.motion-count{position:absolute;left:50%;top:17%;transform:translateX(-50%);z-index:4;display:flex;gap:.45rem;pointer-events:none}
+.motion-count i{width:2rem;height:2rem;display:grid;place-items:center;border-radius:50%;font-style:normal;font-weight:900;
+  color:#3a2408;background:radial-gradient(circle at 36% 28%,#fff3d6,#e8b45a 58%,#9a641f);
+  border:2px solid rgba(255,240,200,.95);box-shadow:0 8px 20px rgba(0,0,0,.55);opacity:.28;transform:scale(.8);
+  animation:moCountPop .32s cubic-bezier(.2,1.7,.4,1) both}
+.motion-count i:nth-child(2){animation-delay:.3s}.motion-count i:nth-child(3){animation-delay:.6s}
+@keyframes moCountPop{0%{opacity:.28;transform:scale(.8)}55%{opacity:1;transform:scale(1.28)}100%{opacity:1;transform:scale(1.05)}}
+.motion-encourage{position:absolute;top:4%;right:8%;z-index:2;pointer-events:none;color:#fda4af;font-size:1.3rem;
+  text-shadow:0 0 14px rgba(244,63,94,.9);animation:moHeartFloat 1.8s ease-in-out infinite}
+@keyframes moHeartFloat{0%,100%{transform:translateY(0) scale(1);opacity:.75}50%{transform:translateY(-14px) scale(1.22);opacity:1}}
+.motion-sparkles{z-index:3}
+
+/* --- Hall tap targets: character greets, nameplate/PLAY enters game --- */
+.hall-zone{cursor:default}
+.hall-char-btn{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;
+  background:none;border:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:1.2rem}
+.hall-char-btn:focus-visible{outline:2px solid #f2c878;outline-offset:-2px}
+.hall-char-btn:active .motion-img{animation-duration:.5s}
+.hall-motion-wrap{height:100%;width:100%}
+.hall-motion-wrap .motion-img{height:100%;max-height:100%;width:auto;max-width:97%}
+button.hall-nameplate{cursor:pointer;font:inherit;color:inherit;width:100%}
+button.hall-nameplate:focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
+button.hall-nameplate:disabled{cursor:not-allowed;filter:saturate(.55)}
+button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
+
+/* --- Stage 2 presence (memory companion / proverb owl / setup / ceremony) --- */
+.s2-presence{display:flex;align-items:center;justify-content:center;gap:.7rem;height:4.7rem;flex-shrink:0;margin-top:.35rem}
+.s2-presence-char{height:100%;width:3.6rem;flex-shrink:0}
+.s2-presence-bubble{max-width:17rem;padding:.42rem .85rem;border-radius:1rem;border:1.5px solid rgba(242,200,120,.55);
+  background:linear-gradient(180deg,rgba(36,24,8,.9),rgba(13,18,34,.92));color:#ffe9b8;
+  font-size:.88rem;font-weight:800;line-height:1.4;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.s2-owl-wrap{height:7.2rem;width:5.4rem;flex-shrink:0}
+.s2-setup-char{height:min(34dvh,15rem);width:min(46vw,10rem)}
+.s2-ceremony-char{height:8.5rem;width:6.5rem}
+@media (max-height:700px){
+  .s2-presence{height:3.7rem}
+  .s2-owl-wrap{height:5.4rem;width:4.2rem}
+  .s2-setup-char{height:min(26dvh,10rem)}
+  .s2-ceremony-char{height:6.5rem}
+}
+
+/* Reduced motion: every character state stays readable, nothing moves. */
+@media (prefers-reduced-motion:reduce){
+  .motion-img,.motion-shadow,.motion-disc,.motion-stamp,.motion-encourage,
+  .motion-sparkles,.char-sparkles,.motion-think{animation:none!important}
+  .motion-confetti,.motion-count{display:none!important}
+  .hall-char-btn:active .motion-img{animation:none!important}
+}
+.hall-zone:active{transform:none}
+.hall-char-btn{align-items:stretch}
+.hall-char-btn .hall-zone-char{height:100%}
+
+.s2-memory-grid{grid-template-rows:repeat(var(--rows,4),minmax(0,1fr));align-content:stretch}
+.s2-card{height:100%;width:auto;max-width:100%;justify-self:center}
+.s2-presence-char{width:4.3rem}

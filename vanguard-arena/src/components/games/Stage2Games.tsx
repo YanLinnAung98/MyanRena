@@ -4,7 +4,7 @@ import { ArrowLeft, Bot, Clock, MousePointerClick, Play, RotateCcw, Trophy, User
 import type { Language } from '../../types.ts';
 import { soundEngine } from '../../utils/sound.ts';
 import { recordMission } from '../../utils/daily.ts';
-import { CHARACTER_IMAGES, MatchPaintingBg } from '../CharacterSprites.tsx';
+import { MatchPaintingBg, MotionCharacter, type CharacterId, type MotionState } from '../CharacterSprites.tsx';
 import {
   MEMORY_FACES, MEMORY_LEVELS, PROVERB_QUESTION_SECONDS,
   BOT_PROVERB_SKILL, botMemoryPick, buildMemoryDeck, buildProverbSet,
@@ -58,10 +58,10 @@ const FaceIcon: React.FC<{ faceId: string }> = ({ faceId }) => {
 
 const SetupShell: React.FC<{
   lang: Language; titleMy: string; titleEn: string; descMy: string; descEn: string;
-  sprite: string; mode: Stage2Mode; setMode: (m: Stage2Mode) => void;
+  character: CharacterId; charMotion: MotionState; mode: Stage2Mode; setMode: (m: Stage2Mode) => void;
   difficulty: Stage2Difficulty; setDifficulty: (d: Stage2Difficulty) => void;
   onBack: () => void; onStart: () => void;
-}> = ({ lang, titleMy, titleEn, descMy, descEn, sprite, mode, setMode, difficulty, setDifficulty, onBack, onStart }) => {
+}> = ({ lang, titleMy, titleEn, descMy, descEn, character, charMotion, mode, setMode, difficulty, setDifficulty, onBack, onStart }) => {
   const isMy = lang === 'my';
   const modes: Array<{ id: Stage2Mode; my: string; en: string; icon: React.ReactNode }> = [
     { id: 'solo', my: 'တစ်ဦးတည်း', en: 'Solo', icon: <User className="h-5 w-5" /> },
@@ -81,7 +81,7 @@ const SetupShell: React.FC<{
           <span className="s2-head-spacer" />
         </header>
         <div className="s2-setup">
-          <img src={sprite} alt="" draggable={false} className="s2-setup-sprite" />
+          <MotionCharacter character={character} motion={charMotion} className="s2-setup-char" />
           <p className="s2-desc">{isMy ? descMy : descEn}</p>
           <div className="s2-choice-row" role="group" aria-label={isMy ? 'ကစားပုံ' : 'Mode'}>
             {modes.map((m) => (
@@ -110,8 +110,9 @@ const SetupShell: React.FC<{
 
 const Ceremony: React.FC<{
   lang: Language; headlineMy: string; headlineEn: string; detail: string; xp: number;
+  character: CharacterId; charMotion: MotionState;
   onAgain: () => void; onBack: () => void;
-}> = ({ lang, headlineMy, headlineEn, detail, xp, onAgain, onBack }) => {
+}> = ({ lang, headlineMy, headlineEn, detail, xp, character, charMotion, onAgain, onBack }) => {
   const isMy = lang === 'my';
   return (
     <motion.div className="s2-ceremony" role="dialog" aria-modal="true"
@@ -121,6 +122,7 @@ const Ceremony: React.FC<{
         initial={{ scale: 0.85, y: 30 }} animate={{ scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 220, damping: 20 }}>
         <div className="s2-sparkles" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div>
+        <MotionCharacter character={character} motion={charMotion} className="s2-ceremony-char" />
         <Trophy className="s2-trophy" aria-hidden="true" />
         <h2 className="aaa-gold-text s2-ceremony-title">{isMy ? headlineMy : headlineEn}</h2>
         <p className="s2-ceremony-detail">{detail}</p>
@@ -152,6 +154,7 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
   const [moves, setMoves] = React.useState(0);
   const [seconds, setSeconds] = React.useState(0);
   const [xpEarned, setXpEarned] = React.useState(0);
+  const [charMotion, setCharMotion] = React.useState<'idle' | 'celebrate' | 'encourage'>('idle');
   const seenRef = React.useRef<Map<number, string>>(new Map());
   const lockRef = React.useRef(false);
   const awardedRef = React.useRef(false);
@@ -172,7 +175,7 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
   const start = () => {
     setCards(buildMemoryDeck(difficulty));
     setFlipped([]); setTurn(1); setScores([0, 0]); setMoves(0); setSeconds(0);
-    setXpEarned(0);
+    setXpEarned(0); setCharMotion('idle');
     seenRef.current = new Map();
     lockRef.current = false;
     awardedRef.current = false;
@@ -214,6 +217,8 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
       setFlipped([]);
       if (isMatch) {
         soundEngine.playQuizCorrect();
+        setCharMotion('celebrate');
+        later(() => setCharMotion('idle'), 1400);
         const nextCards = currentCards.map((c, i) => (i === a || i === b ? { ...c, matched: true } : c));
         const nextScores: [number, number] = currentTurn === 1
           ? [currentScores[0] + 1, currentScores[1]]
@@ -230,6 +235,8 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
         }
       } else {
         soundEngine.playQuizWrong();
+        setCharMotion('encourage');
+        later(() => setCharMotion('idle'), 1700);
         if (mode === 'solo') return;
         const nextTurn: 1 | 2 = currentTurn === 1 ? 2 : 1;
         setTurn(nextTurn);
@@ -263,7 +270,7 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
 
   if (phase === 'setup') {
     return (
-      <SetupShell lang={lang} sprite={CHARACTER_IMAGES.rpsGirl}
+      <SetupShell lang={lang} character="memory-girl" charMotion="memory-peek"
         titleMy="မှတ်ဉာဏ် ကတ်တွဲ" titleEn="Memory Match"
         descMy="မြန်မာ့ပုံရိပ်ကတ်များကို လှန်၍ အတွဲတူအောင် ရှာပါ။ အတွဲရလျှင် ထပ်လှန်ခွင့်ရသည်။"
         descEn="Flip the Myanmar picture cards and find every matching pair. A match earns another turn."
@@ -321,7 +328,21 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
           </p>
         )}
 
-        <div className="s2-memory-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
+        <div className="s2-presence" aria-live="polite">
+          <MotionCharacter character="memory-girl"
+            motion={phase === 'done' || charMotion === 'celebrate' ? 'memory-celebrate'
+              : charMotion === 'encourage' ? 'memory-encourage'
+              : flipped.length === 1 ? 'memory-peek' : 'memory-idle'}
+            label={isMy ? 'မီးမီး' : 'Mee Mee'} className="s2-presence-char" />
+          <p className="s2-presence-bubble">
+            {charMotion === 'celebrate' ? (isMy ? 'အတွဲတွေ့ပြီ! တော်လိုက်တာ!' : 'Pair found! Well done!')
+              : charMotion === 'encourage' ? (isMy ? 'မတူဘူး… ဆက်ကြိုးစားပါ!' : 'Not a pair… keep going!')
+              : flipped.length === 1 ? (isMy ? 'တူတာကို ရှာကြည့်ပါ…' : 'Now find its match…')
+              : (isMy ? 'ကတ်တစ်ခု လှန်ကြည့်ပါ!' : 'Flip a card to start!')}
+          </p>
+        </div>
+
+        <div className="s2-memory-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, '--rows': Math.ceil(cards.length / cols) } as React.CSSProperties}>
           {cards.map((card, idx) => {
             const face = MEMORY_FACES.find((f) => f.id === card.faceId);
             const faceUp = card.matched || flipped.includes(idx);
@@ -350,7 +371,7 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
       </div>
 
       {phase === 'done' && (
-        <Ceremony lang={lang} headlineMy={winnerText.my} headlineEn={winnerText.en}
+        <Ceremony lang={lang} character="memory-girl" charMotion="memory-celebrate" headlineMy={winnerText.my} headlineEn={winnerText.en}
           detail={mode === 'solo'
             ? (isMy ? `${moves} ကြိမ် · ${seconds} စက္ကန့်ဖြင့် အတွဲအားလုံး ရှာတွေ့ပါပြီ` : `All pairs found in ${moves} moves · ${seconds}s`)
             : `${playerName} ${scores[0]} — ${scores[1]} ${p2Name}`}
@@ -467,7 +488,7 @@ const ProverbGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardX
 
   if (phase === 'setup') {
     return (
-      <SetupShell lang={lang} sprite={CHARACTER_IMAGES.sakarhtar}
+      <SetupShell lang={lang} character="owl" charMotion="owl-idle"
         titleMy="မြန်မာ့ စကားပုံ" titleEn="Myanmar Proverbs"
         descMy="ပညာရှိ ဇီးကွက်က စကားပုံ ၁၀ ခု မေးမည်။ အဓိပ္ပာယ်မှန်ကို ရွေးပြီး ရှင်းလင်းချက်ကို ဖတ်ပါ။"
         descEn="The Wise Owl asks 10 proverbs. Choose the true meaning and read the explanation."
@@ -519,7 +540,10 @@ const ProverbGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardX
         )}
 
         <div className="s2-proverb-stage">
-          <img src={CHARACTER_IMAGES.sakarhtar} alt="" draggable={false} className="s2-owl" />
+          <MotionCharacter character="owl"
+            motion={picked !== null ? (picked === current.answerIndex ? 'owl-correct' : 'owl-wrong')
+              : secondsLeft <= 5 ? 'owl-thinking' : 'owl-idle'}
+            label={isMy ? 'ပညာရှိ ဇီးကွက်' : 'Wise Owl'} className="s2-owl-wrap" />
           <div className="s2-proverb-card aaa-frame">
             <p className="s2-proverb-label">{isMy ? 'စကားပုံ၏ အဓိပ္ပာယ်မှန်မှာ…' : 'This proverb means…'}</p>
             <p className="s2-proverb-text">“{isMy ? current.item.proverbMy : current.item.proverbEn}”</p>
@@ -559,7 +583,7 @@ const ProverbGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardX
       </div>
 
       {phase === 'done' && (
-        <Ceremony lang={lang} headlineMy={winnerText.my} headlineEn={winnerText.en}
+        <Ceremony lang={lang} character="owl" charMotion={correctCount[0] >= Math.ceil(questions.length / 2) ? 'owl-correct' : 'owl-idle'} headlineMy={winnerText.my} headlineEn={winnerText.en}
           detail={mode === 'solo'
             ? (isMy ? `${questions.length} ခုတွင် ${correctCount[0]} ခု မှန် · ${scores[0]} မှတ်` : `${correctCount[0]}/${questions.length} correct · ${scores[0]} pts`)
             : `${playerName} ${scores[0]} — ${scores[1]} ${p2Name}`}

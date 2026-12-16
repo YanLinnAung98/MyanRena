@@ -155,7 +155,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
   const opponentName = isPvp ? (opponent?.displayName || getTicTacToeBotName(lang, match?.difficulty)) : getTicTacToeBotName(lang, match?.difficulty);
   const currentName = currentPlayer?.displayName || (lang === 'my' ? 'သင်' : 'You');
   const isFinished = match?.status === 'finished';
-  const isMyTurn = !isFinished && (!isPvp || match?.turnUserId === currentUserId);
+  const isMyTurn = !isFinished && (!match?.turnUserId || match.turnUserId === currentUserId);
   const isDraw = Boolean(match?.isDraw);
   const didWin = match?.winnerId === currentUserId;
   const mySymbol: 'X' | 'O' = players[0]?.id && players[0].id !== currentUserId ? 'O' : 'X';
@@ -184,17 +184,20 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
   // 3D Ma Pu Tu mood: dances on her win, cries on loss, thinks on her
   // turn, placing gesture right after a piece lands.
   const filledCount = board.filter(Boolean).length;
-  const prevFilledRef = useRef(filledCount);
+  const prevBoardRef = useRef<Array<string | null>>(board);
   const [placing, setPlacing] = useState(false);
   useEffect(() => {
-    if (filledCount > prevFilledRef.current && !isFinished) {
+    const prev = prevBoardRef.current;
+    // Stamp-pump only when Ma Pu Tu (the opponent) places her mark, so the
+    // pump lands in sync with her X/O stamp — not on the player's move.
+    const opponentStamped = board.some((cell, i) => cell && !prev[i] && cell !== mySymbol);
+    prevBoardRef.current = board;
+    if (opponentStamped && !isFinished) {
       setPlacing(true);
       const t = window.setTimeout(() => setPlacing(false), 900);
-      prevFilledRef.current = filledCount;
       return () => window.clearTimeout(t);
     }
-    prevFilledRef.current = filledCount;
-  }, [filledCount, isFinished]);
+  }, [board, isFinished, mySymbol]);
   const kidMood3D: KidMood3D = isFinished
     ? isDraw ? 'draw' : didWin ? 'lose' : 'win'
     : placing ? 'placing'
@@ -406,7 +409,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
 
         {/* Ma Pu Tu standing in the scene */}
         <div className="flex flex-col items-center gap-1 w-[7.5rem] sm:w-52 shrink-0 self-center">
-          <MaPuTu3D mood={kidMood3D} label={opponentName}
+          <MaPuTu3D mood={kidMood3D} label={opponentName} stampSymbol={mySymbol === 'X' ? 'O' : 'X'}
             className="w-full h-[36dvh] sm:h-[48dvh] max-h-[430px]" />
           <span className="max-w-full truncate px-2.5 py-1 rounded-full bg-[#0c1734]/80 border border-amber-200/30 text-xs font-semibold text-amber-50">{opponentName}</span>
         </div>

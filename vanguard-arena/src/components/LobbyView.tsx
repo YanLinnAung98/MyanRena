@@ -5,7 +5,7 @@ import type { GameType, LandingContent, Language, UserProfile } from '../types.t
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
 import { GameArenaSetupView } from './GameArenaSetupView.tsx';
-import { Hall3D, CHARACTER_IMAGES } from './CharacterSprites.tsx';
+import { Hall3D, MotionCharacter, type CharacterId, type MotionState } from './CharacterSprites.tsx';
 import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
@@ -72,6 +72,17 @@ const CHAR_NAMES: Record<string, { my: string; en: string }> = {
   proverb: { my: 'သားသားနှင့်', en: 'with Thar Thar' },
 };
 
+/* Each hall character idles in its own way; tapping the character (not the
+   nameplate/PLAY) triggers a happy reaction + sound without navigating. */
+const HALL_CHARACTERS: Record<string, { character: CharacterId; idle: MotionState }> = {
+  connect4: { character: 'phothar', idle: 'hall-idle-sway' },
+  tictactoe: { character: 'maputu', idle: 'hall-idle-bounce' },
+  rps: { character: 'rps-kids', idle: 'hall-idle-duel' },
+  sakarhtar: { character: 'owl', idle: 'hall-idle-flap' },
+  memory: { character: 'memory-girl', idle: 'hall-idle-peek' },
+  proverb: { character: 'proverb-boy', idle: 'hall-idle-wave' },
+};
+
 export const LobbyView: React.FC<LobbyViewProps> = ({
   lang, currentUser, onlinePlayers = [], featureLocks, queuedGame, openRooms,
   onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp, onOpenOnlineRoom,
@@ -83,6 +94,16 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [linkCopied, setLinkCopied] = React.useState(false);
   const [daily, setDaily] = React.useState<DailyState>(() => loadDaily());
   const [muted, setMuted] = React.useState(() => soundEngine.isMuted());
+  const [happyGame, setHappyGame] = React.useState<string | null>(null);
+  const happyTimer = React.useRef<number | null>(null);
+  const greetCharacter = (gameId: string) => {
+    if (gameId === 'sakarhtar') soundEngine.playNotify(); else soundEngine.playKidHappy();
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(14);
+    setHappyGame(gameId);
+    if (happyTimer.current) window.clearTimeout(happyTimer.current);
+    happyTimer.current = window.setTimeout(() => setHappyGame(null), 960);
+  };
+  React.useEffect(() => () => { if (happyTimer.current) window.clearTimeout(happyTimer.current); }, []);
   React.useEffect(() => {
     const onDaily = (e: Event) => setDaily((e as CustomEvent<DailyState>).detail);
     window.addEventListener('myanrena-daily', onDaily);
@@ -203,22 +224,37 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             const hallTitle = isMy ? HALL_TITLES[game.id].my : HALL_TITLES[game.id].en;
             const charName = isMy ? CHAR_NAMES[game.id].my : CHAR_NAMES[game.id].en;
             return (
-              <motion.button
+              <motion.div
                 key={game.id}
-                type="button"
                 initial={{ opacity: 0, y: 22 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.42, delay: 0.06 + index * 0.09, ease: 'easeOut' }}
-                disabled={locked}
-                aria-label={locked ? `${title} — ${isMy ? 'ပိတ်ထားသည်' : 'locked'}` : `${isMy ? 'ကစားမည်' : 'Play'} ${title}`}
-                onClick={() => { if (locked) return; pressFeedback(); if (game.id === 'memory' || game.id === 'proverb') setSelectedStage2(game.id); else setSelectedGame(game.id as GameType); }}
                 className="hall-zone"
+                data-hall-game={game.id}
               >
-                <span className="hall-zone-char" aria-hidden="true">
-                  <span className="hall-podium" />
-                  <img src={CHARACTER_IMAGES[game.id]} alt="" draggable={false} className="hall-char-sprite" />
-                </span>
-                <span className="hall-nameplate">
+                <button
+                  type="button"
+                  className="hall-char-btn"
+                  aria-label={isMy ? `${charName.replace(/နှင့်$/, '')}ကို နှုတ်ဆက်မည်` : `Say hello to the ${title} character`}
+                  onClick={() => greetCharacter(game.id)}
+                >
+                  <span className="hall-zone-char" aria-hidden="true">
+                    <span className="hall-podium" />
+                    <MotionCharacter
+                      character={HALL_CHARACTERS[game.id].character}
+                      motion={happyGame === game.id ? 'hall-happy' : HALL_CHARACTERS[game.id].idle}
+                      delay={happyGame === game.id ? 0 : -index * 0.55}
+                      className="hall-motion-wrap"
+                    />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={locked}
+                  aria-label={locked ? `${title} — ${isMy ? 'ပိတ်ထားသည်' : 'locked'}` : `${isMy ? 'ကစားမည်' : 'Play'} ${title}`}
+                  onClick={() => { if (locked) return; pressFeedback(); if (game.id === 'memory' || game.id === 'proverb') setSelectedStage2(game.id); else setSelectedGame(game.id as GameType); }}
+                  className="hall-nameplate"
+                >
                   <GameBadgeIcon gameType={game.id} className="hall-nameplate-icon" />
                   <span className="hall-plate-text">
                     <span className="hall-game-title">{hallTitle}</span>
@@ -228,8 +264,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     {locked ? <Lock className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
                     {locked ? (isMy ? 'ပိတ်ထားသည်' : 'Locked') : isMy ? 'ကစားမည်' : 'PLAY'}
                   </span>
-                </span>
-              </motion.button>
+                </button>
+              </motion.div>
             );
           })}
         </div>
