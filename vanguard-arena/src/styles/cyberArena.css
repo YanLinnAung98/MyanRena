@@ -4298,3 +4298,136 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
   .vd-chip[data-vd-hp] b{display:none}
   .vd-title{font-size:.95rem}
 }
+
+/* ===== Village Defense v2: painted scene (paths, walk cycles, clean HUD) ===== */
+.vd2-screen{position:relative;height:100dvh;min-height:0;overflow:hidden;background:#060d1d}
+.vd2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vd2-backdrop{position:absolute;inset:0;background-size:cover;background-position:center;
+  filter:blur(26px) brightness(.45) saturate(1.1);transform:scale(1.15)}
+.vd2-stage{position:relative;height:100%;margin-inline:auto;overflow:hidden;
+  width:min(100%,calc(100dvh * 0.5714));box-shadow:0 0 60px rgba(0,0,0,.7)}
+.vd2-bg{position:absolute;max-width:none;pointer-events:none;user-select:none}
+.vd2-vignette{position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(2,6,16,.42) 100%),
+    linear-gradient(180deg,rgba(2,6,16,.34),transparent 14%,transparent 82%,rgba(2,6,16,.4))}
+.vd2-firefly{position:absolute;width:5px;height:5px;border-radius:50%;z-index:4;pointer-events:none;
+  background:radial-gradient(circle,#fff3b0,rgba(246,200,90,.0) 70%);
+  box-shadow:0 0 8px 2px rgba(255,220,130,.55);opacity:0;animation:vd2Firefly 6s ease-in-out infinite}
+@keyframes vd2Firefly{0%,100%{opacity:0;transform:translate(0,0)}25%{opacity:.95}
+  50%{opacity:.35;transform:translate(14px,-18px)}75%{opacity:.9;transform:translate(-8px,-30px)}}
+.vd2-slot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer;padding:0;
+  border:2px solid rgba(255,233,168,.85);
+  background:radial-gradient(ellipse at center,rgba(255,214,120,.30),rgba(246,183,60,.10) 62%,transparent 74%);
+  box-shadow:0 0 14px rgba(246,183,60,.45),inset 0 0 12px rgba(255,220,140,.35);
+  -webkit-tap-highlight-color:transparent;animation:vd2SlotPulse 1.8s ease-in-out infinite;
+  transition:opacity .6s}
+@keyframes vd2SlotPulse{0%,100%{box-shadow:0 0 8px rgba(246,183,60,.35),inset 0 0 8px rgba(255,220,140,.25)}
+  50%{box-shadow:0 0 20px rgba(246,183,60,.7),inset 0 0 16px rgba(255,220,140,.5)}}
+.vd2-slot:active{background:radial-gradient(ellipse at center,rgba(255,233,168,.55),transparent 74%)}
+.vd2-slot.has-defense{border-color:transparent;background:transparent;box-shadow:none;animation:none}
+.vd2-slot.is-battle{opacity:.15;animation:none}
+.vd2-slot.is-battle.has-defense{opacity:1}
+.vd2-defense,.vd2-enemy{position:absolute;transform:translate(-50%,-96%);pointer-events:none}
+.vd2-sprite{position:absolute;inset:0;display:block;
+  filter:drop-shadow(0 6px 7px rgba(0,0,0,.45)) saturate(1.04) brightness(.97)}
+.vd2-shadow{position:absolute;left:8%;right:8%;bottom:-3%;height:11%;border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.52),transparent 70%)}
+.vd2-enemy.is-hit .vd2-sprite{filter:brightness(1.85) drop-shadow(0 0 10px rgba(255,220,130,.9))}
+.vd2-glow{position:absolute;left:50%;top:26%;width:170%;aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,205,110,.5),rgba(242,169,75,.18) 46%,transparent 70%);
+  animation:vd2Flicker 2.6s ease-in-out infinite}
+@keyframes vd2Flicker{0%,100%{opacity:.72}18%{opacity:.95}34%{opacity:.8}52%{opacity:1}71%{opacity:.78}86%{opacity:.92}}
+.vd2-pulse{position:absolute;left:50%;top:88%;width:150%;aspect-ratio:2.4;transform:translate(-50%,-50%);
+  border-radius:50%;border:3px solid rgba(255,233,168,.85);pointer-events:none;
+  animation:vd2PulseRing .55s ease-out both}
+@keyframes vd2PulseRing{0%{opacity:.95;scale:.35}100%{opacity:0;scale:1.5}}
+.vd2-guard{position:absolute;left:76%;top:99%;display:block;pointer-events:none;
+  background-repeat:no-repeat;background-size:800% 100%;
+  filter:drop-shadow(0 5px 6px rgba(0,0,0,.5));
+  animation:vd2GuardWalk .72s steps(1) infinite}
+@keyframes vd2GuardWalk{0%{background-position:0% 0}25%{background-position:14.285% 0}
+  50%{background-position:28.571% 0}75%{background-position:42.857% 0}100%{background-position:0% 0}}
+.vd2-guard.is-attacking{animation:none}
+.vd2-tracers{position:absolute;inset:0;pointer-events:none;z-index:350}
+.vd2-hpbar{position:absolute;left:14%;right:14%;bottom:-7px;height:4px;border-radius:999px;
+  background:rgba(0,0,0,.65);overflow:hidden;z-index:5}
+.vd2-hpbar i{display:block;height:100%;background:#34d399;transition:width .2s}
+.vd2-enemy-hp{bottom:auto;top:-8px;left:20%;right:20%}
+.vd2-enemy-hp i{background:#f43f5e}
+.vd2-level{position:absolute;top:0;right:0;z-index:6;background:rgba(10,18,40,.88);color:#ffe9a8;
+  border:1px solid rgba(242,200,120,.6);border-radius:999px;padding:0 .35rem;font-size:.6rem;font-weight:900}
+.vd2-hud-top{position:absolute;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;gap:.45rem;
+  padding:calc(.55rem + env(safe-area-inset-top,0px)) .7rem .4rem;pointer-events:none}
+.vd2-pill{display:inline-flex;align-items:center;gap:.38rem;pointer-events:auto;
+  background:rgba(8,16,38,.78);border:1.5px solid rgba(242,200,120,.55);color:#ffe9b8;
+  border-radius:999px;padding:.34rem .75rem;font-weight:900;backdrop-filter:blur(4px);
+  box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.vd2-pill-sep{width:1px;height:1.05rem;background:rgba(242,200,120,.45)}
+.vd2-hud-spacer{flex:1}
+.vd2-exit{pointer-events:auto;display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;
+  cursor:pointer;color:#ffe9b8;background:rgba(8,16,38,.78);
+  border:1.5px solid rgba(242,200,120,.55);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.vd2-exit:active{transform:scale(.94)}
+.vd2-dock{position:absolute;left:0;right:0;bottom:0;z-index:500;
+  padding:.35rem .65rem calc(.6rem + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,transparent,rgba(4,9,22,.55) 34%,rgba(4,9,22,.88))}
+.vd2-dock-row{display:flex;align-items:center;gap:.5rem;min-height:2.7rem}
+.vd2-hint{flex:1;min-width:0;margin:0;color:#e8dcc0;font-size:.76rem;font-weight:700;line-height:1.35;
+  text-shadow:0 2px 6px rgba(0,0,0,.9);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vd2-start{display:inline-flex;align-items:center;gap:.4rem;flex-shrink:0;
+  padding:.68rem 1.15rem;border-radius:999px;font-weight:900;font-size:.95rem;cursor:pointer;
+  box-shadow:0 10px 26px rgba(246,183,60,.4)}
+.vd2-start:active{transform:scale(.97)}
+.vd2-ctl{display:inline-flex;align-items:center;gap:.25rem;flex-shrink:0;cursor:pointer;
+  padding:.55rem .85rem;border-radius:999px;font-weight:900;color:#ffe9b8;
+  background:rgba(10,20,46,.88);border:1.5px solid rgba(242,200,120,.55)}
+.vd2-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:.3rem}
+.vd2-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:.02rem;cursor:pointer;
+  padding:.3rem .15rem .38rem;border-radius:1rem;color:#ffe9b8;
+  background:linear-gradient(180deg,rgba(24,40,78,.94),rgba(8,16,38,.96));
+  border:2px solid rgba(242,200,120,.38);box-shadow:0 10px 24px rgba(0,0,0,.5);
+  -webkit-tap-highlight-color:transparent}
+.vd2-card:active{transform:scale(.97)}
+.vd2-card.is-selected{border-color:#ffe9a8;box-shadow:0 0 0 2px rgba(242,200,120,.55),0 0 22px rgba(246,183,60,.45)}
+.vd2-card.cant-afford{filter:saturate(.35) brightness(.72)}
+.vd2-card-img{display:block;width:3.1rem;height:3.32rem;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+.vd2-card-name{font-size:.7rem;font-weight:900;line-height:1.25;text-align:center;white-space:nowrap}
+.vd2-card-cost{display:inline-flex;align-items:center;gap:.18rem;font-size:.76rem;font-weight:900;color:#a7f3d0}
+@media (max-height:700px){
+  .vd2-card-img{width:2.4rem;height:2.57rem}.vd2-hint{font-size:.7rem}
+  .vd2-dock-row{min-height:2.35rem}.vd2-start{padding:.55rem .95rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .vd2-firefly,.vd2-slot,.vd2-glow,.vd2-guard{animation:none!important}
+}
+/* VD v2 fixes: z-scale under HUD/dock/overlay, compact dock, nowrap pills */
+.vd2-tracers{z-index:300}
+.vd2-stage .vd-floater{z-index:450}
+.vd2-stage .vd-wave-banner{z-index:460}
+.vd2-screen .vd-overlay{z-index:600}
+.vd2-screen .vd-chat-arrow{z-index:650}
+.vd2-screen .vd-chat-panel{z-index:660}
+.vd2-pill{white-space:nowrap;flex-shrink:0}
+.vd2-pill .vd-hearts svg{width:.9rem;height:.9rem}
+.vd2-card-img{width:2.55rem;height:2.73rem}
+.vd2-dock-row{min-height:2.45rem}
+.vd2-hint{-webkit-line-clamp:2}
+@media (max-height:700px){
+  .vd2-card-img{width:1.95rem;height:2.09rem}
+  .vd2-card-name{font-size:.64rem}
+  .vd2-dock-row{min-height:2.1rem}
+  .vd2-hint{display:none}
+  .vd2-dock-row{justify-content:flex-end}
+  .vd2-pill{padding:.28rem .55rem;gap:.28rem}
+  .vd2-exit{width:2.2rem;height:2.2rem}
+}
+.vd2-dock{pointer-events:none}
+.vd2-card,.vd2-start,.vd2-ctl{pointer-events:auto}
+.vd2-slot{border-color:rgba(255,233,168,.62)}
+.vd2-dock-row{position:absolute;left:.65rem;right:.65rem;bottom:calc(100% + .15rem)}
+.vd2-card-img{width:2.35rem;height:2.52rem}
+@media (max-height:700px){.vd2-card-img{width:1.8rem;height:1.93rem}}
+
+.vd2-defense .vd2-hpbar{left:30%;right:30%}
