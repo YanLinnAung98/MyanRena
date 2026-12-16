@@ -17,10 +17,29 @@ import {
   type Gauges, type Inventory, type IslandNode, type ResourceKind,
 } from '../../games/islandSurvival.ts';
 import bgImg from '../../assets/characters/is-bg.svg';
-import boySheet from '../../assets/characters/is-boy.svg';
-import objectsSheet from '../../assets/characters/is-objects.svg';
+import { useEquippedCharacter } from '../CharacterSprites.tsx';
+import charTaikpon from '../../assets/characters/is-char-taikpon-boy.svg';
+import charAcheik from '../../assets/characters/is-char-acheik-girl.svg';
+import charShan from '../../assets/characters/is-char-shan-girl.svg';
+import charFootball from '../../assets/characters/is-char-football-boy.svg';
+import charThingyan from '../../assets/characters/is-char-thingyan-girl.svg';
+import charPrince from '../../assets/characters/is-char-royal-prince.svg';
 
-const BG_ASPECT = 900 / 1600;
+/* Equipped shop character -> island frame sheet (walk/chop/fish/idle+fire,
+   4 frames each, real frame animation — no PNG-transform motion). */
+const CHAR_SHEETS: Record<string, string> = {
+  'taikpon-boy': charTaikpon, 'acheik-girl': charAcheik, 'shan-girl': charShan,
+  'football-boy': charFootball, 'thingyan-girl': charThingyan, 'royal-prince': charPrince,
+};
+const BG_ASPECT = 1152 / 2016;
+/* keep the character on the painted island (ellipse around grass/sand) */
+const clampIsland = (x: number, y: number) => {
+  const cx = 0.50, cy = 0.43, rx = 0.43, ry = 0.295;
+  const dx = (x - cx) / rx, dy = (y - cy) / ry;
+  const d = Math.hypot(dx, dy);
+  if (d <= 1) return { x, y };
+  return { x: cx + (dx / d) * rx, y: cy + (dy / d) * ry };
+};
 const SAVE_KEY = 'myanrena_island_stage1';
 const RES_META: Record<ResourceKind, { icon: string; my: string; en: string }> = {
   wood: { icon: '🪵', my: 'သစ်သား', en: 'Wood' },
@@ -36,8 +55,6 @@ const NODE_LABEL: Record<string, { my: string; en: string }> = {
   fish: { my: 'ငါး မျှားမည်', en: 'Fish here' },
   campfire: { my: 'မီးဖိုနား အနားယူမည်', en: 'Rest by the fire' },
 };
-/* objects sheet 4x2: palm berry campfire tent / raft coconuts barrel pond */
-const OBJ_IDX = { palm: 0, berry: 1, campfire: 2, coconuts: 5, pond: 7 } as const;
 
 interface SaveShape {
   day: number; t: number; gauges: Gauges; inv: Inventory; x: number; y: number;
@@ -47,7 +64,7 @@ function loadSave(): SaveShape {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') as SaveShape | null;
     if (raw && raw.day >= 1 && raw.gauges && raw.inv) return raw;
   } catch { /* fresh */ }
-  return { day: 1, t: 0.32, gauges: freshGauges(), inv: freshInventory(), x: 0.46, y: 0.47 };
+  return { day: 1, t: 0.32, gauges: freshGauges(), inv: freshInventory(), x: 0.46, y: 0.50 };
 }
 
 type Mode = 'idle' | 'walk' | 'action' | 'rest';
@@ -59,6 +76,8 @@ export const IslandSurvival: React.FC<{
   onNotify?: (level: 'success' | 'error' | 'info', message: string) => void;
 }> = ({ lang, onBack, onWallet, onNotify }) => {
   const isMy = lang === 'my';
+  const equippedCharacter = useEquippedCharacter();
+  const charSheet = CHAR_SHEETS[equippedCharacter] || charTaikpon;
   const [save, setSave] = React.useState<SaveShape>(loadSave);
   const stateRef = React.useRef(save);
   stateRef.current = save;
@@ -102,6 +121,14 @@ export const IslandSurvival: React.FC<{
   const joyRef = React.useRef<{ x: number; y: number; id: number } | null>(null);
   const [joyKnob, setJoyKnob] = React.useState({ x: 0, y: 0 });
   const fogRef = React.useRef<HTMLCanvasElement>(null);
+  const fxRef = React.useRef<HTMLCanvasElement>(null);
+  type Particle = { x:number;y:number;vx:number;vy:number;life:number;max:number;size:number;color:string;grav:number;shape:string };
+  const particles = React.useRef<Particle[]>([]);
+  const spawnFx = React.useCallback((x:number,y:number,n:number,colors:string[],shape:string,spread=0.02,up=0.05,size=3,grav=0.12)=>{
+    for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, sp=(0.3+Math.random()*0.7)*spread;
+      particles.current.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*0.5-up*Math.random(),life:0,max:0.7+Math.random()*0.8,size:size*(0.6+Math.random()*0.9),color:colors[i%colors.length],grav,shape}); }
+    if(particles.current.length>260) particles.current.splice(0,particles.current.length-260);
+  },[]);
   const exploredRef = React.useRef<HTMLCanvasElement | null>(null);
 
   const addFloater = React.useCallback((x: number, y: number, text: string) => {
@@ -219,7 +246,7 @@ export const IslandSurvival: React.FC<{
         const dx = (b.tx - b.x) * BG_ASPECT;
         const dy = b.ty - b.y;
         const d = Math.hypot(dx, dy);
-        const speed = 0.105; // bg-height fractions per second
+        const speed = 0.105 * Math.max(0.35, Math.min(1, d / 0.055)); // ease-out arrival
         if (d < 0.006) {
           b.x = b.tx; b.y = b.ty;
           const node = pendingNode.current;
@@ -231,13 +258,29 @@ export const IslandSurvival: React.FC<{
           } else setMode('idle');
         } else {
           const move = Math.min(d, speed * dt);
+          const prevFrame = Math.floor(b.dist / 0.015);
           b.x += (dx / d) * move / BG_ASPECT;
           b.y += (dy / d) * move;
           b.dist += move;
+          if (Math.floor(b.dist / 0.015) !== prevFrame)
+            spawnFx(b.x, b.y, 2, ['rgba(232,214,170,0.8)','rgba(200,190,150,0.7)'], 'dust', 0.012, 0.008, 2.6, -0.01);
           if (Math.abs(dx) > 0.004) b.face = dx > 0 ? 1 : -1;
         }
       } else if (modeRef.current === 'action' && actionRef.current) {
+        const prevE = actionRef.current.elapsed;
         actionRef.current.elapsed += dt;
+        const an = actionRef.current.node;
+        const hitAt = (period:number, offset:number) => Math.floor((prevE-offset)/period) !== Math.floor((actionRef.current!.elapsed-offset)/period);
+        if (an.kind === 'palm' && hitAt(1.28, 0.72)) {
+          spawnFx(an.x, an.y + 0.03, 10, ['#c98d4b','#8a5a2b','#7fae4c','#a8c66a'], 'chip', 0.045, 0.05, 3, 0.16);
+          soundEngine.playClick?.(); soundEngine.vibrate(12);
+        }
+        if (an.kind === 'berry' && hitAt(0.8, 0.4))
+          spawnFx(an.x, an.y, 6, ['#7fae4c','#c0392b','#e86a92'], 'leaf', 0.03, 0.03, 2.6, 0.08);
+        if (an.kind === 'pond' && hitAt(0.8, 0.3))
+          spawnFx(an.x, an.y + 0.02, 8, ['rgba(160,220,255,0.9)','rgba(255,255,255,0.9)'], 'drop', 0.03, 0.045, 2.4, 0.14);
+        if (an.kind === 'fish' && hitAt(1.1, 0.55))
+          spawnFx(0.815, 0.665, 7, ['rgba(190,235,255,0.95)','rgba(255,255,255,0.95)'], 'drop', 0.028, 0.04, 2.4, 0.13);
         if (actionRef.current.elapsed >= ACTION_SEC[actionRef.current.node.kind]) {
           const node = actionRef.current.node;
           actionRef.current = null;
@@ -251,9 +294,12 @@ export const IslandSurvival: React.FC<{
         const b2 = boy.current;
         const mag = Math.min(1, Math.hypot(joyRef.current.x, joyRef.current.y));
         const sp = 0.085 * mag;
-        b2.x = Math.max(0.13, Math.min(0.87, b2.x + (joyRef.current.x * sp * dt) / BG_ASPECT));
-        b2.y = Math.max(0.16, Math.min(0.80, b2.y + joyRef.current.y * sp * dt));
+        const prevF = Math.floor(b2.dist / 0.015);
+        const cl = clampIsland(b2.x + (joyRef.current.x * sp * dt) / BG_ASPECT, b2.y + joyRef.current.y * sp * dt);
+        b2.x = cl.x; b2.y = cl.y;
         b2.dist += sp * dt;
+        if (Math.floor(b2.dist / 0.015) !== prevF)
+          spawnFx(b2.x, b2.y, 2, ['rgba(232,214,170,0.8)'], 'dust', 0.012, 0.008, 2.6, -0.01);
         if (Math.abs(joyRef.current.x) > 0.15) b2.face = joyRef.current.x > 0 ? 1 : -1;
         if (modeRef.current !== 'walk') setMode('walk');
         pendingNode.current = null; actionRef.current = null;
@@ -262,9 +308,13 @@ export const IslandSurvival: React.FC<{
         && Math.hypot((boy.current.tx - boy.current.x) * BG_ASPECT, boy.current.ty - boy.current.y) < 0.006) {
         setMode('idle');
       }
-      /* camera eases after boy */
-      camRef.current.x += (boy.current.x - camRef.current.x) * Math.min(1, dt * 4);
-      camRef.current.y += (boy.current.y - camRef.current.y) * Math.min(1, dt * 4);
+      if (Math.random() < dt * 7)
+        spawnFx(0.630 + (Math.random()-0.5)*0.012, 0.435, 1, ['#ffb347','#ff7b2e','#ffd97a'], 'ember', 0.004, 0.028, 2.2, -0.02);
+      /* camera eases after boy with slight lookahead */
+      const lookX = modeRef.current === 'walk' ? (boy.current.tx - boy.current.x) * 0.16 : 0;
+      const lookY = modeRef.current === 'walk' ? (boy.current.ty - boy.current.y) * 0.16 : 0;
+      camRef.current.x += (boy.current.x + lookX - camRef.current.x) * Math.min(1, dt * 3.2);
+      camRef.current.y += (boy.current.y + lookY - camRef.current.y) * Math.min(1, dt * 3.2);
       setSave({ ...stateRef.current, day: s.day, t: s.t, gauges: s.gauges, x: boy.current.x, y: boy.current.y });
       if (now - lastSave.current > 4000) {
         lastSave.current = now;
@@ -275,7 +325,7 @@ export const IslandSurvival: React.FC<{
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [advanceDay, finishAction]);
+  }, [advanceDay, finishAction, spawnFx]);
 
   /* headless test hook */
   React.useEffect(() => {
@@ -311,19 +361,43 @@ export const IslandSurvival: React.FC<{
     const ctx = cv.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, stage.w, stage.h);
-    ctx.fillStyle = 'rgba(3,10,26,0.86)';
+    ctx.fillStyle = 'rgba(4,14,32,0.74)';
     ctx.fillRect(0, 0, stage.w, stage.h);
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.globalAlpha = 0.78;
+    ctx.globalAlpha = 0.70;
     ctx.drawImage(exploredRef.current, bgX, bgY, bgW, bgH);
     ctx.globalAlpha = 1;
     const bx = px(boy.current.x); const by = py(boy.current.y);
     const r = Math.min(stage.w, stage.h) * 0.66;
-    const g2 = ctx.createRadialGradient(bx, by, r * 0.45, bx, by, r);
+    const g2 = ctx.createRadialGradient(bx, by, r * 0.22, bx, by, r);
     g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g2;
     ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
+  });
+  React.useEffect(() => {
+    const cv = fxRef.current; if (!cv) return;
+    cv.width = stage.w; cv.height = stage.h;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    ctx.clearRect(0,0,stage.w,stage.h);
+    const dt = 1/60;
+    particles.current = particles.current.filter(pt => (pt.life += dt) < pt.max);
+    for (const pt of particles.current) {
+      pt.vy += pt.grav * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      const a = 1 - pt.life / pt.max;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = pt.color;
+      const X = px(pt.x), Y = py(pt.y);
+      if (pt.shape === 'dust') { ctx.beginPath(); ctx.ellipse(X,Y,pt.size*(1+pt.life*2.2),pt.size*0.55*(1+pt.life*2.2),0,0,7); ctx.fill(); }
+      else if (pt.shape === 'leaf' || pt.shape === 'chip') { ctx.save(); ctx.translate(X,Y); ctx.rotate(pt.life*7+pt.x*40); ctx.fillRect(-pt.size/2,-pt.size/4,pt.size,pt.size/2); ctx.restore(); }
+      else { ctx.beginPath(); ctx.arc(X,Y,pt.size*(pt.shape==='ember'?a:1),0,7); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    if (modeRef.current === 'action' && actionRef.current?.node.kind === 'fish') {
+      const ph = (performance.now()/900)%1;
+      ctx.strokeStyle = `rgba(210,240,255,${0.75*(1-ph)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(px(0.815),py(0.665),8+ph*30,(8+ph*30)*0.36,0,0,7); ctx.stroke();
+    }
   });
   const nearNode = ISLAND_NODES
     .filter((n) => !(depleted.current[n.id] > 0))
@@ -331,8 +405,8 @@ export const IslandSurvival: React.FC<{
   const nearDist = nearNode ? Math.hypot((nearNode.sx - boy.current.x) * BG_ASPECT, nearNode.sy - boy.current.y) : 9;
   const walkTo = (x: number, y: number, node: IslandNode | null) => {
     if (faintRef.current) return;
-    boy.current.tx = Math.max(0.13, Math.min(0.87, x));
-    boy.current.ty = Math.max(0.16, Math.min(0.80, y));
+    const cl = clampIsland(x, y);
+    boy.current.tx = cl.x; boy.current.ty = cl.y;
     pendingNode.current = node;
     actionRef.current = null;
     setMode('walk');
@@ -371,7 +445,7 @@ export const IslandSurvival: React.FC<{
     faintRef.current = false;
     setFaint(false);
     setMode('idle');
-    boy.current.x = 0.46; boy.current.y = 0.47;
+    boy.current.x = 0.46; boy.current.y = 0.50;
     setSave({
       ...s, t: 0.30,
       gauges: { food: Math.max(s.gauges.food, 45), water: Math.max(s.gauges.water, 45), energy: 70 },
@@ -381,43 +455,36 @@ export const IslandSurvival: React.FC<{
 
   const night = nightAmount(save.t);
   const b = boy.current;
-  const depthScale = 0.72 + b.y * 0.55;
-  const boyH = bgH * 0.052 * depthScale;
-  /* boy sheet 4 cols x 3 rows: walk / chop / fish */
-  let boyRow = 0;
-  let boyFrame = 1;
-  if (mode === 'walk') { boyRow = 0; boyFrame = Math.floor(b.dist / 0.016) % 4; }
+  const depthScale = 0.78 + b.y * 0.5;
+  const boyH = Math.min(stage.h * 0.205, 190) * depthScale;
+  /* equipped character sheet 4x4: walk / chop / fish / idle+fire */
+  let boyRow = 3;
+  let boyFrame = 0;
+  if (mode === 'walk') { boyRow = 0; boyFrame = Math.floor(b.dist / 0.015) % 4; }
   else if (mode === 'action' && actionRef.current) {
     const { node, elapsed } = actionRef.current;
-    if (node.kind === 'palm') { boyRow = 1; boyFrame = Math.floor(elapsed / 0.32) % 4; }
-    else if (node.kind === 'fish') {
+    if (node.kind === 'palm') {
+      boyRow = 1;
+      const cyc = elapsed % 1.28;
+      boyFrame = cyc < 0.5 ? 0 : cyc < 0.72 ? 1 : cyc < 0.95 ? 2 : 3;
+    } else if (node.kind === 'fish') {
       boyRow = 2;
-      boyFrame = elapsed > ACTION_SEC.fish - 0.55 ? 3 : Math.floor(elapsed / 0.55) % 3;
-    } else { boyRow = 1; boyFrame = Math.floor(elapsed / 0.4) % 2 + 1; }
-  } else if (mode === 'rest') { boyRow = 1; boyFrame = Math.floor(performance.now() / 520) % 4; }
+      boyFrame = elapsed > ACTION_SEC.fish - 0.6 ? 3
+        : elapsed < 0.5 ? 0 : Math.floor((elapsed - 0.5) / 0.85) % 2 + 1;
+    } else if (node.kind === 'berry') { boyRow = 1; boyFrame = Math.floor(elapsed / 0.4) % 2 + 1; }
+    else { boyRow = 3; boyFrame = Math.floor(elapsed / 0.55) % 2 + 1; }
+  } else if (mode === 'rest') { boyRow = 3; boyFrame = Math.floor(performance.now() / 700) % 2 + 1; }
   const boyStyle: React.CSSProperties = {
-    backgroundImage: `url(${boySheet})`,
-    backgroundSize: '400% 300%',
-    backgroundPosition: `${(boyFrame * 100) / 3}% ${(boyRow * 100) / 2}%`,
-    width: boyH, height: boyH,
+    backgroundImage: `url(${charSheet})`,
+    backgroundSize: '400% 400%',
+    backgroundPosition: `${(boyFrame * 100) / 3}% ${(boyRow * 100) / 3}%`,
+    width: boyH * (220 / 308), height: boyH,
     left: px(b.x), top: py(b.y),
     transform: `translate(-50%,-100%) scaleX(${b.face})`,
     zIndex: 20 + Math.round(b.y * 40),
   };
-  const objStyle = (idx: number, fx: number, fy: number, wFrac: number): React.CSSProperties => {
-    const w = bgW * wFrac;
-    return {
-      backgroundImage: `url(${objectsSheet})`,
-      backgroundSize: '400% 200%',
-      backgroundPosition: `${((idx % 4) * 100) / 3}% ${Math.floor(idx / 4) * 100}%`,
-      width: w, height: w / 1.437,
-      left: px(fx), top: py(fy),
-      transform: 'translate(-50%,-92%)',
-      zIndex: 10 + Math.round(fy * 40),
-    };
-  };
   const gauge = (label: string, value: number, icon: React.ReactNode, cls: string) => (
-    <span className="is-gauge" role="img" aria-label={`${label} ${Math.round(value)}%`} data-island-gauge={cls}>
+    <span className={`is-gauge ${value < 28 ? 'is-low' : ''}`} role="img" aria-label={`${label} ${Math.round(value)}%`} data-island-gauge={cls}>
       <span className="is-gauge-icon">{icon}</span>
       <span className="is-gauge-bar"><i className={cls} style={{ width: `${value}%` }} /></span>
     </span>
@@ -438,13 +505,8 @@ export const IslandSurvival: React.FC<{
         {/* resource node markers (tap targets over painted features) */}
         {ISLAND_NODES.map((node) => {
           const left = depleted.current[node.id] || 0;
-          const isFire = node.kind === 'campfire';
           return (
             <React.Fragment key={node.id}>
-              {isFire && (
-                <span className="is-obj is-fire" aria-hidden="true"
-                  style={objStyle(OBJ_IDX.campfire, node.x, node.y + 0.012, 0.17)} />
-              )}
               <button type="button" className={`is-node ${left > 0 ? 'is-depleted' : ''}`}
                 data-island-node={node.id}
                 aria-label={isMy ? NODE_LABEL[node.kind].my : NODE_LABEL[node.kind].en}
@@ -455,20 +517,21 @@ export const IslandSurvival: React.FC<{
                 }}
                 onPointerDown={(e) => { e.stopPropagation(); tapNode(node); }}>
                 <span className="is-node-ring" aria-hidden="true" />
+                {(left > 0 || Math.hypot((node.x-b.x)*BG_ASPECT, node.y-b.y) < 0.20) && (
                 <span className="is-node-tag" aria-hidden="true">
                   {left > 0 ? `${Math.ceil(left)}s`
                     : node.kind === 'palm' ? '🪵🥥'
                     : node.kind === 'berry' ? '🍒'
                     : node.kind === 'pond' ? '💧'
                     : node.kind === 'fish' ? '🐟' : '🔥'}
-                </span>
+                </span>)}
               </button>
             </React.Fragment>
           );
         })}
         {/* campfire glow, stronger at night */}
         <span className="is-fire-glow" aria-hidden="true" style={{
-          left: px(0.405), top: py(0.355), width: bgW * 0.42, height: bgW * 0.42,
+          left: px(0.630), top: py(0.440), width: bgW * 0.40, height: bgW * 0.40,
           opacity: 0.25 + night * 0.75,
         }} />
         {/* boy shadow + sprite */}
@@ -477,14 +540,15 @@ export const IslandSurvival: React.FC<{
           zIndex: 19 + Math.round(b.y * 40),
         }} />
         <span className={`is-boy ${mode === 'rest' ? 'is-rest' : ''}`} data-island-boy
-          data-island-mode={mode} style={boyStyle} aria-hidden="true" />
+          data-island-character={equippedCharacter}
+          data-island-mode={mode} data-island-frame={`${boyRow}-${boyFrame}`}
+          style={boyStyle} aria-hidden="true" />
         {mode === 'rest' && (
           <span className="is-zzz" aria-hidden="true"
             style={{ left: px(b.x) + boyH * 0.3, top: py(b.y) - boyH }}>💤</span>
         )}
-        {([[0.20,0.30,0],[0.62,0.16,0],[0.84,0.50,1],[0.30,0.58,1],[0.58,0.68,5],[0.70,0.44,0]] as const).map(([fx,fy,idx],i) => (
-          <span key={i} className="is-obj" aria-hidden="true" style={objStyle(idx, fx, fy, idx===5?0.10:0.15)} />
-        ))}
+        <span className="is-foam" aria-hidden="true" style={{ left: bgX, top: bgY, width: bgW, height: bgH }} />
+        <canvas ref={fxRef} className="is-fx" data-island-fx aria-hidden="true" />
         <canvas ref={fogRef} className="is-fog" data-island-fog aria-hidden="true" />
         {/* night overlay */}
         <span className="is-night" aria-hidden="true" style={{ opacity: night * 0.52 }} />

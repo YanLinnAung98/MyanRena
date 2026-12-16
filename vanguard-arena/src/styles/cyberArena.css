@@ -4649,3 +4649,31 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 @media (max-width:430px){.is-joy{width:7rem;height:7rem}.is-round{width:3.4rem;height:3.4rem}.is-interact{width:4.7rem;height:4.7rem}.is-inv{display:none}}
 
 .is-bg{max-width:none}
+
+/* Island Survival v2: cohesive painterly scene + equipped character + FX */
+.is-bg{filter:saturate(1.05) contrast(1.02)}
+.is-boy{filter:saturate(1.07) contrast(1.03) drop-shadow(0 5px 7px rgba(60,40,10,.35))}
+.is-fx{position:absolute;inset:0;z-index:58;pointer-events:none}
+.is-foam{position:absolute;pointer-events:none;z-index:12;opacity:.5;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 46% 30% at 50% 43%,transparent 78%,rgba(255,255,255,.55) 88%,transparent 96%);
+  animation:isFoam 3.6s ease-in-out infinite alternate}
+@keyframes isFoam{from{opacity:.28}to{opacity:.62}}
+.is-node-ring{inset:34%;border-color:rgba(255,240,200,.55);background:radial-gradient(circle,rgba(255,230,160,.20),transparent 70%)}
+.is-gauge.is-low .is-gauge-icon{animation:isLowPulse .8s ease-in-out infinite alternate;border-color:#ff8a7a}
+.is-gauge.is-low .is-gauge-bar{border-color:#ff8a7a}
+@keyframes isLowPulse{from{box-shadow:0 0 0 rgba(255,90,70,0)}to{box-shadow:0 0 18px rgba(255,90,70,.95)}}
+.is-floater{animation:isFloatBounce 1.5s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes isFloatBounce{0%{opacity:0;transform:translate(-50%,-60%) scale(.6)}22%{opacity:1;transform:translate(-50%,-115%) scale(1.12)}40%{transform:translate(-50%,-100%) scale(1)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+.is-night{transition:opacity 2.4s linear}
+.is-inv{bottom:calc(10.4rem + env(safe-area-inset-bottom,0px))}
+.is-inv-item{padding:.22rem .42rem;font-size:.78rem;opacity:.94}
+@media (max-width:430px){
+  .is-gauge-bar{width:min(27vw,7.2rem);height:1.2rem}
+  .is-gauge-icon{width:1.9rem;height:1.9rem}
+  .is-day{left:63%;padding:.4rem .8rem;font-size:.92rem}
+  .is-inv{display:inline-flex;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px))}
+  .is-minimap{top:calc(7.9rem + env(safe-area-inset-top,0px));width:3rem;height:5.3rem}
+}
+@media (prefers-reduced-motion:reduce){.is-foam,.is-gauge.is-low .is-gauge-icon{animation:none}}
+.is-inv{flex-wrap:nowrap;gap:.25rem}
+.is-inv-item{white-space:nowrap}

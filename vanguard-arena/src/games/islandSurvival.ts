@@ -7,14 +7,16 @@ export interface IslandNode {
   sx: number; sy: number;     // where the boy stands to use it
   respawnSec: number;
 }
+/* Node positions align to the painted island features (palms NW, pond NE,
+   berry bush NE, fruit tree E, dock SE, campfire centre-right). */
 export const ISLAND_NODES: IslandNode[] = [
-  { id: 'palm-nw', kind: 'palm', x: 0.245, y: 0.175, sx: 0.315, sy: 0.245, respawnSec: 50 },
-  { id: 'palm-se', kind: 'palm', x: 0.775, y: 0.575, sx: 0.685, sy: 0.625, respawnSec: 50 },
-  { id: 'berry-ne', kind: 'berry', x: 0.815, y: 0.355, sx: 0.735, sy: 0.400, respawnSec: 40 },
-  { id: 'berry-w', kind: 'berry', x: 0.145, y: 0.415, sx: 0.225, sy: 0.450, respawnSec: 40 },
-  { id: 'pond', kind: 'pond', x: 0.685, y: 0.225, sx: 0.595, sy: 0.270, respawnSec: 25 },
-  { id: 'fish-s', kind: 'fish', x: 0.330, y: 0.775, sx: 0.360, sy: 0.715, respawnSec: 35 },
-  { id: 'campfire', kind: 'campfire', x: 0.405, y: 0.355, sx: 0.405, sy: 0.405, respawnSec: 0 },
+  { id: 'palm-nw', kind: 'palm', x: 0.190, y: 0.220, sx: 0.285, sy: 0.330, respawnSec: 50 },
+  { id: 'palm-e', kind: 'palm', x: 0.875, y: 0.260, sx: 0.800, sy: 0.330, respawnSec: 50 },
+  { id: 'berry-ne', kind: 'berry', x: 0.920, y: 0.205, sx: 0.845, sy: 0.265, respawnSec: 40 },
+  { id: 'berry-w', kind: 'berry', x: 0.170, y: 0.520, sx: 0.270, sy: 0.550, respawnSec: 40 },
+  { id: 'pond', kind: 'pond', x: 0.720, y: 0.240, sx: 0.625, sy: 0.300, respawnSec: 25 },
+  { id: 'fish-dock', kind: 'fish', x: 0.790, y: 0.640, sx: 0.730, sy: 0.600, respawnSec: 35 },
+  { id: 'campfire', kind: 'campfire', x: 0.630, y: 0.445, sx: 0.545, sy: 0.480, respawnSec: 0 },
 ];
 export const NODE_YIELD: Record<NodeKind, Partial<Record<ResourceKind, number>>> = {
   palm: { wood: 2, coconut: 1 },
