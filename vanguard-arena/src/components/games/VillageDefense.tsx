@@ -72,6 +72,45 @@ const LANES: { path: string; side: number }[] = [
   { path: 'bottom', side: 1 },
 ];
 
+/* Build slots [lane][col] in bg fractions (col 0 = village center, col 6 =
+   spawn side). Every ring is hand-placed on painted ground — dirt path,
+   stone plaza or grass clearing — never on a hut roof, the banyan canopy
+   or the painted lantern post. Coordinates stay inside the phone crop
+   (x 0.16–0.82) and above the dock (y ≤ 0.76) so all 35 stay tappable
+   on phone, small and PC viewports without clamping. */
+const SLOT_POS: Pt[][] = [
+  /* lane 0 — TL path, west side: plaza → dirt corridor → path */
+  [
+    { x: 0.330, y: 0.450 }, { x: 0.255, y: 0.415 }, { x: 0.235, y: 0.360 },
+    { x: 0.235, y: 0.295 }, { x: 0.225, y: 0.235 }, { x: 0.190, y: 0.195 },
+    { x: 0.160, y: 0.160 },
+  ],
+  /* lane 1 — TR path: plaza → dirt corridor east of the big hut → path */
+  [
+    { x: 0.545, y: 0.455 }, { x: 0.625, y: 0.440 }, { x: 0.675, y: 0.405 },
+    { x: 0.745, y: 0.375 }, { x: 0.750, y: 0.320 }, { x: 0.785, y: 0.260 },
+    { x: 0.815, y: 0.205 },
+  ],
+  /* lane 2 — bottom path, west side: plaza → grass → gate → path/grass */
+  [
+    { x: 0.395, y: 0.475 }, { x: 0.385, y: 0.580 }, { x: 0.365, y: 0.630 },
+    { x: 0.385, y: 0.685 }, { x: 0.350, y: 0.725 }, { x: 0.305, y: 0.755 },
+    { x: 0.250, y: 0.735 },
+  ],
+  /* lane 3 — TL path, east side: plaza east → forest clearing → path edge */
+  [
+    { x: 0.475, y: 0.450 }, { x: 0.525, y: 0.415 }, { x: 0.595, y: 0.395 },
+    { x: 0.695, y: 0.365 }, { x: 0.350, y: 0.120 }, { x: 0.230, y: 0.170 },
+    { x: 0.175, y: 0.135 },
+  ],
+  /* lane 4 — bottom path, east side: dirt → grass inside/outside fence */
+  [
+    { x: 0.530, y: 0.540 }, { x: 0.565, y: 0.585 }, { x: 0.575, y: 0.635 },
+    { x: 0.550, y: 0.685 }, { x: 0.515, y: 0.725 }, { x: 0.565, y: 0.750 },
+    { x: 0.635, y: 0.755 },
+  ],
+];
+
 function pathPoint(path: Pt[], p: number): { pt: Pt; dir: Pt } {
   const segs: number[] = [];
   let total = 0;
@@ -341,14 +380,11 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
     };
   };
   const slotPos = (lane: number, col: number) => {
-    const side = LANES[lane].side;
-    const base = col === 0 ? 0.112 : col === 1 ? 0.096 : col >= 5 ? 0.042 : 0.072;
-    const lateral = side * (base + (col % 2) * 0.012);
-    const pos = lanePos(lane, col + 0.5, lateral);
-    /* keep every slot tappable on narrow phones (edge crop / dock) */
-    pos.x = Math.min(stage.w - 30, Math.max(30, pos.x));
-    const maxY = stage.h - (pos.x < stage.w * 0.45 ? 104 : stage.h < 700 ? 142 : 122);
-    pos.y = Math.min(maxY, Math.max(66, pos.y));
+    const pt = SLOT_POS[lane][col];
+    const pos = { ...toPx(pt), bgY: pt.y };
+    /* safety clamp only — SLOT_POS already fits phone/small/PC uncropped */
+    pos.x = Math.min(stage.w - 26, Math.max(26, pos.x));
+    pos.y = Math.min(stage.h - 96, Math.max(62, pos.y));
     return pos;
   };
 
@@ -422,7 +458,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               {d.type === 'hut' && (
                 <span className={`vd2-guard ${attacking ? 'is-attacking' : ''}`}
                   style={{
-                    width: 0.088 * bgW * ds, height: 0.088 * bgW * ds * (294 / 230),
+                    width: 0.123 * bgW * ds, height: 0.123 * bgW * ds * (294 / 230),
                     transform: `translate(-50%,-100%) scaleX(${guardFlip ? -1 : 1})`,
                     ...sheetStyle(guardSheet, attacking ? atkFrame : 0, 8),
                   }} />
