@@ -48,7 +48,7 @@ export const SakarRoomLobby: React.FC<SakarRoomLobbyProps> = ({
   };
 
   return (
-    <div className="h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-5rem)] max-w-3xl mx-auto px-3 py-2.5 flex flex-col justify-between gap-2.5 overflow-hidden">
+    <div className="h-full min-h-0 max-w-3xl mx-auto w-full px-3 py-2.5 flex flex-col justify-between gap-2 overflow-hidden">
       <div className="p-3 rounded-2xl cyber-gold-active flex items-center justify-between gap-2 shrink-0">
         <div>
           <div className="text-[11px] text-amber-300 font-bold uppercase">

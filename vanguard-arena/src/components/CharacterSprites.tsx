@@ -37,7 +37,6 @@ export const CHARACTER_IMAGES = {
   rpsGirl: rpsGirlImg,
   sakarhtar: wiseOwlImg,
   memory: rpsGirlImg,
-  proverb: rpsBoyImg,
 } as const;
 
 /** Rich village-night scene: golden pagoda, huts, lantern strings, fireflies. */
@@ -146,16 +145,16 @@ export const VillageSceneBg: React.FC<{ className?: string; pagoda?: boolean }> 
    Honest limit: sprites are single rendered images, so "arm-pump", "flap"
    and "blink" are whole-body squash/lean/tilt illusions, not limb rigs. */
 export type CharacterId =
-  | 'phothar' | 'maputu' | 'rps-boy' | 'rps-girl' | 'rps-kids' | 'owl' | 'memory-girl' | 'proverb-boy';
+  | 'phothar' | 'maputu' | 'rps-boy' | 'rps-girl' | 'rps-kids' | 'owl' | 'memory-girl';
 
 export type MotionState =
   /* Connect 4 — Maung Pho Thar */ | 'c4-idle' | 'c4-thinking' | 'c4-placing' | 'c4-win' | 'c4-lose'
   /* Tic-Tac-Toe — Ma Pu Tu */ | 'ttt-idle' | 'ttt-thinking' | 'ttt-placing' | 'ttt-win' | 'ttt-lose' | 'ttt-draw'
   /* Rock Paper Scissors kids */ | 'rps-ready' | 'rps-pump' | 'rps-reveal-win' | 'rps-reveal-lose' | 'rps-reveal-draw'
-  /* Wise Owl — quiz + proverbs */ | 'owl-idle' | 'owl-thinking' | 'owl-correct' | 'owl-wrong'
+  /* Wise Owl — quiz */ | 'owl-idle' | 'owl-thinking' | 'owl-correct' | 'owl-wrong'
   /* Memory Match — Mee Mee */ | 'memory-idle' | 'memory-peek' | 'memory-celebrate' | 'memory-encourage'
   /* Hall distinct idles + tap reaction */
-  | 'hall-idle-sway' | 'hall-idle-bounce' | 'hall-idle-duel' | 'hall-idle-flap' | 'hall-idle-peek' | 'hall-idle-wave'
+  | 'hall-idle-sway' | 'hall-idle-bounce' | 'hall-idle-duel' | 'hall-idle-flap' | 'hall-idle-peek'
   | 'hall-happy';
 
 const CHARACTER_SRC: Record<CharacterId, string> = {
@@ -166,7 +165,6 @@ const CHARACTER_SRC: Record<CharacterId, string> = {
   'rps-kids': rpsKidsImg,
   owl: wiseOwlImg,
   'memory-girl': rpsGirlImg,
-  'proverb-boy': rpsBoyImg,
 };
 
 const CONFETTI = [

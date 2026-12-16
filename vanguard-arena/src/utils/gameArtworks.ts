@@ -396,6 +396,14 @@ export const GAME_ARTWORKS: Record<string, string> = {
     </g>`),
   // On-identity owl key art, bundled by Vite (hashed URL, Pages-safe).
   sakarhtar: wiseOwlArtUrl,
+  memory: villageNight('memory', 400, 320, `
+    <g>
+      <rect x="96" y="96" width="88" height="124" rx="12" fill="#0d2b26" stroke="#6ee7b7" stroke-width="3.5" transform="rotate(-7 140 158)"/>
+      <rect x="216" y="96" width="88" height="124" rx="12" fill="#123528" stroke="url(#gold-memory)" stroke-width="3.5" transform="rotate(7 260 158)"/>
+      <path d="M140 118l7 16 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2Z" fill="#f6b73c" transform="rotate(-7 140 142)"/>
+      <path d="M260 118l7 16 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2Z" fill="#6ee7b7" transform="rotate(7 260 142)"/>
+      <circle cx="140" cy="196" r="7" fill="#ffe9a8"/><circle cx="260" cy="196" r="7" fill="#ffe9a8"/>
+    </g>`),
   heroBanner: villageNight('hero', 1200, 500, `
     <g>
       <circle cx="600" cy="330" r="86" fill="#10264a" stroke="url(#gold-hero)" stroke-width="5"/>

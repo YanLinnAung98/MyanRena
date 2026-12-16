@@ -2,15 +2,14 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { initPwa } from './lib/pwa.ts';
+import { soundEngine } from './utils/sound.ts';
 
 /* AAA press feedback: a short haptic tick on every enabled button press. */
-if (typeof window !== 'undefined' && 'vibrate' in navigator) {
+if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', (e) => {
     const target = e.target as HTMLElement | null;
     const btn = target?.closest?.('button:not(:disabled), [role="button"]');
-    if (btn) {
-      try { navigator.vibrate(8); } catch { /* unsupported */ }
-    }
+    if (btn) soundEngine.vibrate(8); // respects the haptics setting
   }, { passive: true });
 }
 

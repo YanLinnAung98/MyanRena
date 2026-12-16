@@ -21,7 +21,7 @@ interface MatchmakingOverlayProps {
 
 function pressFeedback() {
   soundEngine.playClick?.();
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
+  soundEngine.vibrate(12);
 }
 
 export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
@@ -55,14 +55,14 @@ export const MatchmakingOverlay: React.FC<MatchmakingOverlayProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={t.lobby.searchingOpponent}
-      className="safe-bottom-bar fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#04070f]/90 p-3 backdrop-blur-md sm:p-4"
+      className="safe-bottom-bar fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#04070f]/90 p-3 backdrop-blur-md sm:p-4"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 8 }}
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-        className="aaa-frame aaa-night relative w-full max-w-md space-y-5 overflow-hidden rounded-[1.75rem] p-5 sm:p-7"
+        className="aaa-frame aaa-night mr-vs-card relative w-full max-w-md space-y-3 overflow-hidden rounded-[1.75rem] p-4 sm:p-6 max-h-[calc(100dvh-1.5rem)]"
       >
         <VillageNightBackdrop className="opacity-60" />
 

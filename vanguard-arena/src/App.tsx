@@ -59,6 +59,8 @@ import { ProfileView } from './components/ProfileView.tsx';
 import { PlayerProfileModal } from './components/PlayerProfileModal.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
 import { SwUpdateBanner } from './components/ShareInstallPanel.tsx';
+import { AchievementToasts } from './components/GameChrome.tsx';
+import { recordPlayed, recordResult } from './utils/playerProgress.ts';
 
 const AdminPanel = React.lazy(() =>
   import('./components/AdminPanel.tsx').then((m) => ({ default: m.AdminPanel }))
@@ -131,7 +133,7 @@ function safeChallengeGameName(rawType: string | undefined, lang: Language): str
 
 function hudPress() {
   soundEngine.playClick?.();
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
+  soundEngine.vibrate(12);
 }
 
 function VanguardAppCore() {
@@ -344,14 +346,20 @@ function VanguardAppCore() {
     if (!dailyTrackedRef.current.played.has(m.id)) {
       dailyTrackedRef.current.played.add(m.id);
       recordMission('play');
+      recordPlayed(normalizeGameId(m.gameType));
     }
     if (m.status === 'finished' && m.winnerId === user.id && !dailyTrackedRef.current.won.has(m.id)) {
       dailyTrackedRef.current.won.add(m.id);
       recordMission('win');
     }
+    if (m.status === 'finished') {
+      recordResult(normalizeGameId(m.gameType),
+        m.isDraw ? 'draw' : m.winnerId === user.id ? 'win' : 'loss',
+        { key: `match:${m.id}` });
+    }
   }, [socket.activeMatch, user?.id]);
 
-  // Stage 2: XP awards from Memory Match / Proverb Quiz + level-up ceremony.
+  // Stage 2: XP awards from Memory Match + level-up ceremony.
   const [levelUp, setLevelUp] = React.useState<{
     level: number; tier: string; frames: string[]; banners: string[];
   } | null>(null);
@@ -732,6 +740,26 @@ function VanguardAppCore() {
     }
   };
 
+  const handleRematch = () => {
+    const m = socket.activeMatch;
+    if (!m) return;
+    const g = normalizeGameId(m.gameType);
+    hudPress();
+    socket.setActiveMatch(null);
+    if (g === 'sakarhtar' && !m.isRealtimePvp) void handleStartSakarSolo(m.category);
+    else if (m.isRealtimePvp) void socket.joinQueue(g, m.bestOf || 3, m.turnTimeLimit || 20);
+    else void handleStartBot(g, m.difficulty || 'medium', m.bestOf || 3, m.turnTimeLimit || 20);
+  };
+  const handleChangeSettings = () => {
+    const m = socket.activeMatch;
+    hudPress();
+    if (m) {
+      try { sessionStorage.setItem('myanrena_open_setup', normalizeGameId(m.gameType)); } catch { /* ignore */ }
+    }
+    socket.setActiveMatch(null);
+    setActiveTab('lobby');
+  };
+
   const rootClass = lang === 'my' ? 'lang-my' : '';
 
   if (!bootFinished) {
@@ -748,7 +776,7 @@ function VanguardAppCore() {
 
   if (!user || !token) {
     return (
-      <div className={rootClass}>
+      <div className={`${rootClass} h-full flex flex-col`}>
         {kickBanner && (
           <div className="bg-rose-500/15 border-b border-rose-500/40 px-4 py-2.5 text-sm text-rose-200 flex items-center justify-between gap-4">
             <span>{kickBanner}</span>
@@ -797,7 +825,7 @@ function VanguardAppCore() {
 
   if (isActualAdmin && adminViewMode === 'admin') {
     return (
-      <div className={rootClass}>
+      <div className={`${rootClass} h-full overflow-y-auto`}>
         <Suspense
           fallback={
             <div className="min-h-screen cyber-bg flex items-center justify-center text-sm text-amber-300">
@@ -848,11 +876,7 @@ function VanguardAppCore() {
 
 
 
-    <div
-      className={`h-dvh lg:h-auto lg:min-h-dvh-safe overflow-hidden lg:overflow-visible cyber-bg text-slate-100 flex flex-col ${
-        !socket.activeMatch ? 'aaa-content-pad' : ''
-      } ${rootClass}`}
-    >
+    <div className={`mr-app-shell cyber-bg text-slate-100 ${rootClass}`}>
 
       <header className="mr-app-header aaa-hud sticky top-0 z-30 shrink-0">
         <div className="relative mx-auto flex h-[4.25rem] max-w-[1440px] items-center justify-between gap-2 px-2.5 sm:px-6">
@@ -1031,7 +1055,7 @@ function VanguardAppCore() {
         </div>
       )}
 
-      <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-visible">
+      <main className={`mr-main ${!socket.activeMatch && !onlineRoom ? 'mr-main--nav' : ''}`}>
         {socket.activeMatch ? (
           <MatchArena
             key={socket.activeMatch.id}
@@ -1046,6 +1070,8 @@ function VanguardAppCore() {
             onForfeit={socket.forfeitMatch}
             onSendChat={socket.sendMatchChat}
             onLeaveFinished={() => socket.setActiveMatch(null)}
+            onRematch={handleRematch}
+            onChangeSettings={handleChangeSettings}
             onNotify={socket.pushToast}
           />
         ) : onlineRoom ? (
@@ -1172,7 +1198,7 @@ function VanguardAppCore() {
             <div className="s2-ceremony-btns">
               <button type="button" className="aaa-btn-gold s2-btn"
                 onClick={() => { hudPress(); setLevelUp(null); setActiveTab('profile'); }}>
-                {lang === 'my' ? 'Profile တွင် ကြည့်မည်' : 'View in Profile'}
+                {lang === 'my' ? 'ပရိုဖိုင်တွင် ကြည့်မည်' : 'View in Profile'}
               </button>
               <button type="button" className="aaa-btn-navy s2-btn"
                 onClick={() => { hudPress(); setLevelUp(null); }}>
@@ -1398,6 +1424,7 @@ function VanguardAppCore() {
       )}
 
       <ToastStack toasts={socket.toasts} />
+      <AchievementToasts lang={lang} />
     </div>
   );
 }

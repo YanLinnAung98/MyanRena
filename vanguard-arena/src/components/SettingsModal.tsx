@@ -67,6 +67,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [idCopied, setIdCopied] = React.useState(false);
   const [newPass, setNewPass] = React.useState('');
   const [savingPass, setSavingPass] = React.useState(false);
+  const [tab, setTab] = React.useState<'sound' | 'display' | 'account'>('sound');
 
   React.useEffect(() => {
     if (open) setCfg(soundEngine.getSettings());
@@ -143,14 +144,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.94, y: 16, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className="aaa-modal w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl cyber-panel border border-amber-400/45 p-5 space-y-4 shadow-2xl"
+            className="aaa-modal w-full max-w-md rounded-2xl cyber-panel border border-amber-400/45 p-4 space-y-3 shadow-2xl"
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
                 <Settings className="w-5 h-5 text-amber-400" />
                 <h2 className="text-base font-display font-bold text-white">
-                  {lang === 'my' ? 'ဂိမ်း ဆက်တင်များ (Settings)' : 'Game Settings'}
+                  {lang === 'my' ? 'ဂိမ်း ဆက်တင်များ' : 'Game Settings'}
                 </h2>
               </div>
               <button
@@ -162,6 +163,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
 
+            <div className="mr-tabbar" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }} role="tablist"
+              aria-label={lang === 'my' ? 'ဆက်တင် အမျိုးအစားများ' : 'Settings sections'}>
+              {([
+                { id: 'sound', my: 'အသံ', en: 'Sound' },
+                { id: 'display', my: 'မျက်နှာပြင်', en: 'Display' },
+                { id: 'account', my: 'အကောင့်', en: 'Account' },
+              ] as const).map((tb) => (
+                <button key={tb.id} type="button" role="tab" aria-selected={tab === tb.id}
+                  className={tab === tb.id ? 'is-active' : ''}
+                  onClick={() => { soundEngine.playClick(); setTab(tb.id); }}>
+                  {lang === 'my' ? tb.my : tb.en}
+                </button>
+              ))}
+            </div>
+
+            <div className="mr-settings-body">
+            {tab === 'account' && (<>
             {/* One-Click Copy Game ID Box */}
             <div className="p-3 rounded-xl bg-[#070b14] border border-amber-400/30 flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -178,6 +196,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
 
+            </>)}
+            {tab === 'sound' && (<>
             {/* Audio Settings: Background Music & Sound FX */}
             <div className="p-3.5 rounded-xl bg-[#070b14] border border-white/10 space-y-3.5">
               {/* Music */}
@@ -185,7 +205,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white flex items-center gap-2">
                     <Music className="w-4 h-4 text-sky-400" />
-                    {lang === 'my' ? 'နောက်ခံတေးဂီတ (Music)' : 'Background Music'}
+                    {lang === 'my' ? 'နောက်ခံတေးဂီတ' : 'Background Music'}
                   </span>
                   <button
                     type="button"
@@ -218,7 +238,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white flex items-center gap-2">
                     <Volume2 className="w-4 h-4 text-amber-400" />
-                    {lang === 'my' ? 'အသံအကျိုးသက်ရောက်မှု (Sound FX)' : 'Sound Effects (FX)'}
+                    {lang === 'my' ? 'အသံအကျိုးသက်ရောက်မှု' : 'Sound Effects'}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -254,11 +274,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
 
+            </>)}
+            {tab === 'display' && (<>
             {/* Graphic Quality Settings */}
             <div className="p-3.5 rounded-xl bg-[#070b14] border border-white/10 space-y-2.5">
               <div className="text-xs font-bold text-white flex items-center gap-2">
                 <Monitor className="w-4 h-4 text-purple-400" />
-                {lang === 'my' ? 'ဂရပ်ဖစ် အရည်အသွေး (Graphics)' : 'Graphics Quality'}
+                {lang === 'my' ? 'ဂရပ်ဖစ် အရည်အသွေး' : 'Graphics Quality'}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {(
@@ -292,7 +314,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-slate-200 font-semibold flex items-center gap-2">
                   <Globe className="w-4 h-4 text-sky-400" />
-                  {lang === 'my' ? 'ဘာသာစကား (Language)' : 'Language'}
+                  {lang === 'my' ? 'ဘာသာစကား' : 'Language'}
                 </span>
                 <div className="flex gap-1 p-0.5 rounded-lg bg-[#101728] border border-white/10">
                   <button
@@ -319,7 +341,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-slate-200 font-semibold flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-emerald-400" />
-                  {lang === 'my' ? 'ဖုန်းတုန်ခါမှု (Vibration)' : 'Haptic Vibration'}
+                  {lang === 'my' ? 'ဖုန်းတုန်ခါမှု' : 'Haptic Vibration'}
                 </span>
                 <button
                   type="button"
@@ -335,7 +357,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-slate-200 font-semibold flex items-center gap-2">
                   <Bell className="w-4 h-4 text-amber-400" />
-                  {lang === 'my' ? 'အသိပေးချက်များ (Alerts)' : 'Push Popups'}
+                  {lang === 'my' ? 'အသိပေးချက်များ' : 'Push Popups'}
                 </span>
                 <button
                   type="button"
@@ -347,14 +369,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {cfg.showNotifications ? 'ON' : 'OFF'}
                 </button>
               </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-slate-200 font-semibold flex items-center gap-2">
+                  <Monitor className="w-4 h-4 text-amber-400" />
+                  {lang === 'my' ? 'လှုပ်ရှားမှု လျှော့ချမည်' : 'Reduced Motion'}
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={cfg.reducedMotion}
+                  onClick={() => patchCfg({ reducedMotion: !cfg.reducedMotion })}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    cfg.reducedMotion ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
+                  }`}
+                >
+                  {cfg.reducedMotion ? 'ON' : 'OFF'}
+                </button>
+              </div>
             </div>
 
+            </>)}
+            {tab === 'account' && (<>
             {/* Quick Password Update (Players Only) */}
             {!isAdmin && (
               <form onSubmit={handleChangePassword} className="p-3.5 rounded-xl bg-[#070b14] border border-white/10 space-y-2">
                 <div className="text-xs font-bold text-white flex items-center gap-2">
                   <KeyRound className="w-4 h-4 text-amber-400" />
-                  {lang === 'my' ? 'စကားဝှက် ပြောင်းလဲရန်' : 'Change Account Password'}
+                  {lang === 'my' ? 'စကားဝှက် ပြောင်းရန်' : 'Change Account Password'}
                 </div>
                 <div className="flex gap-2">
                   <input
@@ -402,7 +443,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-sky-400" />
-                <span>{lang === 'my' ? 'Cache ရှင်းမည်' : 'Reload App'}</span>
+                <span>{lang === 'my' ? 'အက်ပ် ပြန်ဖွင့်မည်' : 'Reload App'}</span>
               </button>
 
               <button
@@ -416,6 +457,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <LogOut className="w-4 h-4" />
                 <span>{lang === 'my' ? 'အကောင့်ထွက်မည်' : 'Sign Out'}</span>
               </button>
+            </div>
+            </>)}
             </div>
           </motion.div>
         </motion.div>

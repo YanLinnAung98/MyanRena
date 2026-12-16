@@ -46,12 +46,11 @@ const FULL_GAME_CARDS = [
   { id: 'rps', titleMy: 'ကျောက်တုံး စက္ကူ ကတ်ကြေး', titleEn: 'Rock Paper Scissors', taglineMy: 'ပြိုင်ဘက်ရဲ့ စိတ်ကို ဖတ်ပြီး အနိုင်ယူပါ', taglineEn: 'Read the rival. Predict the next move.', badgeMy: 'စိတ်ဖတ်ပွဲ', badgeEn: 'MIND GAME', accent: 'from-fuchsia-500/25 via-fuchsia-500/5', glow: 'rgba(244, 114, 182, 0.28)', playersMy: '၁ နှင့် ၁', playersEn: '1 VS 1', paceMy: 'တုံ့ပြန်မြန်', paceEn: 'REFLEX' },
   { id: 'sakarhtar', titleMy: 'ပညာရှိ ဇီးကွက် ဉာဏ်စမ်း', titleEn: 'Wise Owl Quiz', taglineMy: 'မြန်မာ့စကားထာနှင့် ဗဟုသုတကို စမ်းသပ်ပါ', taglineEn: 'Myanmar riddles and trivia for up to 8.', badgeMy: 'မြန်မာဉာဏ်စမ်း', badgeEn: 'MYANMAR QUIZ', accent: 'from-amber-500/25 via-amber-500/5', glow: 'rgba(251, 191, 36, 0.3)', playersMy: '၁–၈ ဦး', playersEn: '1–8 PLAYERS', paceMy: 'ဗဟုသုတ', paceEn: 'KNOWLEDGE' },
   { id: 'memory', titleMy: 'မှတ်ဉာဏ် ကတ်တွဲ', titleEn: 'Memory Match', taglineMy: 'မြန်မာ့ပုံရိပ်ကတ်တွဲများ ရှာပါ', taglineEn: 'Find the matching Myanmar picture pairs.', badgeMy: 'မှတ်ဉာဏ်', badgeEn: 'MEMORY', accent: 'from-emerald-500/25 via-emerald-500/5', glow: 'rgba(52, 211, 153, 0.3)', playersMy: '၁–၂ ဦး', playersEn: '1–2 PLAYERS', paceMy: 'မှတ်ဉာဏ်', paceEn: 'MEMORY' },
-  { id: 'proverb', titleMy: 'မြန်မာ့ စကားပုံ', titleEn: 'Myanmar Proverbs', taglineMy: 'စကားပုံအဓိပ္ပာယ်ကို ဇီးကွက်နှင့် ဖြေပါ', taglineEn: 'Guess proverb meanings with the Wise Owl.', badgeMy: 'စကားပုံ', badgeEn: 'PROVERBS', accent: 'from-rose-500/25 via-rose-500/5', glow: 'rgba(251, 113, 133, 0.3)', playersMy: '၁–၂ ဦး', playersEn: '1–2 PLAYERS', paceMy: 'ပညာ', paceEn: 'WISDOM' },
 ] as const;
 
 function pressFeedback() {
   soundEngine.playClick?.();
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
+  soundEngine.vibrate(12);
 }
 
 const HALL_TITLES: Record<string, { my: string; en: string }> = {
@@ -60,7 +59,6 @@ const HALL_TITLES: Record<string, { my: string; en: string }> = {
   rps: { my: 'ကျောက် စက္ကူ ကတ်ကြေး', en: 'Rock Paper Scissors' },
   sakarhtar: { my: 'ဇီးကွက် ဉာဏ်စမ်း', en: 'Wise Owl Quiz' },
   memory: { my: 'မှတ်ဉာဏ် ကတ်တွဲ', en: 'Memory Match' },
-  proverb: { my: 'မြန်မာ့ စကားပုံ', en: 'Myanmar Proverbs' },
 };
 
 const CHAR_NAMES: Record<string, { my: string; en: string }> = {
@@ -69,7 +67,6 @@ const CHAR_NAMES: Record<string, { my: string; en: string }> = {
   rps: { my: 'ကလေးနှစ်ယောက်', en: 'Two kids duel' },
   sakarhtar: { my: 'ပညာရှိ ဇီးကွက်', en: 'The Wise Owl' },
   memory: { my: 'မီးမီးနှင့်', en: 'with Mee Mee' },
-  proverb: { my: 'သားသားနှင့်', en: 'with Thar Thar' },
 };
 
 /* Each hall character idles in its own way; tapping the character (not the
@@ -80,14 +77,22 @@ const HALL_CHARACTERS: Record<string, { character: CharacterId; idle: MotionStat
   rps: { character: 'rps-kids', idle: 'hall-idle-duel' },
   sakarhtar: { character: 'owl', idle: 'hall-idle-flap' },
   memory: { character: 'memory-girl', idle: 'hall-idle-peek' },
-  proverb: { character: 'proverb-boy', idle: 'hall-idle-wave' },
 };
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   lang, currentUser, onlinePlayers = [], featureLocks, queuedGame, openRooms,
   onStartBot, onJoinQueue, onLeaveQueue, onStartSakarSolo, onCreateSakarRoom, onJoinSakarRoom, onAwardXp, onOpenOnlineRoom,
 }) => {
-  const [selectedGame, setSelectedGame] = React.useState<GameType | null>(null);
+  const [selectedGame, setSelectedGame] = React.useState<GameType | null>(() => {
+    try {
+      const preset = sessionStorage.getItem('myanrena_open_setup');
+      if (preset) {
+        sessionStorage.removeItem('myanrena_open_setup');
+        if (['connect4', 'tictactoe', 'rps', 'sakarhtar'].includes(preset)) return preset as GameType;
+      }
+    } catch { /* ignore */ }
+    return null;
+  });
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
   const [dailyOpen, setDailyOpen] = React.useState(false);
   const [shareOpen, setShareOpen] = React.useState(false);
@@ -98,7 +103,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const happyTimer = React.useRef<number | null>(null);
   const greetCharacter = (gameId: string) => {
     if (gameId === 'sakarhtar') soundEngine.playNotify(); else soundEngine.playKidHappy();
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(14);
+    soundEngine.vibrate(14);
     setHappyGame(gameId);
     if (happyTimer.current) window.clearTimeout(happyTimer.current);
     happyTimer.current = window.setTimeout(() => setHappyGame(null), 960);
@@ -252,7 +257,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   type="button"
                   disabled={locked}
                   aria-label={locked ? `${title} — ${isMy ? 'ပိတ်ထားသည်' : 'locked'}` : `${isMy ? 'ကစားမည်' : 'Play'} ${title}`}
-                  onClick={() => { if (locked) return; pressFeedback(); if (game.id === 'memory' || game.id === 'proverb') setSelectedStage2(game.id); else setSelectedGame(game.id as GameType); }}
+                  onClick={() => { if (locked) return; pressFeedback(); if (game.id === 'memory') setSelectedStage2(game.id); else setSelectedGame(game.id as GameType); }}
                   className="hall-nameplate"
                 >
                   <GameBadgeIcon gameType={game.id} className="hall-nameplate-icon" />

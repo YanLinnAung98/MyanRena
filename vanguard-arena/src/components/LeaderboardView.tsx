@@ -82,10 +82,10 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   const podiumOrder = [top3[1], top3[0], top3[2]].filter(Boolean) as UserProfile[];
 
   return (
-    <div className="aaa-screen max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6">
+    <div className="aaa-screen max-w-6xl mx-auto px-3 sm:px-6 w-full gap-2.5">
 <section className="mr-arena-banner mr-page-hero relative isolate overflow-hidden rounded-[1.6rem] border border-amber-300/20 bg-[#101a2b] px-5 py-6 sm:px-8 sm:py-8 shadow-[0_20px_55px_rgba(0,0,0,.24)]"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_0%,rgba(232,185,92,.2),transparent_40%),linear-gradient(115deg,#15243a,#0b1321_70%,#171b29)]"/><div className="flex items-end justify-between gap-4"><div><div className="text-[10px] font-black tracking-[.22em] text-amber-200/80">MYANRENA • HALL OF FAME</div><h1 className="mt-2 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ထိပ်တန်း ချန်ပီယံများ" : "Global Leaderboard"}</h1><p className="mt-2 text-xs sm:text-sm text-slate-300">{lang === "my" ? "အတွေ့အကြုံမှတ်၊ အောင်ပွဲနှင့် အဆင့်များဖြင့် ယှဉ်ပြိုင်ပါ။" : "Compete through XP, victories and rank progression."}</p></div><div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-200/20 bg-amber-200/10"><Trophy className="h-8 w-8 text-amber-200"/></div></div></section>
       {/* Header + Search */}
-      <div className="cyber-panel rounded-2xl p-4 sm:p-5 border border-amber-300/20 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div className="mr-lb-head cyber-panel rounded-2xl p-3 border border-amber-300/20 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
         <div>
           <h2 className="text-base sm:text-lg font-display font-bold text-white flex items-center gap-2">
             <Trophy className="w-5 h-5 text-amber-400" />
@@ -93,7 +93,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
             {lang === 'my'
-              ? 'ကစားသမားတစ်ဦးချင်းစီကို နှိပ်၍ Banner, Bio နှင့် ဆုတံဆိပ်များ ကြည့်ရှုနိုင်ပါသည်။'
+              ? 'ကစားသမားတစ်ဦးချင်းစီကို နှိပ်၍ အချက်အလက်နှင့် ဆုတံဆိပ်များ ကြည့်ရှုနိုင်ပါသည်။'
               : 'Tap any player to inspect their banner, bio, and trophy showcase.'}
           </p>
         </div>
@@ -104,7 +104,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={lang === 'my' ? 'အမည် သို့မဟုတ် Game ID ရှာရန်...' : 'Search player or ID...'}
+            placeholder={lang === 'my' ? 'အမည် သို့မဟုတ် ID ရှာရန်...' : 'Search player or ID...'}
             className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#070b14] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400"
           />
         </div>
@@ -123,13 +123,13 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       <p className="s3-lb-source">
         {tab === 'xp'
           ? lang === 'my'
-            ? 'အရင်းအမြစ် — Firestore ကစားသမား profile များ (အွန်လိုင်းမရလျှင် ဤဖုန်းမှ စာရင်း)'
+            ? 'အရင်းအမြစ် — အွန်လိုင်း ကစားသမား စာရင်း (အွန်လိုင်းမရလျှင် ဤဖုန်းမှ စာရင်း)'
             : 'Source — Firestore player profiles (device list when offline)'
           : weeklyNote || (lang === 'my' ? 'ဖွင့်နေသည်…' : 'Loading…')}
       </p>
 
       {tab === 'weekly' && (
-        <div className="cyber-panel rounded-2xl overflow-hidden border border-white/10">
+        <div className="mr-scroll-panel cyber-panel rounded-2xl border border-white/10">
           {weekly === null ? (
             <div className="py-10 text-center text-xs text-slate-500">{lang === 'my' ? 'ဖွင့်နေသည်…' : 'Loading…'}</div>
           ) : weekly.length === 0 ? (
@@ -163,7 +163,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
       {/* Top 3 Esports Podium */}
       {tab === 'xp' && !search.trim() && top3.length > 0 && (
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-4 items-end">
+        <div className="mr-podium grid grid-cols-3 gap-2.5 sm:gap-4 items-end shrink-0">
           {podiumOrder.map((u) => {
             const actualPlace = (sorted.findIndex((item) => item.id === u.id) + 1) as 1 | 2 | 3;
             const isFirst = actualPlace === 1;
@@ -216,7 +216,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
       {/* Full Ranking List */}
       {tab === 'xp' && (
-      <div className="cyber-panel rounded-2xl overflow-hidden border border-white/10">
+      <div className="mr-scroll-panel cyber-panel rounded-2xl border border-white/10">
         <div className="divide-y divide-white/5">
           {filtered.length === 0 ? (
             <div className="py-10 text-center text-xs text-slate-500">

@@ -1,18 +1,19 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Bot, Clock, MousePointerClick, Play, RotateCcw, Trophy, Users, User } from 'lucide-react';
+import { ArrowLeft, Bot, Clock, MousePointerClick, Pause, Play, RotateCcw, SlidersHorizontal, Trophy, Users, User } from 'lucide-react';
 import type { Language } from '../../types.ts';
 import { soundEngine } from '../../utils/sound.ts';
 import { recordMission } from '../../utils/daily.ts';
+import { recordPlayed, recordResult } from '../../utils/playerProgress.ts';
+import { HelpButton, HowToPlayOverlay, PauseMenu, useHowTo } from '../GameChrome.tsx';
 import { MatchPaintingBg, MotionCharacter, type CharacterId, type MotionState } from '../CharacterSprites.tsx';
 import {
-  MEMORY_FACES, MEMORY_LEVELS, PROVERB_QUESTION_SECONDS,
-  BOT_PROVERB_SKILL, botMemoryPick, buildMemoryDeck, buildProverbSet,
-  isMemoryComplete, memoryXp, proverbPoints, proverbXp,
-  type MemoryCard, type ProverbQuestion, type Stage2Difficulty, type Stage2Mode,
+  MEMORY_FACES, MEMORY_LEVELS, botMemoryPick, buildMemoryDeck,
+  isMemoryComplete, memoryXp,
+  type MemoryCard, type Stage2Difficulty, type Stage2Mode,
 } from '../../games/stage2Logic.ts';
 
-export type Stage2GameId = 'memory' | 'proverb';
+export type Stage2GameId = 'memory';
 
 interface Stage2Props {
   lang: Language;
@@ -30,7 +31,7 @@ const DIFFS: Array<{ id: Stage2Difficulty; my: string; en: string }> = [
 
 function press() {
   soundEngine.playClick?.();
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
+  soundEngine.vibrate(12);
 }
 
 const FaceIcon: React.FC<{ faceId: string }> = ({ faceId }) => {
@@ -63,9 +64,10 @@ const SetupShell: React.FC<{
   onBack: () => void; onStart: () => void;
 }> = ({ lang, titleMy, titleEn, descMy, descEn, character, charMotion, mode, setMode, difficulty, setDifficulty, onBack, onStart }) => {
   const isMy = lang === 'my';
+  const { howToOpen, openHowTo, closeHowTo } = useHowTo('memory');
   const modes: Array<{ id: Stage2Mode; my: string; en: string; icon: React.ReactNode }> = [
     { id: 'solo', my: 'တစ်ဦးတည်း', en: 'Solo', icon: <User className="h-5 w-5" /> },
-    { id: 'bot', my: 'Bot နှင့်', en: 'Vs Bot', icon: <Bot className="h-5 w-5" /> },
+    { id: 'bot', my: 'AI နှင့်', en: 'Vs Bot', icon: <Bot className="h-5 w-5" /> },
     { id: '2p', my: '၂ ဦး (ဖုန်းတစ်လုံး)', en: '2 Players', icon: <Users className="h-5 w-5" /> },
   ];
   return (
@@ -78,7 +80,7 @@ const SetupShell: React.FC<{
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h1 className="aaa-gold-text s2-title">{isMy ? titleMy : titleEn}</h1>
-          <span className="s2-head-spacer" />
+          <HelpButton lang={lang} onClick={openHowTo} />
         </header>
         <div className="s2-setup">
           <MotionCharacter character={character} motion={charMotion} className="s2-setup-char" />
@@ -104,6 +106,7 @@ const SetupShell: React.FC<{
           </button>
         </div>
       </div>
+      <HowToPlayOverlay lang={lang} game="memory" open={howToOpen} onClose={closeHowTo} />
     </section>
   );
 };
@@ -111,8 +114,8 @@ const SetupShell: React.FC<{
 const Ceremony: React.FC<{
   lang: Language; headlineMy: string; headlineEn: string; detail: string; xp: number;
   character: CharacterId; charMotion: MotionState;
-  onAgain: () => void; onBack: () => void;
-}> = ({ lang, headlineMy, headlineEn, detail, xp, character, charMotion, onAgain, onBack }) => {
+  onAgain: () => void; onBack: () => void; onSettings?: () => void;
+}> = ({ lang, headlineMy, headlineEn, detail, xp, character, charMotion, onAgain, onBack, onSettings }) => {
   const isMy = lang === 'my';
   return (
     <motion.div className="s2-ceremony" role="dialog" aria-modal="true"
@@ -131,6 +134,11 @@ const Ceremony: React.FC<{
           <button type="button" className="aaa-btn-gold s2-btn" onClick={() => { press(); onAgain(); }}>
             <RotateCcw className="h-5 w-5" /> {isMy ? 'ထပ်ကစားမည်' : 'Play Again'}
           </button>
+          {onSettings && (
+            <button type="button" className="aaa-btn-navy s2-btn" onClick={() => { press(); onSettings(); }}>
+              <SlidersHorizontal className="h-5 w-5" /> {isMy ? 'ဆက်တင်' : 'Settings'}
+            </button>
+          )}
           <button type="button" className="aaa-btn-navy s2-btn" onClick={() => { press(); onBack(); }}>
             {isMy ? 'ဂိမ်းခန်းမ' : 'Game Hall'}
           </button>
@@ -155,6 +163,8 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
   const [seconds, setSeconds] = React.useState(0);
   const [xpEarned, setXpEarned] = React.useState(0);
   const [charMotion, setCharMotion] = React.useState<'idle' | 'celebrate' | 'encourage'>('idle');
+  const [pauseOpen, setPauseOpen] = React.useState(false);
+  const { howToOpen, openHowTo, closeHowTo } = useHowTo('memory', false);
   const seenRef = React.useRef<Map<number, string>>(new Map());
   const lockRef = React.useRef(false);
   const awardedRef = React.useRef(false);
@@ -167,10 +177,10 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
   React.useEffect(() => () => { timersRef.current.forEach((t) => window.clearTimeout(t)); }, []);
 
   React.useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || pauseOpen) return;
     const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase, pauseOpen]);
 
   const start = () => {
     setCards(buildMemoryDeck(difficulty));
@@ -181,6 +191,8 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
     awardedRef.current = false;
     recordMission('play');
     recordMission('newgame');
+    recordPlayed('memory');
+    setPauseOpen(false);
     setPhase('playing');
   };
 
@@ -194,6 +206,12 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
     setXpEarned(xp);
     const won = mode === 'solo' || finalScores[0] > finalScores[1];
     if (won && mode !== '2p') recordMission('win');
+    if (mode !== '2p') {
+      const pairs = MEMORY_LEVELS[difficulty].pairs;
+      recordResult('memory',
+        finalScores[0] === finalScores[1] && mode !== 'solo' ? 'draw' : won ? 'win' : 'loss',
+        { memoryPerfect: mode === 'solo' && finalMoves <= pairs, memoryFast: mode === 'solo' && finalSeconds <= pairs * 8 });
+    }
     soundEngine.playWin();
     if (xp > 0) onAwardXp(xp, won);
     setPhase('done');
@@ -262,7 +280,7 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
   };
 
   const onCardTap = (idx: number) => {
-    if (phase !== 'playing' || lockRef.current) return;
+    if (phase !== 'playing' || pauseOpen || lockRef.current) return;
     if (mode === 'bot' && turn === 2) return;
     if (flipped.length >= 2) return;
     flipCard(idx, cards, flipped, turn, scores, moves);
@@ -280,14 +298,14 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
   }
 
   const cols = MEMORY_LEVELS[difficulty].cols;
-  const p2Name = mode === 'bot' ? (isMy ? 'Bot' : 'Bot') : (isMy ? 'ကစားသမား ၂' : 'Player 2');
+  const p2Name = mode === 'bot' ? (isMy ? 'AI' : 'Bot') : (isMy ? 'ကစားသမား ၂' : 'Player 2');
   const winnerText = mode === 'solo'
     ? { my: 'အောင်မြင်ပါပြီ!', en: 'You did it!' }
     : scores[0] === scores[1]
       ? { my: 'သရေကျပါပြီ!', en: 'It’s a draw!' }
       : scores[0] > scores[1]
         ? { my: mode === '2p' ? 'ကစားသမား ၁ အနိုင်ရ!' : 'အနိုင်ရပါပြီ!', en: mode === '2p' ? 'Player 1 wins!' : 'Victory!' }
-        : { my: mode === '2p' ? 'ကစားသမား ၂ အနိုင်ရ!' : 'Bot အနိုင်ရသွားသည်', en: mode === '2p' ? 'Player 2 wins!' : 'Bot wins this time' };
+        : { my: mode === '2p' ? 'ကစားသမား ၂ အနိုင်ရ!' : 'AI အနိုင်ရသွားသည်', en: mode === '2p' ? 'Player 2 wins!' : 'Bot wins this time' };
 
   return (
     <section className="s2-screen">
@@ -299,7 +317,13 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h1 className="aaa-gold-text s2-title">{isMy ? 'မှတ်ဉာဏ် ကတ်တွဲ' : 'Memory Match'}</h1>
-          <span className="s2-head-spacer" />
+          <span className="flex items-center gap-1.5 shrink-0">
+            <HelpButton lang={lang} onClick={openHowTo} />
+            <button type="button" className="aaa-icon-btn" onClick={() => { press(); setPauseOpen(true); }}
+              aria-label={isMy ? 'ခဏရပ်မည်' : 'Pause'}>
+              <Pause className="h-5 w-5" />
+            </button>
+          </span>
         </header>
 
         <div className="s2-scorebar">
@@ -321,7 +345,7 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
         {mode !== 'solo' && phase === 'playing' && (
           <p className="s2-turn-note" role="status">
             {mode === 'bot' && turn === 2
-              ? (isMy ? 'Bot လှန်နေသည်…' : 'Bot is flipping…')
+              ? (isMy ? 'AI လှန်နေသည်…' : 'Bot is flipping…')
               : turn === 1
                 ? (isMy ? 'သင့်အလှည့် — ကတ် ၂ ခု လှန်ပါ' : 'Your turn — flip two cards')
                 : (isMy ? 'ကစားသမား ၂ အလှည့်' : 'Player 2’s turn')}
@@ -375,223 +399,16 @@ const MemoryGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp
           detail={mode === 'solo'
             ? (isMy ? `${moves} ကြိမ် · ${seconds} စက္ကန့်ဖြင့် အတွဲအားလုံး ရှာတွေ့ပါပြီ` : `All pairs found in ${moves} moves · ${seconds}s`)
             : `${playerName} ${scores[0]} — ${scores[1]} ${p2Name}`}
-          xp={xpEarned} onAgain={start} onBack={onBack} />
+          xp={xpEarned} onAgain={start} onBack={onBack} onSettings={() => setPhase('setup')} />
       )}
+      <PauseMenu lang={lang} open={pauseOpen && phase === 'playing'}
+        onResume={() => setPauseOpen(false)}
+        onRestart={start}
+        onQuit={() => { setPauseOpen(false); onBack(); }}
+        onHowTo={() => { setPauseOpen(false); openHowTo(); }} />
+      <HowToPlayOverlay lang={lang} game="memory" open={howToOpen} onClose={closeHowTo} />
     </section>
   );
 };
 
-/* ================= Proverb Quiz ================= */
-
-const ProverbGame: React.FC<Stage2Props> = ({ lang, playerName, onBack, onAwardXp }) => {
-  const isMy = lang === 'my';
-  const [phase, setPhase] = React.useState<'setup' | 'playing' | 'done'>('setup');
-  const [mode, setMode] = React.useState<Stage2Mode>('solo');
-  const [difficulty, setDifficulty] = React.useState<Stage2Difficulty>('medium');
-  const [questions, setQuestions] = React.useState<ProverbQuestion[]>([]);
-  const [qIdx, setQIdx] = React.useState(0);
-  const [picked, setPicked] = React.useState<number | null>(null);
-  const [secondsLeft, setSecondsLeft] = React.useState(PROVERB_QUESTION_SECONDS);
-  const [scores, setScores] = React.useState<[number, number]>([0, 0]);
-  const [correctCount, setCorrectCount] = React.useState<[number, number]>([0, 0]);
-  const [streak, setStreak] = React.useState(0);
-  const [xpEarned, setXpEarned] = React.useState(0);
-  const [botNote, setBotNote] = React.useState<string | null>(null);
-  const awardedRef = React.useRef(false);
-  const timersRef = React.useRef<number[]>([]);
-  const stateRef = React.useRef({ picked: null as number | null, qIdx: 0 });
-  stateRef.current = { picked, qIdx };
-
-  const later = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(fn, ms);
-    timersRef.current.push(id);
-  };
-  React.useEffect(() => () => { timersRef.current.forEach((t) => window.clearTimeout(t)); }, []);
-
-  const start = () => {
-    setQuestions(buildProverbSet(10));
-    setQIdx(0); setPicked(null); setSecondsLeft(PROVERB_QUESTION_SECONDS);
-    setScores([0, 0]); setCorrectCount([0, 0]); setStreak(0); setXpEarned(0);
-    setBotNote(null);
-    awardedRef.current = false;
-    recordMission('play');
-    recordMission('newgame');
-    setPhase('playing');
-  };
-
-  const current = questions[qIdx];
-  const activePlayer: 1 | 2 = mode === '2p' ? (qIdx % 2 === 0 ? 1 : 2) : 1;
-
-  const finish = React.useCallback((finalScores: [number, number], finalCorrect: [number, number], total: number) => {
-    if (awardedRef.current) return;
-    awardedRef.current = true;
-    const xp = proverbXp({
-      mode, correct: finalCorrect[0], total,
-      playerScore: finalScores[0], rivalScore: finalScores[1],
-    });
-    setXpEarned(xp);
-    const won = mode === 'solo'
-      ? finalCorrect[0] >= Math.ceil(total * 0.6)
-      : finalScores[0] > finalScores[1];
-    if (won && mode !== '2p') recordMission('win');
-    if (won) soundEngine.playWin(); else soundEngine.playLose();
-    if (xp > 0) onAwardXp(xp, won);
-    setPhase('done');
-  }, [mode, onAwardXp]);
-
-  const answer = React.useCallback((choice: number) => {
-    if (stateRef.current.picked !== null || !current) return;
-    const correct = choice === current.answerIndex;
-    setPicked(choice);
-    if (correct) { soundEngine.playQuizCorrect(); recordMission('quiz'); }
-    else soundEngine.playQuizWrong();
-
-    const nextStreak = correct ? streak + 1 : 0;
-    setStreak(nextStreak);
-    const pts = proverbPoints(correct, secondsLeft, streak);
-    const nextScores: [number, number] = [...scores] as [number, number];
-    const nextCorrect: [number, number] = [...correctCount] as [number, number];
-    nextScores[activePlayer - 1] += pts;
-    if (correct) nextCorrect[activePlayer - 1] += 1;
-
-    if (mode === 'bot') {
-      const botCorrect = Math.random() < BOT_PROVERB_SKILL[difficulty];
-      const botPts = proverbPoints(botCorrect, 6 + Math.random() * 12, 0);
-      nextScores[1] += botPts;
-      if (botCorrect) nextCorrect[1] += 1;
-      setBotNote(botCorrect
-        ? (isMy ? `Bot မှန်သည် +${botPts}` : `Bot correct +${botPts}`)
-        : (isMy ? 'Bot မှားသည်' : 'Bot missed it'));
-    }
-    setScores(nextScores);
-    setCorrectCount(nextCorrect);
-
-    later(() => {
-      setBotNote(null);
-      if (qIdx + 1 >= questions.length) {
-        finish(nextScores, nextCorrect, questions.length);
-      } else {
-        setQIdx(qIdx + 1);
-        setPicked(null);
-        setSecondsLeft(PROVERB_QUESTION_SECONDS);
-      }
-    }, 2600);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, streak, secondsLeft, scores, correctCount, activePlayer, mode, difficulty, qIdx, questions.length, finish, isMy]);
-
-  React.useEffect(() => {
-    if (phase !== 'playing' || picked !== null) return;
-    if (secondsLeft <= 0) { answer(-1); return; }
-    const id = window.setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
-    return () => window.clearTimeout(id);
-  }, [phase, picked, secondsLeft, answer]);
-
-  if (phase === 'setup') {
-    return (
-      <SetupShell lang={lang} character="owl" charMotion="owl-idle"
-        titleMy="မြန်မာ့ စကားပုံ" titleEn="Myanmar Proverbs"
-        descMy="ပညာရှိ ဇီးကွက်က စကားပုံ ၁၀ ခု မေးမည်။ အဓိပ္ပာယ်မှန်ကို ရွေးပြီး ရှင်းလင်းချက်ကို ဖတ်ပါ။"
-        descEn="The Wise Owl asks 10 proverbs. Choose the true meaning and read the explanation."
-        mode={mode} setMode={setMode} difficulty={difficulty} setDifficulty={setDifficulty}
-        onBack={onBack} onStart={start} />
-    );
-  }
-
-  if (!current) return null;
-  const p2Name = mode === 'bot' ? 'Bot' : (isMy ? 'ကစားသမား ၂' : 'Player 2');
-  const winnerText = mode === 'solo'
-    ? (correctCount[0] >= 6 ? { my: 'ပညာရှိ ဖြစ်ပါပြီ!', en: 'True proverb master!' } : { my: 'ကောင်းမွန်တဲ့ ကြိုးစားမှုပါ!', en: 'Well played!' })
-    : scores[0] === scores[1]
-      ? { my: 'သရေကျပါပြီ!', en: 'It’s a draw!' }
-      : scores[0] > scores[1]
-        ? { my: mode === '2p' ? 'ကစားသမား ၁ အနိုင်ရ!' : 'အနိုင်ရပါပြီ!', en: mode === '2p' ? 'Player 1 wins!' : 'Victory!' }
-        : { my: mode === '2p' ? 'ကစားသမား ၂ အနိုင်ရ!' : 'Bot အနိုင်ရသွားသည်', en: mode === '2p' ? 'Player 2 wins!' : 'Bot wins this time' };
-
-  return (
-    <section className="s2-screen">
-      <MatchPaintingBg variant="square" />
-      <div className="s2-inner">
-        <header className="s2-head">
-          <button type="button" className="s2-back" onClick={() => { press(); onBack(); }}
-            aria-label={isMy ? 'နောက်သို့' : 'Back'}>
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="aaa-gold-text s2-title">{isMy ? 'မြန်မာ့ စကားပုံ' : 'Myanmar Proverbs'}</h1>
-          <span className="s2-head-spacer" />
-        </header>
-
-        <div className="s2-scorebar">
-          <span className={`s2-score-chip ${activePlayer === 1 ? 'is-turn' : ''}`}>{playerName}: {scores[0]}</span>
-          <span className="s2-score-chip">{qIdx + 1}/{questions.length}</span>
-          <span className={`s2-timer ${secondsLeft <= 5 && picked === null ? 'is-urgent' : ''}`}
-            role="timer" aria-label={isMy ? `ကျန်ချိန် ${secondsLeft} စက္ကန့်` : `${secondsLeft} seconds left`}>
-            <Clock className="h-4 w-4" /> {picked === null ? secondsLeft : '—'}
-          </span>
-          {mode !== 'solo' && (
-            <span className={`s2-score-chip ${activePlayer === 2 ? 'is-turn' : ''}`}>{p2Name}: {scores[1]}</span>
-          )}
-        </div>
-        {mode === '2p' && phase === 'playing' && (
-          <p className="s2-turn-note" role="status">
-            {activePlayer === 1
-              ? (isMy ? 'ကစားသမား ၁ အလှည့်' : 'Player 1’s turn')
-              : (isMy ? 'ကစားသမား ၂ အလှည့်' : 'Player 2’s turn')}
-          </p>
-        )}
-
-        <div className="s2-proverb-stage">
-          <MotionCharacter character="owl"
-            motion={picked !== null ? (picked === current.answerIndex ? 'owl-correct' : 'owl-wrong')
-              : secondsLeft <= 5 ? 'owl-thinking' : 'owl-idle'}
-            label={isMy ? 'ပညာရှိ ဇီးကွက်' : 'Wise Owl'} className="s2-owl-wrap" />
-          <div className="s2-proverb-card aaa-frame">
-            <p className="s2-proverb-label">{isMy ? 'စကားပုံ၏ အဓိပ္ပာယ်မှန်မှာ…' : 'This proverb means…'}</p>
-            <p className="s2-proverb-text">“{isMy ? current.item.proverbMy : current.item.proverbEn}”</p>
-            {isMy && <p className="s2-proverb-sub">{current.item.proverbEn}</p>}
-          </div>
-        </div>
-
-        <div className="s2-options">
-          {(isMy ? current.optionsMy : current.optionsEn).map((opt, i) => {
-            const isAnswer = i === current.answerIndex;
-            const isPicked = picked === i;
-            const cls = picked === null ? '' : isAnswer ? 'is-correct' : isPicked ? 'is-wrong' : 'is-dim';
-            return (
-              <button key={i} type="button" className={`s2-option ${cls}`}
-                disabled={picked !== null} onClick={() => answer(i)}>
-                <span className="s2-option-letter">{'ABCD'[i]}</span>
-                <span className="s2-option-text">{opt}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {picked !== null && (
-          <motion.div className="s2-explain" role="status"
-            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-            <strong>
-              {picked === current.answerIndex
-                ? (isMy ? 'မှန်ပါပြီ!' : 'Correct!')
-                : picked === -1
-                  ? (isMy ? 'အချိန်ကုန်သွားပါပြီ' : 'Time’s up')
-                  : (isMy ? 'မမှန်ပါ' : 'Not quite')}
-              {botNote ? ` · ${botNote}` : ''}
-            </strong>
-            <span>{isMy ? current.item.explanationMy : current.item.explanationEn}</span>
-          </motion.div>
-        )}
-      </div>
-
-      {phase === 'done' && (
-        <Ceremony lang={lang} character="owl" charMotion={correctCount[0] >= Math.ceil(questions.length / 2) ? 'owl-correct' : 'owl-idle'} headlineMy={winnerText.my} headlineEn={winnerText.en}
-          detail={mode === 'solo'
-            ? (isMy ? `${questions.length} ခုတွင် ${correctCount[0]} ခု မှန် · ${scores[0]} မှတ်` : `${correctCount[0]}/${questions.length} correct · ${scores[0]} pts`)
-            : `${playerName} ${scores[0]} — ${scores[1]} ${p2Name}`}
-          xp={xpEarned} onAgain={start} onBack={onBack} />
-      )}
-    </section>
-  );
-};
-
-export const Stage2GameView: React.FC<Stage2Props> = (props) =>
-  props.game === 'memory' ? <MemoryGame {...props} /> : <ProverbGame {...props} />;
+export const Stage2GameView: React.FC<Stage2Props> = (props) => <MemoryGame {...props} />;

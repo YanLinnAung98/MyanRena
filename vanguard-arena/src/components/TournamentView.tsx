@@ -8,6 +8,7 @@ import { AvatarWithFrame } from './AvatarWithFrame.tsx';
 import { GameBadgeIcon, GiftTrophyIcon, PodiumMedalIcon } from './PremiumIcons.tsx';
 import { TournamentBillboard } from './TournamentBillboard.tsx';
 import { WeeklyTournament } from './WeeklyTournament.tsx';
+import { soundEngine } from '../utils/sound.ts';
 
 interface TournamentViewProps {
   lang: Language;
@@ -26,8 +27,8 @@ interface TournamentViewProps {
 
 function safeGameLabel(rawType: string | undefined, lang: Language): string {
   const norm = normalizeGameId(rawType);
-  if (norm === 'connect4') return lang === 'my' ? '၄ လုံးတန်း (4 in a Row)' : '4 in a Row';
-  if (norm === 'tictactoe') return 'Tic-Tac-Toe (X / O)';
+  if (norm === 'connect4') return lang === 'my' ? '၄ လုံးတန်း' : '4 in a Row';
+  if (norm === 'tictactoe') return lang === 'my' ? 'X/O အကွက်ချ' : 'Tic-Tac-Toe';
   if (norm === 'rps') return lang === 'my' ? 'ကျောက်တုံး စက္ကူ ကတ်ကြေး' : 'Rock Paper Scissors';
   return lang === 'my' ? 'ဉာဏ်စမ်းပဟေဠိ' : 'Wise Owl Quiz';
 }
@@ -48,17 +49,39 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
 }) => {
   const locked = Boolean(featureLocks?.tournaments);
   const safeList = Array.isArray(tournaments) ? tournaments : [];
+  const [tab, setTab] = React.useState<'weekly' | 'bracket' | 'official'>('weekly');
 
   return (
-    <div className="aaa-screen max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6">
+    <div className="aaa-screen max-w-6xl mx-auto px-3 sm:px-6 w-full gap-2.5">
 <section className="mr-arena-banner mr-page-hero relative isolate overflow-hidden rounded-[1.6rem] border border-amber-300/20 bg-[#101a2b] px-5 py-6 sm:px-8 sm:py-8 shadow-[0_20px_55px_rgba(0,0,0,.24)]"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_10%,rgba(232,185,92,.2),transparent_38%),linear-gradient(115deg,#15243a,#0b1321_68%,#171b29)]"/><div className="flex items-end justify-between gap-4"><div><div className="text-[10px] font-black tracking-[.22em] text-amber-200/80">MYANRENA • COMPETITIVE</div><h1 className="mt-2 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ချန်ပီယံလုပွဲများ" : "Tournament Arena"}</h1><p className="mt-2 max-w-xl text-xs sm:text-sm leading-6 text-slate-300">{lang === "my" ? "ပြိုင်ပွဲဝင်၊ အဆင့်တက်၊ ကိုယ့်ရဲ့စွမ်းရည်ကို သက်သေပြလိုက်ပါ။" : "Enter the bracket, climb the ranks and prove your competitive edge."}</p></div><div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-200/20 bg-amber-200/10"><Trophy className="h-8 w-8 text-amber-200"/></div></div></section>
+      <div className="mr-tabbar" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }} role="tablist"
+        aria-label={lang === 'my' ? 'ပြိုင်ပွဲ အမျိုးအစားများ' : 'Tournament sections'}>
+        {([
+          { id: 'weekly', my: 'အပတ်စဉ်', en: 'Weekly' },
+          { id: 'bracket', my: 'ပွဲစဉ်ဇယား', en: 'Bracket' },
+          { id: 'official', my: 'တရားဝင်', en: 'Official' },
+        ] as const).map((tb) => (
+          <button key={tb.id} type="button" role="tab" aria-selected={tab === tb.id}
+            className={tab === tb.id ? 'is-active' : ''}
+            onClick={() => { soundEngine.playClick(); setTab(tb.id); }}>
+            {lang === 'my' ? tb.my : tb.en}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'weekly' && (
+      <div className="mr-tab-panel">
       <WeeklyTournament
         lang={lang}
         currentUser={currentUser}
         onAwardXp={onAwardXp}
         onNotify={onNotify || (() => {})}
       />
+      </div>
+      )}
 
+      {tab === 'bracket' && (
+      <div className="mr-tab-panel">
       <TournamentBillboard
         lang={lang}
         tournaments={safeList}
@@ -68,12 +91,16 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
         onInspectPlayer={onInspectPlayer}
         onEnterTournamentMatch={onLaunchBracketMatch}
       />
+      </div>
+      )}
 
-      <div className="cyber-panel rounded-2xl p-5 sm:p-6 border border-amber-300/20 flex items-center justify-between gap-3 shadow-lg">
+      {tab === 'official' && (
+      <div className="mr-tab-panel">
+      <div className="cyber-panel rounded-2xl p-3.5 border border-amber-300/20 flex items-center justify-between gap-3 shadow-lg shrink-0">
         <div>
           <h2 className="text-base sm:text-lg font-display font-bold text-white flex items-center gap-2">
             <Trophy className="w-5 h-5 text-amber-400" />
-            <span>{lang === 'my' ? 'တရားဝင် ပြိုင်ပွဲကြီးများ (Official Tournaments)' : 'Official Knockout Tournaments'}</span>
+            <span>{lang === 'my' ? 'တရားဝင် ပြိုင်ပွဲကြီးများ' : 'Official Knockout Tournaments'}</span>
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
             {lang === 'my'
@@ -96,7 +123,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="mr-scroll-panel grid sm:grid-cols-2 gap-3 content-start">
           {safeList.map((tr) => {
             const normGame = normalizeGameId(tr.gameType);
             const participants: string[] = Array.isArray(tr.participants) ? tr.participants : [];
@@ -131,7 +158,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                 whileHover={{ y: -3 }}
                 className="cyber-panel rounded-2xl overflow-hidden border border-white/10 flex flex-col justify-between"
               >
-                <div className="h-32 w-full relative bg-[#070b14]">
+                <div className="h-20 sm:h-28 w-full relative bg-[#070b14] shrink-0">
                   <img
                     src={GAME_ARTWORKS[normGame]}
                     alt={tr.title || 'Tournament'}
@@ -361,6 +388,8 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
             );
           })}
         </div>
+      )}
+      </div>
       )}
     </div>
   );

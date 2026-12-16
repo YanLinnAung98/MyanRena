@@ -7,6 +7,7 @@ export interface UserGameSettings {
   sfxVolume: number; // 0 - 100
   graphics: GraphicsQuality;
   haptics: boolean;
+  reducedMotion: boolean;
   showNotifications: boolean;
 }
 
@@ -19,6 +20,7 @@ const DEFAULT_SETTINGS: UserGameSettings = {
   sfxVolume: 75,
   graphics: 'high',
   haptics: true,
+  reducedMotion: false,
   showNotifications: true,
 };
 
@@ -32,6 +34,7 @@ class VanguardSoundEngine {
   constructor() {
     this.loadSettings();
     this.applyGraphics(this.settings.graphics);
+    this.applyReducedMotion();
   }
 
   private loadSettings() {
@@ -84,6 +87,12 @@ class VanguardSoundEngine {
     return { ...this.settings };
   }
 
+  public applyReducedMotion() {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('mr-reduced-motion', Boolean(this.settings.reducedMotion));
+    }
+  }
+
   public applyGraphics(mode: GraphicsQuality) {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-graphics', mode);
@@ -94,6 +103,7 @@ class VanguardSoundEngine {
     this.settings = { ...this.settings, ...patch };
     this.saveSettings();
     this.applyGraphics(this.settings.graphics);
+    this.applyReducedMotion();
 
     if (this.settings.musicEnabled) {
       this.startAmbientMusic();

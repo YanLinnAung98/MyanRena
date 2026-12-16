@@ -16,6 +16,7 @@ import {
 } from '../games/roomLogic.ts';
 import { publishWeeklyScore } from '../lib/onlineRoom.ts';
 import { recordMission } from '../utils/daily.ts';
+import { recordResult } from '../utils/playerProgress.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { C4BoardMini, RPSPickerMini, TTTBoardMini } from './MiniBoards.tsx';
 
@@ -80,6 +81,7 @@ export const WeeklyTournament: React.FC<{
     setProgress(next);
     setPlaying(false);
     recordMission('play');
+    recordResult(game, won ? 'win' : 'loss');
     if (won) {
       recordMission('win');
       soundEngine.playWin();

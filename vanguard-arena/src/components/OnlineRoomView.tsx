@@ -19,7 +19,9 @@ import {
   sendOnlineMove, subscribeOnlineRoom, type OnlineFailure,
 } from '../lib/onlineRoom.ts';
 import { recordMission } from '../utils/daily.ts';
+import { recordResult } from '../utils/playerProgress.ts';
 import { soundEngine } from '../utils/sound.ts';
+import { ConfirmDialog, HelpButton, HowToPlayOverlay, useHowTo } from './GameChrome.tsx';
 import { C4BoardMini, RPSPickerMini, TTTBoardMini } from './MiniBoards.tsx';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
 
@@ -49,6 +51,8 @@ export const OnlineRoomView: React.FC<{
   const [myUid, setMyUid] = React.useState<string>('');
   const [localMode, setLocalMode] = React.useState(false);
   const [now, setNow] = React.useState(Date.now());
+  const [surrenderOpen, setSurrenderOpen] = React.useState(false);
+  const { howToOpen, openHowTo, closeHowTo } = useHowTo(game, false);
   const awardedRef = React.useRef<Set<string>>(new Set());
   const autoCreatedRef = React.useRef(false);
 
@@ -160,6 +164,8 @@ export const OnlineRoomView: React.FC<{
     awardedRef.current.add(key);
     recordMission('play');
     const won = room.winnerUid === myUid;
+    recordResult(room.game, room.winnerUid === 'draw' ? 'draw' : won ? 'win' : 'loss',
+      { key: `room:${key}` });
     if (won) recordMission('win');
     onAwardXp?.(won ? 60 : room.winnerUid === 'draw' ? 25 : 15, won);
     if (won) soundEngine.playWin();
@@ -310,6 +316,7 @@ export const OnlineRoomView: React.FC<{
           {localMode ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4 text-emerald-300" />}
           {localMode ? (isMy ? 'ဤဖုန်း' : 'Local') : isMy ? 'အွန်လိုင်း' : 'Online'}
         </span>
+        <HelpButton lang={lang} onClick={openHowTo} />
       </header>
 
       {error && (
@@ -451,7 +458,7 @@ export const OnlineRoomView: React.FC<{
               </button>
             )}
             {room.status === 'playing' && (
-              <button type="button" className="aaa-btn-navy s3-big-btn" onClick={() => void doForfeit()}>
+              <button type="button" className="aaa-btn-navy s3-big-btn" onClick={() => setSurrenderOpen(true)}>
                 <Flag className="h-5 w-5" /> {isMy ? 'အရှုံးပေးမည်' : 'Forfeit'}
               </button>
             )}
@@ -461,6 +468,14 @@ export const OnlineRoomView: React.FC<{
           </div>
         </motion.div>
       )}
+      <ConfirmDialog lang={lang} open={surrenderOpen}
+        titleMy="အရှုံးပေးထွက်မလား?" titleEn="Surrender this match?"
+        bodyMy="ဒီပွဲကို အရှုံးအဖြစ် သတ်မှတ်ပါမည်။ သေချာပါသလား?"
+        bodyEn="This match will be counted as a loss. Are you sure?"
+        confirmMy="အရှုံးပေးမည်" confirmEn="Surrender"
+        onConfirm={() => { setSurrenderOpen(false); void doForfeit(); }}
+        onCancel={() => setSurrenderOpen(false)} />
+      <HowToPlayOverlay lang={lang} game={game} open={howToOpen} onClose={closeHowTo} />
     </section>
   );
 };

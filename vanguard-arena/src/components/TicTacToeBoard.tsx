@@ -423,7 +423,7 @@ export const TicTacToeBoard: React.FC<TicTacToeBoardProps> = ({ lang='my', match
             type="button" onClick={onLeaveFinished}
             className={`shrink-0 min-h-10 px-4 py-2 rounded-xl border border-amber-100 bg-gradient-to-br from-[#f4d99e] to-[#b77b3e] text-[#382417] text-[13px] font-black shadow-[0_8px_20px_rgba(0,0,0,0.5)] hover:brightness-110 transition cursor-pointer ${my ? '' : 'tracking-[0.06em]'}`}
           >
-            {my ? 'Lobby သို့ ပြန်သွားမည်' : 'BACK TO LOBBY'} <b className="pl-1.5">↗</b>
+            {my ? 'ဂိမ်းခန်းမသို့ ပြန်သွားမည်' : 'BACK TO LOBBY'} <b className="pl-1.5">↗</b>
           </motion.button>
         )}
       </footer>

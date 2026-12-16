@@ -12,6 +12,8 @@ export interface DailyState {
   seenModalDate: string | null;
 }
 
+import { recordDailyClaim } from './playerProgress.ts';
+
 const KEY = 'myanrena_daily_v1';
 
 export const DAILY_REWARDS = [
@@ -24,7 +26,7 @@ export const DAILY_MISSIONS = [
   { id: 'play', target: 3, coins: 60, xp: 15, my: 'ဂိမ်း ၃ ပွဲ ကစားပါ', en: 'Play 3 games' },
   { id: 'win', target: 1, coins: 80, xp: 20, my: '၁ ပွဲ အနိုင်ရပါ', en: 'Win 1 game' },
   { id: 'quiz', target: 5, coins: 100, xp: 25, my: 'ဉာဏ်စမ်း ၅ ခု မှန်အောင်ဖြေပါ', en: 'Answer 5 quiz questions correctly' },
-  { id: 'newgame', target: 1, coins: 70, xp: 18, my: 'မှတ်ဉာဏ် ကတ်တွဲ သို့မဟုတ် စကားပုံ ၁ ပွဲ ကစားပါ', en: 'Play Memory Match or Proverbs once' },
+  { id: 'newgame', target: 1, coins: 70, xp: 18, my: 'မှတ်ဉာဏ် ကတ်တွဲ ၁ ပွဲ ကစားပါ', en: 'Play Memory Match once' },
 ] as const;
 
 export type MissionId = (typeof DAILY_MISSIONS)[number]['id'];
@@ -93,6 +95,7 @@ export function claimDailyReward(): { state: DailyState; coins: number; xp: numb
     totalClaims: s.totalClaims + 1,
   };
   saveDaily(next);
+  recordDailyClaim(next.totalClaims, next.streak);
   return { state: next, coins: reward.coins, xp: reward.xp };
 }
 

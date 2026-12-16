@@ -86,7 +86,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
       try {
         if (!isFirebaseConfigured || !db) {
           if (!localMatch) {
-            setProfileLoadError(lang === 'my' ? 'ဒီကစားသမား၏ Profile ကို မတွေ့ပါ။' : 'This player profile could not be found.');
+            setProfileLoadError(lang === 'my' ? 'ဒီကစားသမား၏ ပရိုဖိုင်ကို မတွေ့ပါ။' : 'This player profile could not be found.');
           }
           return;
         }
@@ -106,12 +106,12 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
         if (active && found) {
           setTargetUser(found);
         } else if (active && !localMatch) {
-          setProfileLoadError(lang === 'my' ? 'ဒီကစားသမား၏ Profile ကို မတွေ့ပါ။' : 'This player profile could not be found.');
+          setProfileLoadError(lang === 'my' ? 'ဒီကစားသမား၏ ပရိုဖိုင်ကို မတွေ့ပါ။' : 'This player profile could not be found.');
         }
       } catch (error) {
         console.error('Unable to load player profile:', error);
         if (active && !localMatch) {
-          setProfileLoadError(lang === 'my' ? 'Profile ကို ဖွင့်မရပါ။ Internet ချိတ်ဆက်မှုကို စစ်ပြီး ပြန်စမ်းပါ။' : 'Could not load this profile. Check your connection and try again.');
+          setProfileLoadError(lang === 'my' ? 'ပရိုဖိုင်ကို ဖွင့်မရပါ။ အင်တာနက် ချိတ်ဆက်မှုကို စစ်ပြီး ပြန်စမ်းပါ။' : 'Could not load this profile. Check your connection and try again.');
         }
       } finally {
         if (active) setProfileLoading(false);
@@ -132,7 +132,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
             {profileLoading ? <span className="w-5 h-5 rounded-full border-2 border-amber-300/30 border-t-amber-300 animate-spin" /> : <Flag className="w-5 h-5 text-amber-300" />}
           </div>
           <h3 id="profile-load-title" className="text-sm font-bold text-white">
-            {profileLoading ? (lang === 'my' ? 'Profile ဖွင့်နေပါသည်' : 'Loading profile') : (lang === 'my' ? 'Profile မရရှိပါ' : 'Profile unavailable')}
+            {profileLoading ? (lang === 'my' ? 'ပရိုဖိုင် ဖွင့်နေပါသည်' : 'Loading profile') : (lang === 'my' ? 'ပရိုဖိုင် မရရှိပါ' : 'Profile unavailable')}
           </h3>
           <p className="text-xs leading-relaxed text-slate-400">
             {profileLoading ? (lang === 'my' ? 'ကစားသမား အချက်အလက်များကို ရယူနေပါသည်။' : 'Fetching player information.') : (profileLoadError || (lang === 'my' ? 'ထပ်မံစမ်းကြည့်ပါ။' : 'Please try again.'))}
@@ -341,7 +341,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
           className="w-full max-w-2xl rounded-2xl cyber-panel border border-amber-400/35 overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col"
         >
           {/* Banner Header */}
-          <div className="relative h-36 sm:h-44 w-full shrink-0 bg-[#070b14]">
+          <div className="mr-profile-hero-banner relative w-full shrink-0 bg-[#070b14]">
             <img src={bannerSrc} alt="Player Banner" className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0b101d] via-[#0b101d]/30 to-black/30" />
 
@@ -382,7 +382,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
             </div>
           </div>
 
-          <div className="px-5 pb-5 -mt-10 relative z-10 space-y-3.5 overflow-y-auto">
+          <div className="px-4 pb-4 -mt-8 relative z-10 space-y-2.5 overflow-hidden min-h-0">
             <div className="flex items-end gap-3.5">
               <AvatarWithFrame
                 avatarUrl={targetUser.avatarUrl}

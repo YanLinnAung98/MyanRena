@@ -564,7 +564,7 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
             onClick={onLeaveFinished}
             className="relative z-30 mt-4 px-6 py-2.5 min-h-11 rounded-full font-bold text-[13px] sm:text-sm text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:brightness-110 shadow-[0_8px_24px_rgba(251,191,36,0.45)] transition cursor-pointer"
           >
-            {lang === 'my' ? 'Lobby သို့ ပြန်သွားမည်' : 'Back to Lobby'}
+            {lang === 'my' ? 'ဂိမ်းခန်းမသို့ ပြန်သွားမည်' : 'Back to Lobby'}
           </motion.button>
         )}
       </div>

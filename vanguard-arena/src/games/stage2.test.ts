@@ -1,11 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MEMORY_LEVELS, botMemoryPick, buildMemoryDeck, buildProverbSet,
+  MEMORY_LEVELS, botMemoryPick, buildMemoryDeck,
   isMemoryComplete, levelForXp, memoryXp, newlyUnlocked,
-  proverbPoints, proverbXp,
 } from './stage2Logic.ts';
-import { PROVERBS } from '../data/proverbs.ts';
 import { QUIZ_BANK_100, getShuffledQuizSet, normalizeQuizCategory } from '../data/quizBank100.ts';
 
 // Deterministic RNG for stable tests.
@@ -52,41 +50,6 @@ test('memory XP: solo rewards efficiency, bot win > draw > loss, 2P earns none',
   const loss = memoryXp({ mode: 'bot', difficulty: 'medium', moves: 10, pairs: 8, seconds: 90, playerPairs: 2, rivalPairs: 6 });
   assert.ok(win > draw && draw > loss);
   assert.equal(memoryXp({ mode: '2p', difficulty: 'hard', moves: 10, pairs: 10, seconds: 60, playerPairs: 7, rivalPairs: 3 }), 0);
-});
-
-test('proverb bank has 40+ unique bilingual entries', () => {
-  assert.ok(PROVERBS.length >= 40, `only ${PROVERBS.length}`);
-  assert.equal(new Set(PROVERBS.map((p) => p.id)).size, PROVERBS.length);
-  assert.equal(new Set(PROVERBS.map((p) => p.proverbMy)).size, PROVERBS.length);
-  for (const p of PROVERBS) {
-    assert.ok(p.proverbMy && p.proverbEn && p.meaningMy && p.meaningEn);
-    assert.ok(p.explanationMy && p.explanationEn);
-  }
-});
-
-test('proverb set: 10 unique questions, 4 options, correct answer present', () => {
-  const set = buildProverbSet(10, seeded(3));
-  assert.equal(set.length, 10);
-  assert.equal(new Set(set.map((q) => q.item.id)).size, 10);
-  for (const q of set) {
-    assert.equal(q.optionsMy.length, 4);
-    assert.equal(q.optionsEn.length, 4);
-    assert.equal(new Set(q.optionsMy).size, 4);
-    assert.equal(q.optionsMy[q.answerIndex], q.item.meaningMy);
-    assert.equal(q.optionsEn[q.answerIndex], q.item.meaningEn);
-  }
-});
-
-test('proverb scoring and XP', () => {
-  assert.equal(proverbPoints(false, 20, 5), 0);
-  assert.ok(proverbPoints(true, 20, 0) > proverbPoints(true, 0, 0));
-  assert.ok(proverbPoints(true, 10, 3) > proverbPoints(true, 10, 0));
-  assert.equal(proverbXp({ mode: '2p', correct: 10, total: 10, playerScore: 900, rivalScore: 100 }), 0);
-  assert.ok(
-    proverbXp({ mode: 'bot', correct: 8, total: 10, playerScore: 800, rivalScore: 400 })
-    > proverbXp({ mode: 'bot', correct: 8, total: 10, playerScore: 400, rivalScore: 800 }),
-  );
-  assert.ok(proverbXp({ mode: 'solo', correct: 10, total: 10, playerScore: 1000, rivalScore: 0 }) >= 85);
 });
 
 test('quiz bank: 100+ questions across all six categories with explanations', () => {

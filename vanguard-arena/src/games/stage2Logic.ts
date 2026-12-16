@@ -1,6 +1,5 @@
-/* Pure logic for Stage 2 games: Memory Match + Myanmar Proverb Quiz.
+/* Pure logic for Stage 2 game: Memory Match.
    Kept framework-free so it can be unit-tested with node:test. */
-import { PROVERBS, type ProverbItem } from '../data/proverbs.ts';
 
 export type Stage2Difficulty = 'easy' | 'medium' | 'hard';
 export type Stage2Mode = 'solo' | 'bot' | '2p';
@@ -128,66 +127,6 @@ export function memoryXp(opts: {
   const efficiency = Math.max(0, opts.pairs * 2 - Math.max(0, opts.moves - opts.pairs));
   const speedBonus = opts.seconds <= opts.pairs * 12 ? 15 : opts.seconds <= opts.pairs * 22 ? 8 : 0;
   return base + Math.min(20, efficiency) + speedBonus;
-}
-
-/* ---------------- Proverb Quiz ---------------- */
-
-export interface ProverbQuestion {
-  item: ProverbItem;
-  /** Meaning options (indices into optionsMy/optionsEn), shuffled. */
-  optionsMy: string[];
-  optionsEn: string[];
-  answerIndex: number;
-}
-
-export function buildProverbSet(
-  count = 10,
-  rand: () => number = Math.random,
-  pool: ProverbItem[] = PROVERBS,
-): ProverbQuestion[] {
-  const picked = shuffle(pool, rand).slice(0, Math.min(count, pool.length));
-  return picked.map((item) => {
-    const distractors = shuffle(pool.filter((p) => p.id !== item.id), rand).slice(0, 3);
-    const options = shuffle([item, ...distractors], rand);
-    return {
-      item,
-      optionsMy: options.map((o) => o.meaningMy),
-      optionsEn: options.map((o) => o.meaningEn),
-      answerIndex: options.findIndex((o) => o.id === item.id),
-    };
-  });
-}
-
-export const PROVERB_QUESTION_SECONDS = 20;
-
-export function proverbPoints(correct: boolean, secondsLeft: number, streak: number): number {
-  if (!correct) return 0;
-  return 100 + Math.max(0, Math.min(PROVERB_QUESTION_SECONDS, Math.round(secondsLeft))) * 5
-    + Math.min(50, streak * 10);
-}
-
-/** Bot correctness probability per question by difficulty. */
-export const BOT_PROVERB_SKILL: Record<Stage2Difficulty, number> = {
-  easy: 0.4,
-  medium: 0.62,
-  hard: 0.82,
-};
-
-export function proverbXp(opts: {
-  mode: Stage2Mode;
-  correct: number;
-  total: number;
-  playerScore: number;
-  rivalScore: number;
-}): number {
-  if (opts.mode === '2p') return 0;
-  const base = opts.correct * 6;
-  if (opts.mode === 'bot') {
-    if (opts.playerScore > opts.rivalScore) return base + 30;
-    if (opts.playerScore === opts.rivalScore) return base + 12;
-    return Math.max(8, base);
-  }
-  return base + (opts.correct === opts.total ? 25 : opts.correct >= opts.total * 0.7 ? 12 : 0);
 }
 
 /* ---------------- Level / unlock helpers ---------------- */

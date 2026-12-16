@@ -54,7 +54,7 @@ export const ShareProfileModal: React.FC<ShareProfileModalProps> = ({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
-      onNotify?.('success', lang === 'my' ? 'Profile လင့်ခ် ကူးယူပြီးပါပြီ!' : 'Profile link copied!');
+      onNotify?.('success', lang === 'my' ? 'ပရိုဖိုင် လင့်ခ် ကူးယူပြီးပါပြီ!' : 'Profile link copied!');
       setTimeout(() => setCopiedLink(false), 1800);
     } catch {
       onNotify?.('error', 'Unable to copy link.');
@@ -268,12 +268,12 @@ export const ShareProfileModal: React.FC<ShareProfileModalProps> = ({
       <motion.div
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="w-full max-w-md rounded-2xl cyber-panel border border-amber-400/50 p-5 space-y-4 shadow-2xl max-h-[92dvh] overflow-y-auto"
+        className="aaa-modal w-full max-w-md rounded-2xl cyber-panel border border-amber-400/50 p-4 space-y-3 shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <h3 className="text-sm sm:text-base font-display font-bold text-amber-300 flex items-center gap-2">
             <Share2 className="w-4 h-4" />
-            <span>{lang === 'my' ? 'Profile ကို Social Media သို့ မျှဝေမည်' : 'Share Player Profile'}</span>
+            <span>{lang === 'my' ? 'ပရိုဖိုင်ကို ဆိုရှယ်မီဒီယာသို့ မျှဝေမည်' : 'Share Player Profile'}</span>
           </h3>
           <button
             type="button"

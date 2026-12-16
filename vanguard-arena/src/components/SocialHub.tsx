@@ -562,7 +562,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
   );
 
   return (
-    <div className="aaa-screen max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-3.5">
+    <div className="aaa-screen max-w-5xl mx-auto px-3 sm:px-6 w-full gap-2.5">
       {/* Top Banner */}
       <div className="cyber-panel rounded-2xl p-3.5 border border-amber-500/20 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -620,7 +620,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
 
       {/* TAB 1: MUTUAL FRIENDS */}
       {subTab === 'friends' && (
-        <div className="space-y-3.5">
+        <div className="mr-tab-panel">
           <FriendsByCode
             lang={lang}
             currentUser={currentUser}
@@ -695,7 +695,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
 
       {/* TAB 2: INCOMING & OUTGOING FRIEND REQUESTS */}
       {subTab === 'requests' && (
-        <div className="grid md:grid-cols-2 gap-3.5">
+        <div className="grid md:grid-cols-2 gap-3 flex-1 min-h-0 overflow-hidden">
           {/* Incoming */}
           <div className="cyber-panel rounded-2xl p-3.5 space-y-2.5">
             <h3 className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
@@ -802,7 +802,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
 
       {/* TAB 3: DIRECT MESSAGES */}
       {subTab === 'chat' && (
-        <div className="grid md:grid-cols-12 gap-3 h-[56dvh] min-h-[340px]">
+        <div className="grid md:grid-cols-12 gap-3 flex-1 min-h-0">
           <div className="md:col-span-4 cyber-panel rounded-2xl p-2.5 overflow-y-auto space-y-1.5">
             {chatPartnerIds.length === 0 ? (
               <div className="text-xs text-slate-500 text-center py-8">
@@ -922,7 +922,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
 
       {/* TAB 4: FIND PLAYERS */}
       {subTab === 'find' && (
-        <div className="cyber-panel rounded-2xl p-3.5 space-y-3">
+        <div className="cyber-panel rounded-2xl p-3.5 space-y-3 flex-1 min-h-0 flex flex-col">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -934,7 +934,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
             />
           </div>
 
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+          <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-1">
             {searchResults.map((u) => {
               const isFriend = friendIds.includes(u.id);
               const outReq = outgoingRequests.find((r) => r.toUserId === u.id);
@@ -1016,7 +1016,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
 
       {/* TAB 5: BLOCKED LIST */}
       {subTab === 'blocked' && (
-        <div className="cyber-panel rounded-2xl p-3.5 space-y-2">
+        <div className="cyber-panel rounded-2xl p-3.5 space-y-2 flex-1 min-h-0 overflow-y-auto">
           {blockedProfiles.length === 0 ? (
             <div className="text-xs text-slate-500 text-center py-8">
               {lang === 'my' ? 'Block လုပ်ထားသော User မရှိပါ။' : 'No blocked users.'}

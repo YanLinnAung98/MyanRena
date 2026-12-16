@@ -27,6 +27,7 @@ import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
 import { CharacterPresence, VillageNightBackdrop } from './Game3DVisuals.tsx';
 import { QUIZ_CATEGORIES, type QuizCategory } from '../data/quizBank100.ts';
+import { HelpButton, HowToPlayOverlay, useHowTo } from './GameChrome.tsx';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 type TurnTimeLimit = 15 | 20 | 30;
@@ -180,6 +181,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
   onOpenOnlineRoom,
 }) => {
   const normGame = normalizeGameId(gameType);
+  const { howToOpen, openHowTo, closeHowTo } = useHowTo(normGame);
   const meta = GAME_META[normGame] || GAME_META.connect4;
 
   // Step 1: null -> Show Solo / Multiplayer / Room + Rules (Zero scroll on mobile)
@@ -221,14 +223,14 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
     if (mode === 'multiplayer' && isMatchmakingLocked) return;
     if (mode === 'room' && isRoomLocked) return;
     soundEngine.playClick?.();
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
+    soundEngine.vibrate(12);
     setSelectedMode(mode);
   };
 
   const handleLaunchGame = () => {
     if (isGameLocked || !selectedMode) return;
     soundEngine.playClick?.();
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(20);
+    soundEngine.vibrate(20);
 
     if (selectedMode === 'solo') {
       if (normGame === 'sakarhtar') onStartSakarSolo(quizCategory);
@@ -304,9 +306,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
   ];
 
   return (
-    <div className="aaa-screen max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-7 min-h-[calc(100dvh-7.5rem)] flex flex-col gap-3 sm:gap-5 overflow-visible">
+    <div className="aaa-screen mr-setup max-w-5xl mx-auto px-3 sm:px-6 w-full">
       {/* COMPACT GAME TITLE HEADER (No giant image banner) */}
-      <div className="aaa-frame aaa-night relative overflow-hidden rounded-3xl px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-3 shrink-0">
+      <div className="aaa-frame aaa-night mr-setup-head relative overflow-hidden flex items-center justify-between gap-3 shrink-0">
         <VillageNightBackdrop className="opacity-50" />
         <div className="relative flex items-center gap-2.5 min-w-0">
           <button
@@ -338,9 +340,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
           </div>
         </div>
 
-        {/* Compact Step Pill */}
-        <span className="aaa-chip relative shrink-0 tabular-nums">
-          {selectedMode ? '2 / 2' : '1 / 2'}
+        <span className="relative flex items-center gap-2 shrink-0">
+          <HelpButton lang={lang} onClick={openHowTo} />
+          <span className="aaa-chip tabular-nums">{selectedMode ? '2 / 2' : '1 / 2'}</span>
         </span>
       </div>
 
@@ -379,7 +381,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                     whileHover={m.locked ? undefined : { y: -2 }}
                     whileTap={m.locked ? undefined : { scale: 0.96 }}
                     onClick={() => handleSelectMode(m.id)}
-                    className={`mr-interactive-card aaa-mode-card aaa-frame-soft relative min-h-[148px] sm:min-h-[176px] rounded-3xl ${m.ring} bg-gradient-to-b ${m.accent} p-3 sm:p-5 flex flex-col items-center justify-center text-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+                    className={`mr-interactive-card aaa-mode-card mr-mode-card aaa-frame-soft relative ${m.ring} bg-gradient-to-b ${m.accent} p-3 sm:p-5 flex flex-col items-center justify-center text-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
                   >
                     {m.locked && (
                       <span className="absolute top-1.5 right-1.5 text-rose-400">
@@ -408,7 +410,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
             </div>
 
             {/* Game Rules Panel Directly Below the 3 Options */}
-            <div className="aaa-frame-soft flex-1 min-h-0 rounded-3xl p-3.5 sm:p-5 flex flex-col justify-between gap-2.5">
+            <div className="aaa-frame-soft mr-rules flex-1 min-h-0 flex flex-col justify-between">
               <div className="flex items-center justify-between border-b border-white/10 pb-2 shrink-0">
                 <h2 className="text-base sm:text-lg font-display font-extrabold text-white flex items-center gap-1.5">
                   <Info className="w-4 h-4 text-amber-400" />
@@ -420,7 +422,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                 </span>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 sm:space-y-2 pr-0.5">
+              <div className="mr-rules-list flex-1 min-h-0 space-y-1.5">
                 {(lang === 'my' ? meta.rulesMy : meta.rulesEn).map((rule, i) => (
                   <div
                     key={i}
@@ -435,7 +437,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
               </div>
 
               {/* Compact Strategy Tip */}
-              <div className="px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-start gap-2 text-sm shrink-0">
+              <div className="mr-tip-row px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-start gap-2 text-sm shrink-0">
                 <Flame className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                 <span className="text-slate-200 leading-snug">
                   <strong className="text-amber-300">{lang === 'my' ? 'အကြံပြုချက်: ' : 'Tip: '}</strong>
@@ -492,9 +494,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
             </div>
 
             {/* Settings Panel (Compact, fits cleanly on mobile without scrolling) */}
-            <div className="aaa-frame-soft flex-1 min-h-0 rounded-3xl p-3.5 sm:p-5 overflow-y-auto space-y-3.5">
+            <div className="aaa-frame-soft mr-settings-panel flex-1 min-h-0">
               {/* Opponent preview */}
-              <div className="aaa-night relative flex items-center gap-3.5 overflow-hidden rounded-2xl border border-amber-200/25 px-3.5 py-3">
+              <div className="aaa-night mr-hero-strip relative flex items-center gap-3 overflow-hidden rounded-2xl border border-amber-200/25">
                 <VillageNightBackdrop className="opacity-45" />
                 <div className="aaa-floaty relative shrink-0">
                   <CharacterPresence gameType={normGame} className="h-[4.5rem] w-[4.5rem] sm:h-20 sm:w-20" />
@@ -532,7 +534,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-b border-white/10 pb-2">
+              <div className="mr-settings-title flex items-center justify-between border-b border-white/10 pb-2">
                 <h3 className="text-base sm:text-lg font-display font-extrabold text-amber-200 flex items-center gap-1.5">
                   <Sliders className="w-5 h-5" />
                   <span>
@@ -850,8 +852,8 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                             {lang === 'my' ? 'လက်ရှိ ဖွင့်ထားသော အခန်းမရှိသေးပါ။' : 'No open rooms yet.'}
                           </div>
                         ) : (
-                          <div className="space-y-1.5 max-h-28 overflow-y-auto pr-0.5">
-                            {gameRooms.map((rm) => (
+                          <div className="space-y-1.5">
+                            {gameRooms.slice(0, 2).map((rm) => (
                               <div
                                 key={rm.id}
                                 className="px-3 py-2.5 rounded-xl bg-[#070b14] border border-white/10 flex items-center justify-between gap-2 text-sm"
@@ -881,9 +883,9 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
             </div>
 
             {/* PINNED BOTTOM LAUNCH DOCK (Always visible on mobile — zero scrolling!) */}
-            <div className="aaa-frame rounded-3xl p-3 sm:p-4 shrink-0 space-y-3">
+            <div className="aaa-frame mr-start-dock shrink-0 space-y-3">
               {/* Inline Setting Summary Chips */}
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <div className="mr-summary-chips flex flex-wrap items-center justify-center gap-1.5">
                 <span className="aaa-chip !py-1">
                   {selectedMode === 'solo'
                     ? lang === 'my' ? 'တစ်ဦးတည်း' : 'Solo'
@@ -919,7 +921,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                 <button
                   type="button"
                   onClick={onLeaveQueue}
-                  className="aaa-btn-danger w-full h-14 sm:h-16 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer"
+                  className="aaa-btn-danger mr-start-btn w-full rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Zap className="w-6 h-6 animate-pulse" />
                   <span>{lang === 'my' ? 'ပြိုင်ဘက်ရှာနေသည်... (ပယ်ဖျက်မည်)' : 'Searching... (Cancel)'}</span>
@@ -933,7 +935,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
                     (selectedMode === 'room' && roomAction === 'join' && !joinCode.trim())
                   }
                   onClick={handleLaunchGame}
-                  className="aaa-btn-gold w-full h-14 sm:h-16 rounded-2xl disabled:opacity-45 font-black text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2.5 cursor-pointer"
+                  className="aaa-btn-gold mr-start-btn w-full rounded-2xl disabled:opacity-45 font-black text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2.5 cursor-pointer"
                 >
                   <Play className="w-6 h-6 fill-current" />
                   <span>
@@ -951,6 +953,7 @@ export const GameArenaSetupView: React.FC<GameArenaSetupViewProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
+      <HowToPlayOverlay lang={lang} game={normGame} open={howToOpen} onClose={closeHowTo} />
     </div>
   );
 };

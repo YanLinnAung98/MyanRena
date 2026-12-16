@@ -230,11 +230,13 @@ export const GameBadgeIcon: React.FC<{ gameType?: string; className?: string }> 
     ? { deep: '#3b164f', mid: '#9333a8', bright: '#f0abfc', accent: '#67e8f9' }
     : g === 'sakarhtar'
     ? { deep: '#4a2a12', mid: '#b7791f', bright: '#fde68a', accent: '#a7f3d0' }
+    : g === 'memory'
+    ? { deep: '#052e22', mid: '#0d9488', bright: '#6ee7b7', accent: '#fde68a' }
     : { deep: '#172554', mid: '#2563eb', bright: '#93c5fd', accent: '#fbbf24' };
 
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none" role="img"
-      aria-label={g === 'tictactoe' ? 'Tic Tac Toe' : g === 'rps' ? 'Rock Paper Scissors' : g === 'sakarhtar' ? 'Myanmar Quiz' : 'Connect Four'}>
+      aria-label={g === 'tictactoe' ? 'Tic Tac Toe' : g === 'rps' ? 'Rock Paper Scissors' : g === 'sakarhtar' ? 'Myanmar Quiz' : g === 'memory' ? 'Memory Match' : 'Connect Four'}>
       <defs>
         <linearGradient id={uid + '_shell'} x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
           <stop stopColor={palette.bright} />
@@ -283,6 +285,13 @@ export const GameBadgeIcon: React.FC<{ gameType?: string; className?: string }> 
           <path d="m32 38-4 5h8l-4-5Z" fill="#f59e0b" stroke="#fde68a" strokeWidth=".8" />
           <path d="M22 47 18 52m24-5 4 5" stroke={palette.bright} strokeWidth="2" strokeLinecap="round" />
           <path d="M24 15h16" stroke={palette.accent} strokeWidth="2" strokeLinecap="round" />
+        </>
+      ) : g === 'memory' ? (
+        <>
+          <rect x="15" y="18" width="20" height="28" rx="4" fill="#0b1727" stroke={palette.bright} strokeWidth="1.6" transform="rotate(-8 25 32)" />
+          <rect x="30" y="16" width="20" height="28" rx="4" fill={palette.mid} fillOpacity=".35" stroke={palette.accent} strokeWidth="1.6" transform="rotate(8 40 30)" />
+          <path d="M25 24l2.2 4.6L32 30l-4.8 1.4L25 36l-2.2-4.6L18 30l4.8-1.4Z" fill={palette.accent} transform="rotate(-8 25 30)" />
+          <path d="M40 22l2.2 4.6L47 28l-4.8 1.4L40 34l-2.2-4.6L33 28l4.8-1.4Z" fill={palette.bright} transform="rotate(8 40 28)" />
         </>
       ) : (
         <>

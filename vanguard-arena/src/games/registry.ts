@@ -33,7 +33,7 @@ const BASE_GAME_REGISTRY: Record<'connect4' | 'ttt' | 'rps' | 'sakar_htar', Game
   connect4: {
     id: 'connect4',
     name: '4 in a Row',
-    nameMy: '၄ လုံးတန်း (4 in a Row)',
+    nameMy: '၄ လုံးတန်း',
     shortName: '4 in a Row',
     tagline: 'Vertical gravity tactics on a precision 6x7 grid.',
     taglineMy: '၆x၇ ဇယားကွက်ပေါ်တွင် ဗျူဟာမြောက် ၄ လုံးတန်းအောင် ချကစားရသော ဂိမ်း။',
@@ -62,7 +62,7 @@ const BASE_GAME_REGISTRY: Record<'connect4' | 'ttt' | 'rps' | 'sakar_htar', Game
   ttt: {
     id: 'ttt',
     name: 'Tic-Tac-Toe',
-    nameMy: 'Tic-Tac-Toe (X / O)',
+    nameMy: 'X/O အကွက်ချ',
     shortName: 'Tic-Tac-Toe',
     tagline: 'Rapid 3x3 positional duels with zero room for error.',
     taglineMy: '၃x၃ အကွက်ပေါ်တွင် လျင်မြန်တိကျစွာ နေရာယူယှဉ်ပြိုင်ရသော ဂိမ်း။',
@@ -158,5 +158,20 @@ export const GAME_REGISTRY: Record<GameType, GamePlugin> = {
   sakarhtar: { ...BASE_GAME_REGISTRY.sakar_htar, id: 'sakarhtar' },
 };
 
-// Show one tile per actual game in the lobby.
-export const GAME_LIST: GamePlugin[] = Object.values(BASE_GAME_REGISTRY);
+// Show one tile per actual game in the lobby (5 games; Memory Match is a
+// local Stage-2 game, so it has no server board plugin).
+export const GAME_LIST: GamePlugin[] = [
+  ...Object.values(BASE_GAME_REGISTRY),
+  {
+    id: 'memory' as GameType,
+    name: 'Memory Match',
+    nameMy: 'မှတ်ဉာဏ် ကတ်တွဲ',
+    shortName: 'Memory',
+    tagline: 'Flip Myanmar picture cards and find every matching pair.',
+    taglineMy: 'မြန်မာ့ပုံရိပ်ကတ်များကို လှန်၍ အတွဲတူအောင် ရှာပါ။',
+    rules: ['Flip two cards per turn.', 'Matching pairs stay open.', 'Find every pair to finish.'],
+    rulesMy: ['တစ်လှည့်လျှင် ကတ် ၂ ခု လှန်ပါ။', 'ပုံတူအတွဲများ ဖွင့်ထားပါမည်။', 'အတွဲအားလုံး ရှာတွေ့အောင် လုပ်ပါ။'],
+    artwork: GAME_ARTWORKS.memory,
+    renderBoard: () => null,
+  },
+];

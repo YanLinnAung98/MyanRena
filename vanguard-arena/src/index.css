@@ -145,3 +145,298 @@
 @media (prefers-reduced-motion: reduce) {
   .mr-lantern-string, .mr-star, .mr-play-shine::after { animation: none !important; }
 }
+
+/* ==========================================================================
+   NO-SCROLL FIT SYSTEM (2026-12-16) — every layer fits one screen at
+   390x844 / 360x640 / 360x800 / 1440x900. Page never scrolls; only named
+   list panels (.mr-scroll-panel: leaderboard rows, friends/chat lists)
+   may scroll internally. Content clears the fixed bottom nav + safe-area.
+   ========================================================================== */
+:root {
+  --mr-header-h: 4.25rem;
+  --mr-nav-h: 4.5rem;
+  --mr-nav-total: calc(var(--mr-nav-h) + 0.65rem + env(safe-area-inset-bottom, 0px));
+}
+html, body, #root { height: 100dvh; overflow: hidden; }
+body { overscroll-behavior: none; }
+
+.mr-app-shell { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.mr-main { flex: 1 1 auto; min-height: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.mr-main > * { flex: 1 1 auto; min-height: 0; }
+@media (max-width: 1023px) {
+  .mr-main--nav { padding-bottom: var(--mr-nav-total); box-sizing: border-box; }
+}
+.aaa-content-pad { padding-bottom: 0; }
+
+/* Generic fit screen (leaderboard / tournament / social / profile / setup) */
+.aaa-screen {
+  height: 100%; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding-top: .55rem; padding-bottom: .55rem;
+}
+.aaa-screen > * { min-height: 0; flex-shrink: 1; }
+.mr-scroll-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+
+/* Compact page heroes (were tall banners eating the first screen) */
+.mr-page-hero { padding: .65rem 1rem !important; border-radius: 1.1rem !important; flex-shrink: 0; }
+.mr-page-hero h1 { font-size: clamp(1.15rem, 4.6vw, 1.6rem) !important; margin-top: .1rem !important; line-height: 1.25; }
+.mr-page-hero p { margin-top: .15rem !important; font-size: .78rem !important; line-height: 1.4 !important; }
+
+/* Tab bars (profile / settings) */
+.mr-tabbar { display: grid; gap: .3rem; padding: .3rem; border-radius: 1rem; flex-shrink: 0;
+  background: rgba(7,13,26,.85); border: 1px solid rgba(242,200,120,.35); }
+.mr-tabbar button { min-height: 2.6rem; border-radius: .75rem; font-size: .8rem; font-weight: 800;
+  color: #cbd5e1; cursor: pointer; padding: .2rem .1rem; line-height: 1.25; }
+.mr-tabbar button.is-active { background: linear-gradient(180deg,#ffe9a8,#d99a3d); color: #3a2408; }
+.mr-tab-panel { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .55rem; }
+.mr-tab-panel > * { min-height: 0; }
+
+/* ---- Game setup: compact, START dock always above the bottom nav ---- */
+.mr-setup { gap: .5rem !important; }
+.mr-setup-head { padding: .5rem .7rem !important; border-radius: 1.1rem !important; }
+.mr-setup-head .aaa-medallion { width: 2.6rem; height: 2.6rem; }
+.mr-setup-head h1 { font-size: 1.05rem !important; }
+.mr-mode-card { min-height: clamp(6.2rem, 17dvh, 9.25rem) !important; padding: .55rem .35rem !important; gap: .3rem !important; border-radius: 1.1rem !important; }
+.mr-mode-card .aaa-medallion { width: 3rem; height: 3rem; }
+.mr-mode-card .aaa-medallion svg { width: 1.5rem; height: 1.5rem; }
+.mr-rules { padding: .6rem .7rem !important; border-radius: 1.1rem !important; gap: .45rem !important; }
+.mr-rules-list { overflow: hidden !important; display: flex; flex-direction: column; justify-content: space-evenly; }
+.mr-rules-list > div { padding: .42rem .55rem !important; font-size: .84rem !important; line-height: 1.45 !important; }
+.mr-settings-panel { overflow: hidden !important; padding: .6rem .7rem !important; border-radius: 1.1rem !important;
+  display: flex; flex-direction: column; gap: .55rem !important; }
+.mr-settings-panel > * { flex-shrink: 1; min-height: 0; }
+.mr-hero-strip { padding: .45rem .6rem !important; }
+.mr-hero-strip .aaa-floaty > span { height: 3.1rem !important; width: 3.1rem !important; }
+.mr-setup button.h-12, .mr-setup input.h-12 { height: 2.55rem !important; }
+.mr-setup button.h-11 { height: 2.45rem !important; }
+.mr-setup .space-y-3\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: .55rem !important; }
+.mr-start-dock { padding: .5rem .6rem !important; border-radius: 1.1rem !important; }
+.mr-start-dock > :not([hidden]) ~ :not([hidden]) { margin-top: .45rem !important; }
+.mr-start-btn { height: 3.1rem !important; font-size: 1.05rem !important; }
+
+/* ---- Hall: 5 games — hero row + 2x2, larger characters ---- */
+.hall-zones { grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+  grid-template-rows: 1.28fr 1fr 1fr !important; gap: .25rem .6rem !important; }
+.hall-zones > :first-child { grid-column: 1 / -1; }
+.hall-zones > :first-child .hall-nameplate { flex-direction: row; align-items: center; padding: .35rem .8rem; }
+.hall-zones > :first-child .hall-plate-text { text-align: left; }
+.hall-zones > :first-child .hall-game-title { font-size: clamp(1rem, 4.4vw, 1.3rem); }
+.hall-zones > :first-child .hall-play { margin-left: auto; }
+@media (min-width: 1024px) {
+  .hall-zones { grid-template-columns: 1.25fr 1fr 1fr !important; grid-template-rows: 1fr 1fr !important; }
+  .hall-zones > :first-child { grid-column: auto; grid-row: 1 / -1; }
+  .hall-scene { height: 100% !important; min-height: 0 !important; }
+}
+
+/* ---- Landing: one screen, compact hero + auth ---- */
+.mr-landing { height: 100dvh; min-height: 0 !important; overflow: hidden; }
+.mr-landing-main { flex: 1 1 auto; min-height: 0; display: flex; }
+.mr-landing-grid { height: 100%; min-height: 0; padding-top: .6rem !important; padding-bottom: calc(.6rem + env(safe-area-inset-bottom,0px)); gap: .6rem !important; align-content: stretch; }
+.mr-landing-hero { min-height: 0; }
+.mr-auth-card { padding: 1rem !important; }
+.mr-auth-card > :not([hidden]) ~ :not([hidden]) { margin-top: .65rem !important; }
+.mr-auth-card form > :not([hidden]) ~ :not([hidden]) { margin-top: .55rem !important; }
+.mr-auth-card input.h-12 { height: 2.65rem !important; }
+@media (max-width: 1023px) {
+  .mr-landing-grid { display: flex !important; flex-direction: column; }
+  .mr-landing-hero { flex: 0 1 auto; }
+  .mr-landing-hero .aaa-rise { padding: .8rem 1rem !important; }
+  .mr-landing-hero .aaa-rise > :not([hidden]) ~ :not([hidden]) { margin-top: .45rem !important; }
+  .mr-landing-tiles, .mr-landing-subtitle { display: none !important; }
+  .mr-landing-hero .fluid-hero { font-size: 1.25rem !important; line-height: 1.3; }
+  .mr-landing-play { min-height: 3.2rem !important; width: 100%; }
+  .mr-landing-secondary { display: none !important; }
+  #auth-card { flex: 1 1 auto; min-height: 0; width: 100%; }
+  .mr-auth-card { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+}
+@media (max-height: 700px) {
+  .mr-auth-note, .mr-auth-desc { display: none !important; }
+  .mr-landing-hero .aaa-landing-title { font-size: 1.4rem !important; }
+}
+
+/* ---- Modals & sheets: fit, never page-scroll ---- */
+.aaa-modal { max-height: calc(100dvh - 1.5rem) !important; overflow: hidden !important;
+  display: flex; flex-direction: column; }
+.mr-overlay { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
+  padding: .75rem; background: rgba(3,6,14,.78); backdrop-filter: blur(6px);
+  padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); }
+.mr-sheet { width: min(26rem, 100%); max-height: calc(100dvh - 1.5rem); overflow: hidden;
+  border-radius: 1.4rem; padding: 1rem; display: flex; flex-direction: column; gap: .65rem; }
+.mr-sheet-head { display: flex; align-items: center; gap: .7rem; }
+.mr-sheet-char { height: 4.6rem; width: 3.8rem; flex-shrink: 0; }
+.mr-sheet-kicker { font-size: .72rem; font-weight: 900; letter-spacing: .14em; color: #f2c878; }
+.mr-sheet-title { font-size: 1.3rem; font-weight: 900; line-height: 1.3; }
+.mr-steps { display: flex; flex-direction: column; gap: .5rem; }
+.mr-steps li { display: flex; gap: .6rem; align-items: flex-start; font-size: .92rem; line-height: 1.5; color: #f1f5f9; }
+.mr-step-num { flex-shrink: 0; width: 1.55rem; height: 1.55rem; border-radius: 999px; display: grid; place-items: center;
+  background: rgba(242,200,120,.18); border: 1px solid rgba(242,200,120,.6); color: #ffe9a8; font-weight: 900; font-size: .8rem; }
+.mr-sheet-tip { font-size: .85rem; line-height: 1.5; color: #cbd5e1; text-align: center; }
+.mr-sheet-cta { display: flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 3rem; border-radius: .95rem; font-weight: 900; font-size: .95rem; cursor: pointer; width: 100%; }
+.mr-pause .mr-sheet-cta { min-height: 2.85rem; }
+
+/* Achievement toast */
+.mr-achievement-toast { position: fixed; top: calc(.6rem + env(safe-area-inset-top,0px)); left: 50%;
+  transform: translateX(-50%); z-index: 120; display: flex; align-items: center; gap: .65rem;
+  width: min(24rem, calc(100vw - 1.5rem)); padding: .65rem .85rem; border-radius: 1.1rem;
+  background: linear-gradient(180deg, rgba(58,38,10,.97), rgba(16,20,38,.97));
+  border: 1.5px solid rgba(255,217,138,.85); box-shadow: 0 18px 44px rgba(0,0,0,.6); color: #fff7e0; }
+.mr-achievement-toast strong { display: block; font-size: .85rem; }
+.mr-achievement-toast span span { display: block; font-size: .8rem; color: #ffe9a8; }
+.mr-achievement-icon { font-size: 1.7rem; flex-shrink: 0; }
+.mr-achievement-toast button { margin-left: auto; flex-shrink: 0; padding: .4rem; cursor: pointer; }
+
+/* Daily panel compact fit */
+.daily-card { max-height: calc(100dvh - 1.2rem) !important; overflow: hidden !important; padding: .85rem !important; }
+.daily-mission { padding: .5rem .65rem !important; }
+.daily-missions { gap: .4rem !important; }
+.daily-claim { min-height: 2.9rem !important; margin-top: .6rem !important; }
+.daily-missions-title { margin-top: .7rem !important; }
+
+/* Profile compact pieces */
+.mr-profile-hero-banner { height: clamp(5.5rem, 15dvh, 9rem) !important; }
+.mr-frame-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .5rem; flex: 1 1 auto; min-height: 0; }
+@media (min-width: 640px) { .mr-frame-grid { grid-template-columns: repeat(5, minmax(0,1fr)); } }
+.mr-frame-grid .mr-profile-frame-card { min-height: 0 !important; padding: .45rem .25rem !important; gap: .3rem !important; }
+.mr-banner-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .5rem; flex: 1 1 auto; min-height: 0; }
+@media (min-width: 640px) { .mr-banner-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+.mr-banner-grid .mr-banner-img { height: clamp(2.6rem, 8dvh, 4rem) !important; }
+.mr-stat-row { display: flex; align-items: center; gap: .6rem; padding: .45rem .65rem; border-radius: .9rem;
+  background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.1); font-size: .85rem; }
+.mr-badge-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .45rem; }
+.mr-badge { display: flex; flex-direction: column; align-items: center; gap: .15rem; text-align: center;
+  padding: .5rem .25rem; border-radius: .9rem; border: 1px solid rgba(242,200,120,.4);
+  background: linear-gradient(180deg, rgba(58,38,10,.55), rgba(16,20,38,.8)); }
+.mr-badge.is-locked { opacity: .45; filter: grayscale(.8); border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.04); }
+.mr-badge-icon { font-size: 1.45rem; line-height: 1.2; }
+.mr-badge-name { font-size: .68rem; font-weight: 800; line-height: 1.3; color: #ffe9b8; }
+
+/* Match bottom bar buttons compact on phones */
+.mr-match-actions button { min-height: 2.75rem; }
+
+/* Settings compact rows */
+.mr-settings-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .6rem; }
+.mr-settings-body > * { flex-shrink: 1; min-height: 0; }
+
+/* Reduced motion (user toggle) + low graphics quality */
+html.mr-reduced-motion *, html.mr-reduced-motion *::before, html.mr-reduced-motion *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; scroll-behavior: auto !important;
+}
+html[data-graphics="low"] .aaa-frame, html[data-graphics="low"] .cyber-panel,
+html[data-graphics="low"] .aaa-bottomnav, html[data-graphics="low"] .aaa-hud {
+  backdrop-filter: none !important; box-shadow: none !important;
+}
+html[data-graphics="low"] .mr-star, html[data-graphics="low"] .aaa-star,
+html[data-graphics="low"] .hall-3d-canvas { display: none !important; }
+
+/* Short screens: scale down chrome so content keeps its space */
+@media (max-height: 700px) {
+  .mr-mode-card p { display: none; }
+  .mr-start-dock .mr-summary-chips { display: none !important; }
+  .mr-hero-strip { display: none !important; }
+  .s2-setup-char { height: min(22dvh, 8rem) !important; }
+  .s2-presence { height: 3.4rem !important; }
+  .daily-day { padding: .3rem .1rem !important; }
+}
+@media (max-height: 760px) and (max-width: 1023px) {
+  .mr-page-hero p { display: none; }
+}
+
+/* Online room / weekly / friends fit */
+.s3-screen { height: 100%; min-height: 0; overflow: hidden; width: 100%;
+  padding: .6rem .8rem calc(.6rem + env(safe-area-inset-bottom, 0px)) !important; gap: .55rem !important; }
+.s3-panel { flex: 1 1 auto; min-height: 0; overflow: hidden; justify-content: center; gap: .65rem !important; padding: .85rem !important; }
+.s3-weekly { flex: 1 1 auto; min-height: 0; overflow: hidden; justify-content: space-evenly; padding: .85rem !important; gap: .55rem !important; }
+.s3-bracket { grid-template-columns: repeat(3, minmax(0,1fr)) !important; }
+.s3-bracket-round { padding: .5rem .45rem !important; }
+.s3-friends { flex-shrink: 0; padding: .8rem !important; gap: .55rem !important; }
+.s3-friend-list { max-height: 11rem; overflow-y: auto; overscroll-behavior: contain; }
+.mr-lb-head p { display: none; }
+.mr-podium button { padding: .55rem .4rem !important; }
+.mr-podium > button > svg { width: 1.7rem; height: 1.7rem; margin-bottom: .25rem; }
+@media (max-height: 700px) {
+  .s3-sub { display: none; }
+}
+
+/* Short-screen (<=700px tall, e.g. 360x640) compacting */
+@media (max-height: 700px) {
+  .mr-landing-hero .fluid-hero { display: none !important; }
+  .mr-auth-card label { display: none !important; }
+  .mr-auth-card input.h-12 { height: 2.5rem !important; }
+  .mr-auth-card h2 { font-size: 1rem !important; }
+  .mr-rules .mr-tip-row { display: none !important; }
+  .mr-rules-list > div { font-size: .8rem !important; padding: .35rem .5rem !important; }
+  .mr-settings-panel { gap: .4rem !important; }
+  .mr-settings-panel .aaa-btn-gold { min-height: 2.6rem !important; }
+  .mr-setup .py-3 { padding-top: .45rem !important; padding-bottom: .45rem !important; }
+  .hall-nameplate { flex-direction: row !important; align-items: center !important; padding: .3rem .45rem !important; }
+  .hall-plate-text { text-align: left !important; }
+  .hall-play { margin-left: auto; }
+  .mr-profile-head p { display: none !important; }
+  .mr-profile-head h1 { font-size: 1.25rem !important; }
+  .mr-completeness .grid { display: none !important; }
+  .mr-stat-row { padding: .32rem .55rem; font-size: .8rem; }
+  .mr-badge { padding: .35rem .2rem; }
+  .mr-badge-icon { font-size: 1.15rem; }
+}
+.mr-stats-panel { overflow-y: auto; overscroll-behavior: contain; }
+.mr-edit-form .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.mr-edit-form .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.mr-edit-form select, .mr-edit-form input.h-10 { height: 2.35rem !important; }
+.mr-edit-form textarea { padding: .55rem .7rem !important; }
+@media (max-height: 700px) {
+  .mr-edit-form .rounded-xl.border p { display: none; }
+}
+
+/* Landing fit fixes (verified headless): hero must shrink, auth CTA visible */
+.mr-landing-main { overflow: hidden; }
+.mr-landing-grid { min-height: 0; }
+@media (max-width: 1023px) {
+  .mr-landing-hero { flex: 0 1 auto; min-height: 0; }
+  .mr-landing-hero .aaa-rise { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  #auth-card { min-height: 0; }
+  .mr-auth-card { min-height: 0; overflow: hidden; }
+}
+@media (max-height: 700px) {
+  .daily-card { padding: .6rem !important; }
+  .daily-head-icon { width: 2.2rem !important; height: 2.2rem !important; }
+  .daily-title { font-size: 1.05rem !important; }
+  .daily-sub { font-size: .72rem !important; }
+  .daily-calendar { margin-top: .45rem !important; }
+  .daily-day-coins { font-size: .85rem !important; }
+  .daily-claim { min-height: 2.5rem !important; margin-top: .45rem !important; }
+  .daily-missions-title { margin-top: .45rem !important; font-size: .9rem !important; }
+  .daily-missions { gap: .3rem !important; margin-top: .35rem !important; }
+  .daily-mission { padding: .35rem .55rem !important; }
+  .daily-mission-name { font-size: .82rem !important; }
+  .daily-mission-meta { font-size: .7rem !important; }
+  .daily-mission-btn { min-height: 2.2rem !important; padding: .3rem .7rem !important; }
+  .daily-progress { height: .35rem !important; margin: .25rem 0 !important; }
+}
+
+@media (max-height: 700px) {
+  .daily-sub { display: none !important; }
+  .daily-day-xp { display: none !important; }
+  .daily-day { padding: .25rem .05rem !important; }
+  .daily-mission-name { font-size: .78rem !important; line-height: 1.25 !important; }
+  .mr-auth-card { justify-content: flex-start !important; }
+  .mr-auth-card h2 { display: none !important; }
+}
+@media (min-width: 1024px) {
+  .mr-landing-grid { padding-top: .4rem !important; padding-bottom: .4rem !important; }
+}
+
+.mr-landing-grid { box-sizing: border-box; max-height: 100%; }
+.mr-landing-hero .mr-landing-tiles img { height: clamp(3rem, 9dvh, 5rem) !important; }
+@media (max-height: 700px) {
+  .mr-setup { gap: .35rem !important; }
+  .mr-setup-head { padding: .35rem .6rem !important; }
+  .mr-setup-head .aaa-medallion { width: 2.1rem; height: 2.1rem; }
+  .mr-settings-panel { gap: .35rem !important; padding: .45rem .6rem !important; }
+  .mr-settings-panel button { padding-top: .35rem !important; padding-bottom: .35rem !important; min-height: 2.3rem !important; }
+  .mr-start-btn { height: 2.7rem !important; }
+  .mr-start-dock { padding: .4rem .5rem !important; }
+}
+
+@media (max-height: 700px) { .mr-settings-title { display: none !important; } .mr-settings-panel label { font-size: .8rem !important; } }

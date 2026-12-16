@@ -356,7 +356,6 @@ export const CharacterPresence: React.FC<{
     rps: { character: 'rps-kids', motion: 'hall-idle-duel' },
     sakarhtar: { character: 'owl', motion: 'owl-idle' },
     memory: { character: 'memory-girl', motion: 'memory-peek' },
-    proverb: { character: 'proverb-boy', motion: 'hall-idle-wave' },
   };
   const { character, motion } = presence[norm] || presence.sakarhtar;
   return (

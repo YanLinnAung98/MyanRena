@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Award, Flag, MessageSquare, RotateCcw, Send, X } from 'lucide-react';
+import { Award, Flag, MessageSquare, Pause, RotateCcw, Send, SlidersHorizontal, X } from 'lucide-react';
 import { normalizeGameId } from '../lib/serverlessApi.ts';
 import type { Language, UserProfile } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
@@ -19,6 +19,7 @@ import {
   VillageRpsScene,
   WiseOwlTreeQuizScene,
 } from './VillageScenes3D.tsx';
+import { ConfirmDialog, HelpButton, HowToPlayOverlay, PauseMenu, useHowTo } from './GameChrome.tsx';
 
 interface MatchArenaProps {
   lang: Language;
@@ -33,6 +34,8 @@ interface MatchArenaProps {
   onForfeit: () => void;
   onSendChat: (text: string) => void;
   onLeaveFinished: () => void;
+  onRematch?: () => void;
+  onChangeSettings?: () => void;
   onNotify: (level: string, message: string) => void;
 }
 
@@ -46,11 +49,16 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
   onForfeit,
   onSendChat,
   onLeaveFinished,
+  onRematch,
+  onChangeSettings,
 }) => {
   const [chatOpen, setChatOpen] = React.useState(false);
+  const [pauseOpen, setPauseOpen] = React.useState(false);
+  const [surrenderOpen, setSurrenderOpen] = React.useState(false);
   const [chatText, setChatText] = React.useState('');
 
   const gType = normalizeGameId(match.gameType);
+  const { howToOpen, openHowTo, closeHowTo } = useHowTo(gType, false);
   const isFullBleed = gType === 'tictactoe' || gType === 'rps' || gType === 'sakarhtar';
   const players: any[] = match.players || [currentUser];
   const p1 = players[0] || currentUser;
@@ -280,10 +288,20 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
       <div
         className={
           isFullBleed
-            ? 'relative z-10 w-full max-w-6xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-[max(8px,env(safe-area-inset-bottom))]'
-            : 'flex items-center justify-between gap-3 shrink-0 rounded-2xl border border-white/[0.08] bg-[#111b2b]/90 p-2 shadow-[0_12px_30px_rgba(0,0,0,.22)]'
+            ? 'mr-match-actions relative z-10 w-full max-w-6xl mx-auto flex items-center justify-between gap-2 shrink-0 px-2 pb-[max(8px,env(safe-area-inset-bottom))]'
+            : 'mr-match-actions flex items-center justify-between gap-2 shrink-0 rounded-2xl border border-white/[0.08] bg-[#111b2b]/90 p-2 shadow-[0_12px_30px_rgba(0,0,0,.22)]'
         }
       >
+        <span className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => { soundEngine.playClick(); setPauseOpen(true); }}
+          aria-label={lang === 'my' ? 'ခဏရပ်မည်' : 'Pause'}
+          className="min-h-[44px] min-w-[44px] rounded-xl cyber-panel bg-slate-950/80 backdrop-blur-md text-slate-200 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+        >
+          <Pause className="w-4 h-4 text-amber-400" />
+        </button>
+        <HelpButton lang={lang} onClick={openHowTo} />
         <button
           type="button"
           onClick={() => { soundEngine.playClick(); setChatOpen((v) => !v); }}
@@ -292,20 +310,33 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
           <MessageSquare className="w-4 h-4 text-amber-400" />
           <span>{lang === 'my' ? 'စကားပြော' : 'Chat'} ({chatMessages.length})</span>
         </button>
+        </span>
 
         {isFinished ? (
-          <button
-            type="button"
-            onClick={onLeaveFinished}
-            className="min-h-[44px] px-5 rounded-xl cyber-cta-gold text-slate-950 font-bold text-[13px] flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>{lang === 'my' ? 'Lobby သို့ ပြန်မည်' : 'Back to Lobby'}</span>
-          </button>
+          <span className="flex items-center gap-1.5">
+            {onChangeSettings && (
+              <button type="button" onClick={onChangeSettings}
+                className="min-h-[44px] px-3 rounded-xl cyber-panel bg-slate-950/80 text-slate-200 font-bold text-[13px] flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
+                <SlidersHorizontal className="w-4 h-4 text-amber-400" />
+                <span className="hidden sm:inline">{lang === 'my' ? 'ဆက်တင်' : 'Settings'}</span>
+              </button>
+            )}
+            {onRematch && (
+              <button type="button" onClick={onRematch}
+                className="min-h-[44px] px-4 rounded-xl cyber-cta-gold text-slate-950 font-bold text-[13px] flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
+                <RotateCcw className="w-4 h-4" />
+                <span>{lang === 'my' ? 'ထပ်ကစားမည်' : 'Rematch'}</span>
+              </button>
+            )}
+            <button type="button" onClick={onLeaveFinished}
+              className="min-h-[44px] px-4 rounded-xl cyber-panel bg-slate-950/80 text-slate-200 font-bold text-[13px] flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
+              <span>{lang === 'my' ? 'ဂိမ်းခန်းမ' : 'Lobby'}</span>
+            </button>
+          </span>
         ) : (
           <button
             type="button"
-            onClick={onForfeit}
+            onClick={() => setSurrenderOpen(true)}
             className="min-h-[44px] px-4 rounded-xl bg-rose-950/80 hover:bg-rose-900/85 active:bg-rose-900 backdrop-blur-md border border-rose-500/45 text-[13px] font-semibold text-rose-200 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
           >
             <Flag className="w-3.5 h-3.5" />
@@ -395,6 +426,22 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
           </button>
         </motion.div>
       )}
+
+      <PauseMenu lang={lang} open={pauseOpen}
+        onResume={() => setPauseOpen(false)}
+        onRestart={!isPvp && onRematch ? () => { setPauseOpen(false); onRematch(); } : undefined}
+        onQuit={() => { setPauseOpen(false); if (isFinished) onLeaveFinished(); else setSurrenderOpen(true); }}
+        onHowTo={() => { setPauseOpen(false); openHowTo(); }}
+        noteMy={isPvp ? 'အွန်လိုင်းပွဲဖြစ်လို့ အချိန်က ဆက်သွားနေပါမည်။' : undefined}
+        noteEn={isPvp ? 'This is a live online match — the timer keeps running.' : undefined} />
+      <ConfirmDialog lang={lang} open={surrenderOpen}
+        titleMy="အရှုံးပေးထွက်မလား?" titleEn="Surrender this match?"
+        bodyMy="ဒီပွဲကို အရှုံးအဖြစ် သတ်မှတ်ပါမည်။ သေချာပါသလား?"
+        bodyEn="This match will be counted as a loss. Are you sure?"
+        confirmMy="အရှုံးပေးမည်" confirmEn="Surrender"
+        onConfirm={() => { setSurrenderOpen(false); onForfeit(); }}
+        onCancel={() => setSurrenderOpen(false)} />
+      <HowToPlayOverlay lang={lang} game={gType} open={howToOpen} onClose={closeHowTo} />
     </div>
   );
 };

@@ -319,7 +319,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
   };
 
   const buzz = () => {
-    try { navigator.vibrate?.(10); } catch {}
+    soundEngine.vibrate(10);
   };
 
   const handleChangeLang = (next: Language) => {
@@ -521,7 +521,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
         const uid = credential.user.uid;
         const profileSnap = await getDoc(doc(db, 'users', uid));
         if (!profileSnap.exists()) {
-          throw new Error(lang === 'my' ? 'Cloud Profile မတွေ့ပါ။ Support ကို ဆက်သွယ်ပါ။' : 'Cloud profile not found. Please contact support.');
+          throw new Error(lang === 'my' ? 'အွန်လိုင်း ပရိုဖိုင် မတွေ့ပါ။ အကူအညီအဖွဲ့ကို ဆက်သွယ်ပါ။' : 'Cloud profile not found. Please contact support.');
         }
         const profileData = profileSnap.data();
         const playerProfile = buildPlayerProfile({
@@ -772,7 +772,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
     : (lang === 'my' ? 'အကောင့်ဖွင့်စရာမလိုဘဲ ချက်ချင်းဝင်ကစားပါ' : 'Jump in instantly — no account needed');
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-[#060b16] text-slate-100 flex flex-col">
+    <div className="mr-landing relative overflow-hidden bg-[#060b16] text-slate-100 flex flex-col">
       <VillageNightScene />
 
       <header
@@ -822,9 +822,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full">
+      <main className="mr-landing-main relative z-10 w-full">
         <div
-          className="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-4 sm:pt-8 lg:pt-12 grid lg:grid-cols-12 gap-5 lg:gap-10 items-start lg:items-center"
+          className="mr-landing-grid max-w-7xl mx-auto w-full px-3 sm:px-6 grid lg:grid-cols-12 lg:gap-10 items-stretch lg:items-center"
           style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
         >
           {/* ── Cinematic hero ─────────────────────────────────────────── */}
@@ -832,7 +832,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
-            className="aaa-landing-hero relative lg:col-span-7 overflow-hidden rounded-[1.75rem] border border-amber-200/20 shadow-[0_30px_80px_rgba(0,0,0,.5)]"
+            className="aaa-landing-hero mr-landing-hero relative lg:col-span-7 overflow-hidden rounded-[1.75rem] border border-amber-200/20 shadow-[0_30px_80px_rgba(0,0,0,.5)]"
           >
             <img
               src={hallBgArt}
@@ -856,13 +856,13 @@ export const LandingView: React.FC<LandingViewProps> = ({
               </div>
 
               <h1 className="fluid-hero font-display font-bold tracking-tight text-white max-w-xl">{heroTitle}</h1>
-              <p className="text-sm sm:text-base text-slate-200/90 max-w-xl leading-relaxed">{heroSubtitle}</p>
+              <p className="mr-landing-subtitle text-sm sm:text-base text-slate-200/90 max-w-xl leading-relaxed">{heroSubtitle}</p>
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleGuestPlay}
-                  className="mr-play-shine aaa-landing-play relative overflow-hidden min-h-16 sm:min-w-72 px-8 py-3 rounded-2xl bg-[linear-gradient(180deg,#ffe9ae,#e9bd68_45%,#c98f3d)] border border-amber-100/70 shadow-[0_14px_36px_rgba(201,143,61,.45),inset_0_1px_0_rgba(255,255,255,.8),inset_0_-3px_0_rgba(120,72,20,.55)] text-slate-950 cursor-pointer transition active:scale-[.97]"
+                  className="mr-play-shine aaa-landing-play mr-landing-play relative overflow-hidden min-h-16 sm:min-w-72 px-8 py-3 rounded-2xl bg-[linear-gradient(180deg,#ffe9ae,#e9bd68_45%,#c98f3d)] border border-amber-100/70 shadow-[0_14px_36px_rgba(201,143,61,.45),inset_0_1px_0_rgba(255,255,255,.8),inset_0_-3px_0_rgba(120,72,20,.55)] text-slate-950 cursor-pointer transition active:scale-[.97]"
                 >
                   <span className="flex items-center justify-center gap-2.5 font-display text-2xl font-black tracking-wide leading-none">
                     <Play className="w-7 h-7 fill-slate-950" />
@@ -873,15 +873,15 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 <button
                   type="button"
                   onClick={scrollToAuth}
-                  className="aaa-landing-secondary min-h-12 px-6 py-2.5 rounded-2xl border border-amber-200/35 bg-[#0a1322]/75 backdrop-blur text-amber-100 text-sm font-bold cursor-pointer transition active:scale-95"
+                  className="aaa-landing-secondary mr-landing-secondary min-h-12 px-6 py-2.5 rounded-2xl border border-amber-200/35 bg-[#0a1322]/75 backdrop-blur text-amber-100 text-sm font-bold cursor-pointer transition active:scale-95"
                 >
                   {lang === 'my' ? 'အကောင့်ဖြင့် ဝင်မည်' : 'Sign in with account'}
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+              <div className="mr-landing-tiles grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2">
                 {GAME_LIST.map((g, index) => {
-                  const nid = normalizeGameId(g.id);
+                  const nid = (g.id as string) === 'memory' ? 'memory' : normalizeGameId(g.id);
                   const title = nid === 'sakarhtar'
                     ? (lang === 'my' ? 'ဉာဏ်စမ်းပဟေဠိ' : 'Wise Owl Quiz')
                     : lang === 'my' ? g.nameMy : g.name;
@@ -904,15 +904,15 @@ export const LandingView: React.FC<LandingViewProps> = ({
 
           {/* ── Auth sheet (secondary) ─────────────────────────────────── */}
           <section id="auth-card" className="lg:col-span-5 w-full max-w-md mx-auto scroll-mt-20">
-            <div className="aaa-auth-card p-5 sm:p-7 rounded-[1.5rem] border border-amber-200/25 bg-[linear-gradient(165deg,rgba(16,27,45,.94),rgba(7,12,22,.96))] shadow-[0_24px_65px_rgba(0,0,0,.45)] space-y-5">
+            <div className="aaa-auth-card mr-auth-card p-5 sm:p-7 rounded-[1.5rem] border border-amber-200/25 bg-[linear-gradient(165deg,rgba(16,27,45,.94),rgba(7,12,22,.96))] shadow-[0_24px_65px_rgba(0,0,0,.45)] space-y-5">
               <div className="space-y-3">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-display font-bold text-white leading-snug">
                     {authMode === 'signin' ? t.auth.signInTitle : t.auth.signUpTitle}
                   </h2>
-                  <p className="mt-1 text-xs sm:text-sm text-amber-200/85 leading-relaxed">
+                  <p className="mr-auth-desc mt-1 text-xs sm:text-sm text-amber-200/85 leading-relaxed">
                     {lang === 'my'
-                      ? '၄ လုံးတန်း · Tic-Tac-Toe · ကျောက်တုံး စက္ကူ ကတ်ကြေး · ဉာဏ်စမ်းပဟေဠိ'
+                      ? '၄ လုံးတန်း · X/O · ကျောက်တုံး စက္ကူ ကတ်ကြေး · ဉာဏ်စမ်းပဟေဠိ · မှတ်ဉာဏ် ကတ်တွဲ'
                       : '4 in a Row · Tic-Tac-Toe · Rock Paper Scissors · Wise Owl Quiz'}
                   </p>
                 </div>
@@ -1081,7 +1081,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 </button>
               </form>
 
-              <div className="flex items-start justify-center gap-1.5 text-xs text-slate-400 leading-relaxed text-center">
+              <div className="mr-auth-note flex items-start justify-center gap-1.5 text-xs text-slate-400 leading-relaxed text-center">
                 <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-400" />
                 <span>{USE_SERVER_API
                   ? (lang === 'my' ? 'လုံခြုံသော Hosted Backend ဖြင့် ချိတ်ဆက်ထားပါသည်' : 'Connected to secured hosted backend')
