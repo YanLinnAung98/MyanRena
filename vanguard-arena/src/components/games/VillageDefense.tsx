@@ -553,20 +553,20 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             return cols.map((col) => {
               const d = st.defenses.find((x) => x.lane === lane && x.col === col);
               const pos = slotPos(lane, col);
-              const w = Math.max(44, 0.082 * bgW * depthScale(pos.bgY));
+              const w = Math.max(54, 0.082 * bgW * depthScale(pos.bgY));
               const isPreview = preview?.lane === lane && preview?.col === col;
               return (
                 <button key={`${lane}-${col}`} type="button"
                   className={`vd2-slot ${d ? 'has-defense' : ''} ${phase === 'battle' ? 'is-battle' : ''} ${isPreview ? 'is-preview' : ''} ${moveFrom !== null && !d ? 'is-move-target' : ''} ${shakeSlot === `${lane}-${col}` ? 'is-shake' : ''} ${selDefense !== null && d?.id === selDefense ? 'is-selected-def' : ''}`}
                   data-vd-cell={`${lane}-${col}`}
                   style={{
-                    left: pos.x, top: pos.y, width: w, height: Math.max(30, w * 0.5),
+                    left: pos.x, top: pos.y, width: w, height: Math.max(42, w * 0.55),
                     zIndex: 320 + Math.round(pos.y / 10),
                   }}
                   aria-label={d
                     ? (isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn)
                     : (isMy ? 'တည်ဆောက်ရန် နေရာ' : 'Build spot')}
-                  onPointerDown={(e) => e.preventDefault()} onClick={() => tapCell(lane, col)}>
+                  onPointerDown={(e) => { e.preventDefault(); tapCell(lane, col); }}>
                   {!d && <span className="vd2-pad" aria-hidden="true" />}
                 </button>
               );
@@ -766,18 +766,18 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const x = Math.min(stage.w - 164, Math.max(164, pos.x));
           const y = Math.max(86, pos.y - BUILDING_W[selected] * bgW * depthScale(pos.bgY) * 1.25);
           return (
-            <div className="vd3-confirm" style={{ left: x, top: y }} role="group"
+            <div className="vd3-confirm" style={{ left: '50%', top: 'auto', bottom: 168 }} role="group"
               aria-label={isMy ? 'တည်ဆောက်မှု အတည်ပြုရန်' : 'Confirm build'}>
               <span className="vd3-confirm-label">
                 {isMy ? DEFENSES[selected].nameMy : DEFENSES[selected].nameEn}
                 <b><TreePine className="h-3.5 w-3.5" aria-hidden="true" /> {DEFENSES[selected].cost}</b>
               </span>
-              <button type="button" className="vd3-confirm-yes" data-vd-confirm onClick={confirmPlace}>
+              <button type="button" className="vd3-confirm-yes" data-vd-confirm onPointerDown={(e) => { e.preventDefault(); confirmPlace(); }}>
                 <Check className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ဆောက်မည်' : 'Build'}
               </button>
               <button type="button" className="vd3-confirm-no" data-vd-cancel
                 aria-label={isMy ? 'မဆောက်တော့ပါ' : 'Cancel'}
-                onClick={() => { press(); setPreview(null); }}>
+                onPointerDown={(e) => { e.preventDefault(); press(); setPreview(null); }}>
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -793,7 +793,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const y = Math.max(86, pos.y - BUILDING_W[d.type] * bgW * depthScale(pos.bgY) * 1.3);
           const refund = Math.floor(DEFENSES[d.type].cost / 2);
           return (
-            <div className="vd3-confirm" style={{ left: x, top: y }} role="group"
+            <div className="vd3-confirm" style={{ left: '50%', top: 'auto', bottom: 168 }} role="group"
               aria-label={isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}>
               <span className="vd3-confirm-label">
                 {isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}
@@ -801,15 +801,15 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               </span>
               {phase === 'build' && (
                 <button type="button" className="vd3-confirm-yes" data-vd-move
-                  onClick={() => { press(); setMoveFrom(moveFrom === d.id ? null : d.id); }}>
+                  onPointerDown={(e) => { e.preventDefault(); press(); setMoveFrom(moveFrom === d.id ? null : d.id); }}>
                   <Move className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ရွှေ့မည်' : 'Move'}
                 </button>
               )}
-              <button type="button" className="vd3-sell" data-vd-sell onClick={sellSelected}>
+              <button type="button" className="vd3-sell" data-vd-sell onPointerDown={(e) => { e.preventDefault(); sellSelected(); }}>
                 <Coins className="h-4 w-4" aria-hidden="true" /> {isMy ? `ရောင်းမည် +${refund}` : `Sell +${refund}`}
               </button>
               <button type="button" className="vd3-confirm-no" aria-label={isMy ? 'ပိတ်မည်' : 'Close'}
-                onClick={() => { press(); setSelDefense(null); setMoveFrom(null); }}>
+                onPointerDown={(e) => { e.preventDefault(); press(); setSelDefense(null); setMoveFrom(null); }}>
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -900,7 +900,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 <button key={type} type="button" data-vd-card={type}
                   className={`vd2-card ${selected === type ? 'is-selected' : ''} ${afford ? '' : 'cant-afford'}`}
                   aria-pressed={selected === type}
-                  onClick={() => { press(); setSelected(type); setSelDefense(null); setMoveFrom(null); }}>
+                  onPointerDown={(e) => { e.preventDefault(); press(); setSelected(type); setSelDefense(null); setMoveFrom(null); }}>
                   <span className="vd2-card-img" aria-hidden="true"
                     style={sheetStyle(buildingsSheet, BUILDING_IDX[type], 4)} />
                   <span className="vd2-card-name">{isMy ? def.nameMy : def.nameEn}</span>
