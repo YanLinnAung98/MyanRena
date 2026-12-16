@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   battleOver, enemyHpForNight, freshVdState, nightReward, placeDefense,
-  removeDefense, stepVd, upgradeMultiplier, waveForNight,
+  moveDefense, removeDefense, stepVd, upgradeMultiplier, waveForNight,
   type DefenseType,
 } from './villageDefense.ts';
 
@@ -80,4 +80,33 @@ test('full night simulation terminates', () => {
   let steps = 0;
   while (!battleOver(s) && steps < 20000) { stepVd(s, 0.05); steps++; }
   assert.ok(battleOver(s), `battle ended after ${steps} steps, villageHp=${s.villageHp}`);
+});
+
+test('enemies queue with separation instead of stacking', () => {
+  const s = freshVdState(1, LEVELS);
+  s.spawnQueue = [];
+  s.enemies.push({ id: 1, type: 'boar', lane: 2, x: 4.0, hp: 9999, maxHp: 9999, speed: 0.1, flash: 0 });
+  s.enemies.push({ id: 2, type: 'monkey', lane: 2, x: 4.4, hp: 9999, maxHp: 9999, speed: 2.5, flash: 0 });
+  for (let i = 0; i < 100; i++) stepVd(s, 0.05);
+  const [a, b] = s.enemies;
+  assert.ok(b.x - a.x >= 0.55, `gap kept: ${b.x - a.x}`);
+});
+
+test('hits and leaks report damage; moveDefense relocates free', () => {
+  const s = freshVdState(1, LEVELS);
+  s.spawnQueue = [];
+  placeDefense(s, 'lantern', 2, 3);
+  const wood = s.wood;
+  assert.equal(moveDefense(s, 2, 3, 2, 4), true);
+  assert.equal(s.wood, wood);
+  assert.equal(moveDefense(s, 2, 4, 2, 4), false);
+  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 6, hp: 9999, maxHp: 9999, speed: 0.01, flash: 0 });
+  let hitDamage = 0;
+  for (let i = 0; i < 60 && !hitDamage; i++) hitDamage = stepVd(s, 0.05).hits[0]?.damage ?? 0;
+  assert.equal(hitDamage, 10);
+  const s2 = freshVdState(1, LEVELS);
+  s2.spawnQueue = [];
+  s2.enemies.push({ id: 9, type: 'tiger', lane: 0, x: 0.2, hp: 99, maxHp: 99, speed: 1, flash: 0 });
+  const ev = stepVd(s2, 0.1);
+  assert.equal(ev.leaks[0]?.damage, 5);
 });

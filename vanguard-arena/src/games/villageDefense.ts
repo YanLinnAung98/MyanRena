@@ -75,6 +75,9 @@ export interface Defense {
 export interface Enemy {
   id: number; type: EnemyType; lane: number; x: number; // cell units, village at 0
   hp: number; maxHp: number; speed: number; flash: number;
+  offset?: number;   // lateral path offset -1..1 (visual variety, no stacking)
+  slowed?: boolean;  // inside lantern/watchtower light this tick
+  blocked?: boolean; // attacking a blocking defense this tick
 }
 export interface Tracer { x1: number; y1: number; x2: number; y2: number; ttl: number; kind: DefenseType }
 
@@ -154,11 +157,27 @@ export function removeDefense(state: VdState, lane: number, col: number): boolea
   return true;
 }
 
-export interface VdEvents { kills: { type: EnemyType; x: number; lane: number; reward: number }[]; leaks: EnemyType[]; shots: number }
+export interface VdHit { type: EnemyType; x: number; lane: number; damage: number; kind: DefenseType; defLane: number; defCol: number }
+export interface VdEvents {
+  kills: { type: EnemyType; x: number; lane: number; reward: number }[];
+  leaks: { type: EnemyType; lane: number; damage: number }[];
+  hits: VdHit[];
+  defenseHits: { lane: number; col: number; type: DefenseType }[];
+  shots: number;
+}
+
+/** Move a placed defense to an empty slot (build phase, free). */
+export function moveDefense(state: VdState, fromLane: number, fromCol: number, toLane: number, toCol: number): boolean {
+  if (toLane < 0 || toLane >= VD_LANES || toCol < 0 || toCol >= VD_COLS) return false;
+  const d = state.defenses.find((x) => x.lane === fromLane && x.col === fromCol);
+  if (!d || state.defenses.some((x) => x.lane === toLane && x.col === toCol)) return false;
+  d.lane = toLane; d.col = toCol; d.cooldown = 0;
+  return true;
+}
 
 /** Advance the battle by dt seconds (mutates state, returns events). */
 export function stepVd(state: VdState, dt: number): VdEvents {
-  const events: VdEvents = { kills: [], leaks: [], shots: 0 };
+  const events: VdEvents = { kills: [], leaks: [], hits: [], defenseHits: [], shots: 0 };
   const rand = mulberry(state.night * 104729 + state.spawned * 31 + 7);
 
   // spawn
@@ -169,7 +188,9 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       const hp = enemyHpForNight(type, state.night);
       state.enemies.push({
         id: state.nextId++, type, lane: Math.floor(rand() * VD_LANES),
-        x: VD_COLS + 1.2, hp, maxHp: hp, speed: ENEMIES[type].speed, flash: 0,
+        x: VD_COLS + 1.2 + rand() * 0.35, hp, maxHp: hp,
+        speed: ENEMIES[type].speed * (0.92 + rand() * 0.16), flash: 0,
+        offset: rand() * 2 - 1, slowed: false, blocked: false,
       });
       state.spawned += 1;
       state.spawnTimer = Math.max(0.55, 1.5 - state.night * 0.09);
@@ -190,6 +211,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       d.cooldown = def.rate;
       for (const e of targets) {
         e.hp -= def.damage * mult; e.flash = 0.16;
+        events.hits.push({ type: e.type, x: e.x, lane: e.lane, damage: Math.round(def.damage * mult), kind: d.type, defLane: d.lane, defCol: d.col });
         state.tracers.push({ x1: d.col + 0.5, y1: d.lane, x2: e.x, y2: e.lane, ttl: 0.18, kind: d.type });
         events.shots += 1;
       }
@@ -201,6 +223,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       d.cooldown = def.rate;
       target.hp -= def.damage * mult;
       target.flash = 0.16;
+      events.hits.push({ type: target.type, x: target.x, lane: target.lane, damage: Math.round(def.damage * mult), kind: d.type, defLane: d.lane, defCol: d.col });
       state.tracers.push({ x1: d.col + 0.5, y1: d.lane, x2: target.x, y2: target.lane, ttl: 0.16, kind: d.type });
       events.shots += 1;
     }
@@ -227,24 +250,33 @@ export function stepVd(state: VdState, dt: number): VdEvents {
         slow = Math.max(slow, def.slowPct);
       }
     }
+    e.slowed = slow > 0;
     const blocker = state.defenses
       .filter((d) => d.lane === e.lane && e.x > d.col + 0.55 && e.x <= d.col + 1.15)
       .sort((a, b) => b.col - a.col)[0];
+    e.blocked = Boolean(blocker);
     if (blocker) {
       blocker.hp -= ENEMIES[e.type].attackDps * dt;
+      events.defenseHits.push({ lane: blocker.lane, col: blocker.col, type: blocker.type });
       if (blocker.hp <= 0) state.defenses.splice(state.defenses.indexOf(blocker), 1);
       continue;
     }
     // distinct behaviors: tiger shrugs off light-slow, wounded boar charges
     const effSlow = e.type === 'tiger' ? slow * 0.5 : slow;
     const effSpeed = e.type === 'boar' && e.hp < e.maxHp / 2 ? e.speed * 1.35 : e.speed;
-    e.x -= effSpeed * (1 - effSlow) * dt;
+    let step = effSpeed * (1 - effSlow) * dt;
+    // separation: queue behind the enemy ahead in this lane, never stack
+    const ahead = state.enemies
+      .filter((o) => o !== e && o.lane === e.lane && o.x < e.x)
+      .sort((a, b) => b.x - a.x)[0];
+    if (ahead) step = Math.min(step, Math.max(0, e.x - ahead.x - 0.62));
+    e.x -= step;
     if (e.x <= 0.15) {
       state.enemies.splice(state.enemies.indexOf(e), 1);
       state.villageHp -= ENEMIES[e.type].damage;
       if (e.type === 'thief') state.wood = Math.max(0, state.wood - 15); // thief steals wood
       state.leaked += 1;
-      events.leaks.push(e.type);
+      events.leaks.push({ type: e.type, lane: e.lane, damage: ENEMIES[e.type].damage });
     }
   }
 

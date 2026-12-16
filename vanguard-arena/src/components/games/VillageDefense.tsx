@@ -6,14 +6,14 @@
    Enemies walk the paths with 4-frame cycles tied to distance travelled,
    depth-scaled, with ground shadows. No pagoda/shrine anywhere. */
 import React from 'react';
-import { ChevronLeft, ChevronRight, Coins, FastForward, Gift, Heart, MessageCircle, Moon, Pause, Play, Send, Shield, TreePine, Trophy, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Coins, FastForward, Gift, Heart, MessageCircle, Moon, Move, Pause, Play, Send, Shield, TreePine, Trophy, X } from 'lucide-react';
 import type { Language } from '../../types.ts';
 import { soundEngine } from '../../utils/sound.ts';
 import { grantItem, loadBag } from '../../utils/bag.ts';
 import { recordMission } from '../../utils/daily.ts';
 import {
   DEFENSES, ENEMIES, VD_COLS, VD_LANES, battleOver, freshVdState, nightReward,
-  placeDefense, removeDefense, stepVd,
+  moveDefense, placeDefense, removeDefense, stepVd,
   type DefenseType, type EnemyType, type VdState,
 } from '../../games/villageDefense.ts';
 import { MotionCharacter, PlayerCharacter } from '../CharacterSprites.tsx';
@@ -29,14 +29,14 @@ const ENEMY_SHEET: Record<EnemyType, string> = {
   boar: boarSheet, monkey: monkeySheet, thief: thiefSheet, tiger: tigerSheet,
 };
 /* frame canvas aspect (w/h) + display width as fraction of painted-bg width */
-const ENEMY_ART: Record<EnemyType, { aspect: number; w: number; framesPerCell: number }> = {
-  boar: { aspect: 322 / 214, w: 0.155, framesPerCell: 12 },
-  monkey: { aspect: 186 / 214, w: 0.108, framesPerCell: 10 },
-  thief: { aspect: 169 / 214, w: 0.102, framesPerCell: 9 },
-  tiger: { aspect: 404 / 214, w: 0.188, framesPerCell: 10 },
+const ENEMY_ART: Record<EnemyType, { aspect: number; w: number }> = {
+  boar: { aspect: 322 / 214, w: 0.132 },
+  monkey: { aspect: 186 / 214, w: 0.094 },
+  thief: { aspect: 169 / 214, w: 0.089 },
+  tiger: { aspect: 404 / 214, w: 0.162 },
 };
 const BUILDING_IDX: Record<DefenseType, number> = { lantern: 0, fence: 1, hut: 2, shrine: 3 };
-const BUILDING_W: Record<DefenseType, number> = { lantern: 0.125, fence: 0.175, hut: 0.195, shrine: 0.165 };
+const BUILDING_W: Record<DefenseType, number> = { lantern: 0.102, fence: 0.158, hut: 0.172, shrine: 0.146 };
 const DEFENSE_ORDER: DefenseType[] = ['lantern', 'fence', 'hut', 'shrine'];
 const BEST_KEY = 'myanrena_vd_best_night';
 const BG_ASPECT = 960 / 1680;
@@ -79,63 +79,85 @@ const LANES: { path: string; side: number }[] = [
    (x 0.16–0.82) and above the dock (y ≤ 0.76) so all 35 stay tappable
    on phone, small and PC viewports without clamping. */
 const SLOT_POS: Pt[][] = [
-  /* lane 0 — TL path, west side: plaza → dirt corridor → path */
+  /* lane 0 — TL path west: plaza / dirt / path-edge grass */
   [
-    { x: 0.330, y: 0.450 }, { x: 0.255, y: 0.415 }, { x: 0.235, y: 0.360 },
-    { x: 0.235, y: 0.295 }, { x: 0.225, y: 0.235 }, { x: 0.190, y: 0.195 },
-    { x: 0.160, y: 0.160 },
+    { x: 0.325, y: 0.452 }, { x: 0.245, y: 0.420 }, { x: 0.205, y: 0.365 },
+    { x: 0.215, y: 0.315 }, { x: 0.200, y: 0.238 }, { x: 0.150, y: 0.185 },
+    { x: 0.150, y: 0.185 },
   ],
-  /* lane 1 — TR path: plaza → dirt corridor east of the big hut → path */
+  /* lane 1 — TR path east: plaza / dirt corridor / grass */
   [
-    { x: 0.545, y: 0.455 }, { x: 0.625, y: 0.440 }, { x: 0.675, y: 0.405 },
-    { x: 0.745, y: 0.375 }, { x: 0.750, y: 0.320 }, { x: 0.785, y: 0.260 },
-    { x: 0.815, y: 0.205 },
+    { x: 0.610, y: 0.455 }, { x: 0.675, y: 0.450 }, { x: 0.775, y: 0.395 },
+    { x: 0.845, y: 0.360 }, { x: 0.830, y: 0.270 }, { x: 0.855, y: 0.210 },
+    { x: 0.855, y: 0.210 },
   ],
-  /* lane 2 — bottom path, west side: plaza → grass → gate → path/grass */
+  /* lane 2 — bottom path west: plaza / dirt / gate grass */
   [
-    { x: 0.395, y: 0.475 }, { x: 0.385, y: 0.580 }, { x: 0.365, y: 0.630 },
-    { x: 0.385, y: 0.685 }, { x: 0.350, y: 0.725 }, { x: 0.305, y: 0.755 },
-    { x: 0.250, y: 0.735 },
+    { x: 0.395, y: 0.490 }, { x: 0.405, y: 0.560 }, { x: 0.395, y: 0.630 },
+    { x: 0.335, y: 0.710 }, { x: 0.315, y: 0.750 }, { x: 0.315, y: 0.750 },
+    { x: 0.315, y: 0.750 },
   ],
-  /* lane 3 — TL path, east side: plaza east → forest clearing → path edge */
+  /* lane 3 — TL inner only (outer ground is banyan canopy / hall roof) */
   [
-    { x: 0.475, y: 0.450 }, { x: 0.525, y: 0.415 }, { x: 0.595, y: 0.395 },
-    { x: 0.695, y: 0.365 }, { x: 0.350, y: 0.120 }, { x: 0.230, y: 0.170 },
-    { x: 0.175, y: 0.135 },
+    { x: 0.470, y: 0.450 }, { x: 0.380, y: 0.408 }, { x: 0.325, y: 0.350 },
+    { x: 0.325, y: 0.350 }, { x: 0.325, y: 0.350 }, { x: 0.325, y: 0.350 },
+    { x: 0.325, y: 0.350 },
   ],
-  /* lane 4 — bottom path, east side: dirt → grass inside/outside fence */
+  /* lane 4 — bottom path east: dirt / grass inside fence */
   [
-    { x: 0.530, y: 0.540 }, { x: 0.565, y: 0.585 }, { x: 0.575, y: 0.635 },
-    { x: 0.550, y: 0.685 }, { x: 0.515, y: 0.725 }, { x: 0.565, y: 0.750 },
-    { x: 0.635, y: 0.755 },
+    { x: 0.535, y: 0.500 }, { x: 0.545, y: 0.565 }, { x: 0.540, y: 0.635 },
+    { x: 0.505, y: 0.695 }, { x: 0.465, y: 0.750 }, { x: 0.465, y: 0.750 },
+    { x: 0.465, y: 0.750 },
   ],
 ];
+/* only these pads exist on screen — every one hand-checked on painted
+   ground (never roof / canopy / water / under the dock) */
+const EXPOSED_SLOTS: Record<number, number[]> = {
+  0: [0, 1, 2, 3, 4, 5], 1: [0, 1, 2, 3, 4, 5], 2: [0, 1, 2, 3, 4],
+  3: [0, 1, 2], 4: [0, 1, 2, 3, 4],
+};
 
-function pathPoint(path: Pt[], p: number): { pt: Pt; dir: Pt } {
-  const segs: number[] = [];
-  let total = 0;
-  for (let i = 1; i < path.length; i++) {
-    const dx = (path[i].x - path[i - 1].x) * BG_ASPECT;
-    const dy = path[i].y - path[i - 1].y;
-    const len = Math.hypot(dx, dy);
-    segs.push(len); total += len;
-  }
-  let d = Math.min(1, Math.max(0, p)) * total;
-  for (let i = 1; i < path.length; i++) {
-    if (d <= segs[i - 1] || i === path.length - 1) {
-      const t = segs[i - 1] === 0 ? 0 : Math.min(1, d / segs[i - 1]);
-      const a = path[i - 1]; const b = path[i];
-      const dir = { x: b.x - a.x, y: b.y - a.y };
-      const dl = Math.hypot(dir.x, dir.y) || 1;
-      return {
-        pt: { x: a.x + dir.x * t, y: a.y + dir.y * t },
-        dir: { x: dir.x / dl, y: dir.y / dl },
-      };
+/* Catmull-Rom spline through the painted-path waypoints, arclength
+   sampled once — enemies follow smooth curves, no corner snapping. */
+const splineCache = new Map<string, { pts: Pt[]; cum: number[]; total: number }>();
+function splineOf(key: string) {
+  const hit = splineCache.get(key);
+  if (hit) return hit;
+  const path = PATHS[key];
+  const ext = [path[0], ...path, path[path.length - 1]];
+  const pts: Pt[] = [];
+  for (let i = 1; i < ext.length - 2; i++) {
+    const [p0, p1, p2, p3] = [ext[i - 1], ext[i], ext[i + 1], ext[i + 2]];
+    for (let j = 0; j < 24; j++) {
+      const t = j / 24; const t2 = t * t; const t3 = t2 * t;
+      pts.push({
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+      });
     }
-    d -= segs[i - 1];
   }
-  return { pt: path[path.length - 1], dir: { x: 0, y: 1 } };
+  pts.push(path[path.length - 1]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) {
+    cum.push(cum[i - 1] + Math.hypot((pts[i].x - pts[i - 1].x) * BG_ASPECT, pts[i].y - pts[i - 1].y));
+  }
+  const entry = { pts, cum, total: cum[cum.length - 1] };
+  splineCache.set(key, entry);
+  return entry;
 }
+function pathPoint(key: string, p: number): { pt: Pt; dir: Pt } {
+  const { pts, cum, total } = splineOf(key);
+  const d = Math.min(1, Math.max(0, p)) * total;
+  let lo = 0; let hi = cum.length - 1;
+  while (lo < hi - 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= d) lo = mid; else hi = mid; }
+  const seg = cum[hi] - cum[lo] || 1;
+  const t = (d - cum[lo]) / seg;
+  const a = pts[lo]; const b = pts[hi];
+  const dir = { x: b.x - a.x, y: b.y - a.y };
+  const dl = Math.hypot(dir.x, dir.y) || 1;
+  return { pt: { x: a.x + dir.x * t, y: a.y + dir.y * t }, dir: { x: dir.x / dl, y: dir.y / dl } };
+}
+const pathLenFrac = (key: string) => splineOf(key).total;
 
 /* enemy cell x (8.2 spawn → 0.15 leak) → path progress */
 const progressOf = (x: number) => Math.min(1, Math.max(0, (8.2 - x) / 8.05));
@@ -167,12 +189,14 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const rewardedRef = React.useRef(0);
   const stageRef = React.useRef<HTMLDivElement>(null);
   const [stage, setStage] = React.useState({ w: 390, h: 700 });
+  const stageDims = React.useRef({ w: 390, h: 700 });
   React.useEffect(() => {
     const el = stageRef.current;
     if (!el) return undefined;
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect();
-      setStage({ w: Math.max(1, r.width), h: Math.max(1, r.height) });
+      stageDims.current = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+      setStage(stageDims.current);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -180,13 +204,40 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
 
   /* visual-only state: walk distance, deaths, guard attacks, battle clock */
   const clockRef = React.useRef(0);
-  const enemyVis = React.useRef(new Map<number, { dist: number; lastX: number; blocked: boolean }>());
+  const enemyVis = React.useRef(new Map<number, { dist: number; lastX: number; age: number }>());
   const deathsRef = React.useRef<{ id: number; type: EnemyType; lane: number; x: number; frame: number; ttl: number }[]>([]);
   const guardAtk = React.useRef(new Map<number, number>());
-  const seenTracers = React.useRef(new WeakSet<object>());
   const [banner, setBanner] = React.useState<string | null>(null);
-  const [floaters, setFloaters] = React.useState<{ id: number; x: number; lane: number; text: string }[]>([]);
+  const [floaters, setFloaters] = React.useState<{ id: number; x: number; y: number; text: string; kind: 'dmg' | 'wood' | 'hp' }[]>([]);
   const [justPlaced, setJustPlaced] = React.useState<number>(-1);
+  const [preview, setPreview] = React.useState<{ lane: number; col: number } | null>(null);
+  const [selDefense, setSelDefense] = React.useState<number | null>(null);
+  const [moveFrom, setMoveFrom] = React.useState<number | null>(null);
+  const [shakeSlot, setShakeSlot] = React.useState<string | null>(null);
+  const [leakPulse, setLeakPulse] = React.useState(0);
+  const [tutorialDone, setTutorialDone] = React.useState(() => localStorage.getItem('myanrena_vd_tutorial') === '1');
+  interface Particle { id: number; x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: string; size: number; grav: number }
+  interface Projectile { id: number; x1: number; y1: number; x2: number; y2: number; t: number; dur: number; kind: DefenseType; damage: number }
+  const particlesRef = React.useRef<Particle[]>([]);
+  const projectilesRef = React.useRef<Projectile[]>([]);
+  const defenseShake = React.useRef(new Map<number, number>());
+  const lastHitSound = React.useRef(0);
+  const spawnParticles = React.useCallback((x: number, y: number, n: number, colors: string[], speed = 46, size = 4, grav = 130) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2; const v = speed * (0.35 + Math.random() * 0.85);
+      particlesRef.current.push({
+        id: Math.random(), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.45,
+        ttl: 0, life: 0.38 + Math.random() * 0.4, color: colors[i % colors.length],
+        size: size * (0.6 + Math.random() * 0.9), grav,
+      });
+    }
+    particlesRef.current = particlesRef.current.slice(-110);
+  }, []);
+  const addFloater = React.useCallback((x: number, y: number, text: string, kind: 'dmg' | 'wood' | 'hp') => {
+    const f = { id: Math.random(), x: x + (Math.random() * 14 - 7), y, text, kind };
+    setFloaters((prev) => [...prev.slice(-11), f]);
+    window.setTimeout(() => setFloaters((prev) => prev.filter((o) => o.id !== f.id)), 950);
+  }, []);
 
   /* Collapsible villager chat: edge arrow, badge, closed by default. */
   interface ChatMsg { id: number; from: 'phothar' | 'maputu' | 'owl' | 'you'; textMy: string; textEn: string }
@@ -230,6 +281,47 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const st = stateRef.current;
   const best = Number(localStorage.getItem(BEST_KEY) || 0);
 
+  /* ---- scene transform: painted bg cover-fills the stage ---- */
+  const geom = () => {
+    const { w, h } = stageDims.current;
+    const scale = Math.max(w / 960, h / 1680);
+    const bw = 960 * scale; const bh = 1680 * scale;
+    return { w, h, bgW: bw, bgH: bh, offX: (w - bw) / 2, offY: (h - bh) / 2 };
+  };
+  const toPx = (pt: Pt) => { const g = geom(); return { x: g.offX + pt.x * g.bgW, y: g.offY + pt.y * g.bgH }; };
+  const lanePos = (lane: number, x: number, lateral: number) => {
+    const g = geom();
+    const def = LANES[lane];
+    const { pt, dir } = pathPoint(def.path, progressOf(x));
+    const dpx = { x: dir.x * g.bgW, y: dir.y * g.bgH };
+    const dl = Math.hypot(dpx.x, dpx.y) || 1;
+    const perp = { x: -dpx.y / dl, y: dpx.x / dl };
+    const base = toPx(pt);
+    const off = (def.side * 0.011 + lateral) * g.bgW;
+    return {
+      x: base.x + perp.x * off, y: base.y + perp.y * off,
+      dirX: dpx.x / dl, dirY: dpx.y / dl, bgY: pt.y,
+    };
+  };
+  const slotPos = (lane: number, col: number) => {
+    const g = geom();
+    const pt = SLOT_POS[lane][col];
+    const pos = { ...toPx(pt), bgY: pt.y };
+    pos.x = Math.min(g.w - 26, Math.max(26, pos.x));
+    pos.y = Math.min(g.h - 96, Math.max(62, pos.y));
+    return pos;
+  };
+  /* fences stand ON the path they block; other defenses beside it */
+  const defPos = (type: DefenseType, lane: number, col: number) =>
+    type === 'fence' ? lanePos(lane, col + 0.55, 0) : slotPos(lane, col);
+  const pxPerCell = (lane: number) => (pathLenFrac(LANES[lane].path) / BG_ASPECT) * geom().bgW / 8.05;
+  const sheetStyle = (sheet: string, frame: number, frames: number): React.CSSProperties => ({
+    backgroundImage: `url(${sheet})`,
+    backgroundSize: `${frames * 100}% 100%`,
+    backgroundPosition: `${(frame * 100) / (frames - 1)}% 0`,
+    backgroundRepeat: 'no-repeat',
+  });
+
   React.useEffect(() => {
     if (phase !== 'battle' || paused) return undefined;
     let raf = 0;
@@ -242,43 +334,75 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
       const s = stateRef.current;
       const before = new Map(s.enemies.map((e) => [e.id, e]));
       const events = stepVd(s, dt);
+      const g = geom();
       /* walk distance from real movement → stride-matched frames */
       for (const e of s.enemies) {
-        const vis = enemyVis.current.get(e.id) || { dist: 0, lastX: e.x, blocked: false };
-        const moved = Math.max(0, vis.lastX - e.x);
-        vis.dist += moved;
-        vis.blocked = moved < dt * 0.02;
+        const vis = enemyVis.current.get(e.id) || { dist: 0, lastX: e.x, age: 0 };
+        vis.dist += Math.max(0, vis.lastX - e.x);
         vis.lastX = e.x;
+        vis.age += dt;
         enemyVis.current.set(e.id, vis);
+        if (e.blocked && Math.random() < dt * 2.2) {
+          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.014);
+          spawnParticles(pos.x + pos.dirX * 16, pos.y - 8, 3, ['#d8b98a', '#a98a5f', '#ffe9a8'], 34, 3);
+        }
       }
-      for (const k of events.kills) {
-        const dead = [...before.values()].find((e) => e.type === k.type && e.lane === k.lane && Math.abs(e.x - k.x) < 0.6);
-        deathsRef.current.push({
-          id: Math.random(), type: k.type, lane: k.lane, x: k.x,
-          frame: dead ? Math.floor((enemyVis.current.get(dead.id)?.dist || 0) * ENEMY_ART[k.type].framesPerCell) % 4 : 0,
-          ttl: 0.65,
+      /* shots → arcing projectiles; damage number + burst on impact */
+      for (const h of events.hits) {
+        const a = defPos(h.kind, h.defLane, h.defCol);
+        const b = lanePos(h.lane, h.x, 0);
+        projectilesRef.current.push({
+          id: Math.random(), x1: a.x, y1: a.y - 0.075 * g.bgW * depthScale(a.bgY),
+          x2: b.x, y2: b.y - 0.038 * g.bgW * depthScale(b.bgY),
+          t: 0, dur: h.kind === 'hut' ? 0.30 : 0.22, kind: h.kind, damage: h.damage,
         });
+        if (h.kind === 'hut') {
+          const hut = s.defenses.find((d) => d.type === 'hut' && d.lane === h.defLane && d.col === h.defCol);
+          if (hut) guardAtk.current.set(hut.id, clockRef.current);
+        }
       }
-      deathsRef.current = deathsRef.current.filter((d) => (d.ttl -= dt) > 0);
-      for (const t of s.tracers) {
-        if (!seenTracers.current.has(t)) {
-          seenTracers.current.add(t);
-          if (t.kind === 'hut') {
-            const hut = s.defenses.find((d) => d.type === 'hut' && d.lane === t.y1 && d.col + 0.5 === t.x1);
-            if (hut) guardAtk.current.set(hut.id, clockRef.current);
+      projectilesRef.current = projectilesRef.current.slice(-42);
+      for (const pr of [...projectilesRef.current]) {
+        pr.t += dt / pr.dur;
+        if (pr.t >= 1) {
+          projectilesRef.current.splice(projectilesRef.current.indexOf(pr), 1);
+          spawnParticles(pr.x2, pr.y2, pr.kind === 'hut' ? 9 : 6,
+            pr.kind === 'hut' ? ['#ffe9a8', '#f6b73c', '#fff7e0'] : ['#aee7ff', '#ffe9a8', '#ffffff'], 58, 3.6);
+          addFloater(pr.x2, pr.y2 - 14, `-${pr.damage}`, 'dmg');
+          if (clockRef.current - lastHitSound.current > 0.14) {
+            lastHitSound.current = clockRef.current;
+            soundEngine.playTilePlace?.();
           }
         }
       }
-      if (events.leaks.length) { soundEngine.vibrate(24); }
-      if (events.kills.length) {
-        const fresh = events.kills.map((k) => ({
-          id: Math.random(), x: k.x, lane: k.lane, text: `+${k.reward} 🪵`,
-        }));
-        setFloaters((prev) => [...prev.slice(-8), ...fresh]);
-        window.setTimeout(() => {
-          setFloaters((prev) => prev.filter((f) => !fresh.includes(f)));
-        }, 900);
+      for (const dh of events.defenseHits) {
+        const d = s.defenses.find((x) => x.lane === dh.lane && x.col === dh.col);
+        if (d) defenseShake.current.set(d.id, clockRef.current);
       }
+      for (const k of events.kills) {
+        const dead = [...before.values()].find((e) => e.type === k.type && e.lane === k.lane && Math.abs(e.x - k.x) < 0.6);
+        const pos = lanePos(k.lane, k.x, 0);
+        deathsRef.current.push({
+          id: Math.random(), type: k.type, lane: k.lane, x: k.x,
+          frame: dead ? Math.floor(((enemyVis.current.get(dead.id)?.dist || 0) * pxPerCell(k.lane)) / 9) % 4 : 0,
+          ttl: 0.7,
+        });
+        spawnParticles(pos.x, pos.y - 10, 10, ['#d8b98a', '#8a6f4d', '#ffe9a8'], 52, 4);
+        addFloater(pos.x, pos.y - 44, `+${k.reward} 🪵`, 'wood');
+      }
+      deathsRef.current = deathsRef.current.filter((d) => (d.ttl -= dt) > 0);
+      for (const leak of events.leaks) {
+        const pos = lanePos(leak.lane, 0.3, 0);
+        addFloater(pos.x, pos.y - 52, `-${leak.damage} ❤️`, 'hp');
+        spawnParticles(pos.x, pos.y - 16, 12, ['#fb7185', '#f43f5e', '#ffe9a8'], 66, 4.4);
+        setLeakPulse((n) => n + 1);
+        soundEngine.playQuizWrong?.();
+        soundEngine.vibrate([30, 40, 30]);
+      }
+      for (const pt of particlesRef.current) {
+        pt.ttl += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += pt.grav * dt;
+      }
+      particlesRef.current = particlesRef.current.filter((pt) => pt.ttl < pt.life);
       const over = battleOver(s);
       acc += dt;
       if (acc > 0.033 || over) { acc = 0; setTick((t) => t + 1); }
@@ -292,11 +416,12 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             recordMission('play'); recordMission('win');
             const prevBest = Number(localStorage.getItem(BEST_KEY) || 0);
             if (s.night > prevBest) localStorage.setItem(BEST_KEY, String(s.night));
-            soundEngine.playCoin();
+            soundEngine.playCoin(); soundEngine.playWin?.();
           }
           setPhase('won');
         } else {
           recordMission('play');
+          soundEngine.playLose?.();
           setPhase('lost');
         }
         return;
@@ -305,30 +430,74 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [phase, paused, speed, onWallet]);
+  }, [phase, paused, speed, onWallet, addFloater, spawnParticles]);
 
   const press = () => { soundEngine.playClick?.(); soundEngine.vibrate(10); };
 
+  const invalidTap = (lane: number, col: number) => {
+    soundEngine.vibrate(28);
+    setShakeSlot(`${lane}-${col}`);
+    window.setTimeout(() => setShakeSlot(null), 450);
+  };
   const tapCell = (lane: number, col: number) => {
     if (phase === 'won' || phase === 'lost') return;
     const existing = st.defenses.find((d) => d.lane === lane && d.col === col);
-    if (existing) {
-      if (phase === 'build' && removeDefense(st, lane, col)) { press(); setTick((t) => t + 1); }
+    if (moveFrom !== null) {
+      const from = st.defenses.find((d) => d.id === moveFrom);
+      if (from && !existing && moveDefense(st, from.lane, from.col, lane, col)) {
+        press(); setMoveFrom(null); setSelDefense(from.id);
+        const pos = defPos(from.type, lane, col);
+        spawnParticles(pos.x, pos.y - 4, 8, ['#d8b98a', '#a98a5f'], 40, 3.6);
+        setTick((t) => t + 1);
+      } else invalidTap(lane, col);
       return;
     }
-    const res = placeDefense(st, selected, lane, col);
-    if (res === 'ok') {
-      press();
-      setJustPlaced(st.defenses[st.defenses.length - 1]?.id ?? -1);
-      setTick((t) => t + 1);
-    } else if (res === 'no-wood') {
-      soundEngine.vibrate(28);
+    if (existing) {
+      press(); setPreview(null);
+      setSelDefense(selDefense === existing.id ? null : existing.id);
+      return;
+    }
+    if (st.wood < DEFENSES[selected].cost) {
+      invalidTap(lane, col);
       onNotify?.('error', isMy ? 'သစ်သား မလုံလောက်ပါ — ရန်သူ သတ်လျှင် သစ်သား ရမည်' : 'Not enough wood — defeat enemies to earn wood');
+      return;
+    }
+    press(); setSelDefense(null);
+    setPreview({ lane, col });
+  };
+  const confirmPlace = () => {
+    if (!preview) return;
+    const res = placeDefense(st, selected, preview.lane, preview.col);
+    if (res === 'ok') {
+      const placed = st.defenses[st.defenses.length - 1];
+      setJustPlaced(placed?.id ?? -1);
+      const pos = defPos(selected, preview.lane, preview.col);
+      spawnParticles(pos.x, pos.y - 2, 14, ['#d8b98a', '#a98a5f', '#ffe9a8'], 54, 4.2);
+      soundEngine.playTilePlace?.(); soundEngine.vibrate(16);
+      if (!tutorialDone) { setTutorialDone(true); localStorage.setItem('myanrena_vd_tutorial', '1'); }
+      setPreview(null);
+      setTick((t) => t + 1);
+    } else {
+      invalidTap(preview.lane, preview.col);
+      setPreview(null);
+    }
+  };
+  const sellSelected = () => {
+    const d = st.defenses.find((x) => x.id === selDefense);
+    if (!d) return;
+    const pos = defPos(d.type, d.lane, d.col);
+    if (removeDefense(st, d.lane, d.col)) {
+      spawnParticles(pos.x, pos.y - 12, 10, ['#ffe9a8', '#f6b73c'], 48, 3.8);
+      soundEngine.playCoin?.();
+      setSelDefense(null); setMoveFrom(null);
+      setTick((t) => t + 1);
     }
   };
 
   const startBattle = () => {
-    press(); setPaused(false); setPhase('battle');
+    press(); setPaused(false); setPreview(null); setSelDefense(null); setMoveFrom(null);
+    st.spawnTimer = 1.6; /* banner + horn before first enemy leaves the jungle */
+    setPhase('battle');
     setBanner(isMy ? `ည ${st.night} — ရန်သူများ လာနေပြီ!` : `Night ${st.night} — enemies incoming!`);
     soundEngine.playNotify?.();
     window.setTimeout(() => setBanner(null), 1900);
@@ -342,7 +511,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
     next.defenses = s.defenses.map((d) => ({ ...d, hp: d.maxHp, cooldown: 0 }));
     next.villageHp = Math.min(20, s.villageHp + 5);
     stateRef.current = next;
-    enemyVis.current.clear(); deathsRef.current = [];
+    enemyVis.current.clear(); deathsRef.current = []; particlesRef.current = []; projectilesRef.current = []; setPreview(null); setSelDefense(null); setMoveFrom(null);
     setPhase('build');
     setTick((t) => t + 1);
   };
@@ -350,7 +519,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
     press();
     stateRef.current = freshVdState(st.night, levels);
     rewardedRef.current = 0;
-    enemyVis.current.clear(); deathsRef.current = [];
+    enemyVis.current.clear(); deathsRef.current = []; particlesRef.current = []; projectilesRef.current = []; setPreview(null); setSelDefense(null); setMoveFrom(null);
     setPhase('build');
     setTick((t) => t + 1);
   };
@@ -358,43 +527,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const reward = nightReward(st.night, st.villageHp);
   const enemiesLeft = st.spawnQueue.length + st.enemies.length;
 
-  /* ---- scene transform: painted bg cover-fills the stage ---- */
-  const scale = Math.max(stage.w / 960, stage.h / 1680);
-  const bgW = 960 * scale; const bgH = 1680 * scale;
-  const offX = (stage.w - bgW) / 2; const offY = (stage.h - bgH) / 2;
-  const toPx = (pt: Pt) => ({ x: offX + pt.x * bgW, y: offY + pt.y * bgH });
-
-  /* position on a lane: lateral offset in bg-width fractions, +side = left of travel */
-  const lanePos = (lane: number, x: number, lateral: number) => {
-    const def = LANES[lane];
-    const { pt, dir } = pathPoint(PATHS[def.path], progressOf(x));
-    /* perpendicular in px space */
-    const dpx = { x: dir.x * bgW, y: dir.y * bgH };
-    const dl = Math.hypot(dpx.x, dpx.y) || 1;
-    const perp = { x: -dpx.y / dl, y: dpx.x / dl };
-    const base = toPx(pt);
-    const off = (def.side * 0.016 + lateral) * bgW;
-    return {
-      x: base.x + perp.x * off, y: base.y + perp.y * off,
-      dirX: dpx.x / dl, dirY: dpx.y / dl, bgY: pt.y,
-    };
-  };
-  const slotPos = (lane: number, col: number) => {
-    const pt = SLOT_POS[lane][col];
-    const pos = { ...toPx(pt), bgY: pt.y };
-    /* safety clamp only — SLOT_POS already fits phone/small/PC uncropped */
-    pos.x = Math.min(stage.w - 26, Math.max(26, pos.x));
-    pos.y = Math.min(stage.h - 96, Math.max(62, pos.y));
-    return pos;
-  };
-
-  const sheetStyle = (sheet: string, frame: number, frames: number): React.CSSProperties => ({
-    backgroundImage: `url(${sheet})`,
-    backgroundSize: `${frames * 100}% 100%`,
-    backgroundPosition: `${(frame * 100) / (frames - 1)}% 0`,
-    backgroundRepeat: 'no-repeat',
-  });
-
+  const { bgW, bgH, offX, offY } = geom();
   const clock = clockRef.current;
 
   return (
@@ -413,54 +546,98 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             }} />
         ))}
 
-        {/* build slot markers */}
+        {/* build pads — curated ground spots only */}
         {(phase === 'build' || phase === 'battle') &&
-          Array.from({ length: VD_LANES }, (_, lane) =>
-            Array.from({ length: VD_COLS }, (_, col) => {
+          Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => {
+            const lane = Number(laneS);
+            return cols.map((col) => {
               const d = st.defenses.find((x) => x.lane === lane && x.col === col);
               const pos = slotPos(lane, col);
-              const w = 0.070 * bgW * depthScale(pos.bgY);
+              const w = Math.max(44, 0.082 * bgW * depthScale(pos.bgY));
+              const isPreview = preview?.lane === lane && preview?.col === col;
               return (
                 <button key={`${lane}-${col}`} type="button"
-                  className={`vd2-slot ${d ? 'has-defense' : ''} ${phase === 'battle' ? 'is-battle' : ''}`}
+                  className={`vd2-slot ${d ? 'has-defense' : ''} ${phase === 'battle' ? 'is-battle' : ''} ${isPreview ? 'is-preview' : ''} ${moveFrom !== null && !d ? 'is-move-target' : ''} ${shakeSlot === `${lane}-${col}` ? 'is-shake' : ''} ${selDefense !== null && d?.id === selDefense ? 'is-selected-def' : ''}`}
                   data-vd-cell={`${lane}-${col}`}
                   style={{
-                    left: pos.x, top: pos.y, width: w, height: w * 0.42,
+                    left: pos.x, top: pos.y, width: w, height: Math.max(30, w * 0.5),
                     zIndex: 320 + Math.round(pos.y / 10),
                   }}
                   aria-label={d
                     ? (isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn)
                     : (isMy ? 'တည်ဆောက်ရန် နေရာ' : 'Build spot')}
-                  onClick={() => tapCell(lane, col)} />
+                  onPointerDown={(e) => e.preventDefault()} onClick={() => tapCell(lane, col)}>
+                  {!d && <span className="vd2-pad" aria-hidden="true" />}
+                </button>
               );
-            }))}
+            });
+          })}
+
+        {/* range ring + ghost preview / selected defense ring */}
+        {(() => {
+          const focus = preview
+            ? { type: selected, lane: preview.lane, col: preview.col, ghost: true }
+            : (() => { const d = st.defenses.find((x) => x.id === selDefense); return d ? { type: d.type, lane: d.lane, col: d.col, ghost: false } : null; })();
+          if (!focus) return null;
+          const pos = defPos(focus.type, focus.lane, focus.col);
+          const ds = depthScale(pos.bgY);
+          const range = DEFENSES[focus.type].range;
+          const ringW = range > 0 ? range * pxPerCell(focus.lane) * 0.95 : 0;
+          const w = BUILDING_W[focus.type] * bgW * ds;
+          return (
+            <span key="focus" className="vd2-focus" aria-hidden="true"
+              style={{ left: pos.x, top: pos.y, zIndex: 315 + Math.round(pos.y / 10) }}>
+              {ringW > 0 && (
+                <span className="vd2-range-ring" style={{ width: ringW, height: ringW * 0.44 }} />
+              )}
+              <span className="vd2-focus-pad" style={{ width: w * 0.92, height: w * 0.4 }} />
+              {focus.ghost && (
+                <span className="vd2-ghost" style={{
+                  width: w, height: w * (262 / 283),
+                  ...sheetStyle(buildingsSheet, BUILDING_IDX[focus.type], 4),
+                }} />
+              )}
+            </span>
+          );
+        })()}
 
         {/* defenses, depth-sorted by ground y */}
         {st.defenses.map((d) => {
-          const pos = slotPos(d.lane, d.col);
+          const pos = defPos(d.type, d.lane, d.col);
           const ds = depthScale(pos.bgY);
           const w = BUILDING_W[d.type] * bgW * ds;
-          const h = w * (304 / 283);
+          const h = w * (262 / 283);
           const atkStart = guardAtk.current.get(d.id);
-          const attacking = d.type === 'hut' && atkStart !== undefined && clock - atkStart < 0.5;
-          const atkFrame = attacking ? 4 + Math.min(3, Math.floor((clock - (atkStart as number)) * 9)) : 0;
+          const atkT = atkStart !== undefined ? clock - atkStart : 99;
+          const attacking = d.type === 'hut' && atkT < 0.48;
+          const atkFrame = [4, 5, 7, 0][Math.min(3, Math.floor(atkT / 0.12))];
           const target = st.enemies.filter((e) => e.lane === d.lane).sort((a, b) => a.x - b.x)[0];
-          const guardFlip = target ? lanePos(d.lane, target.x, 0).x < pos.x : LANES[d.lane].side < 0;
-          const pulsing = d.type === 'shrine' && st.tracers.some((t) => t.kind === 'shrine' && t.y1 === d.lane && t.x1 === d.col + 0.5);
+          const patrol = Math.sin(clock * 0.55 + d.id * 1.7) * 9;
+          const patrolDir = Math.cos(clock * 0.55 + d.id * 1.7);
+          const guardFacingRight = attacking || target
+            ? (target ? lanePos(d.lane, target.x, 0).x >= pos.x : patrolDir >= 0)
+            : patrolDir >= 0;
+          const guardFrame = attacking ? atkFrame
+            : phase === 'battle' ? Math.floor(clock * 5.2 + d.id) % 4 : 0;
+          const guardBob = attacking || phase !== 'battle' ? 0 : Math.abs(Math.sin(clock * 5.2 * Math.PI / 2 + d.id)) * 1.6;
+          const shakeT = defenseShake.current.get(d.id);
+          const shaking = shakeT !== undefined && clock - shakeT < 0.22;
+          const auraOn = (d.type === 'lantern' || d.type === 'shrine')
+            && st.enemies.some((e) => e.slowed && Math.abs(e.lane - d.lane) <= 1 && Math.abs(e.x - (d.col + 0.5)) <= DEFENSES[d.type].range);
           return (
-            <span key={d.id} className="vd2-defense" aria-hidden="true"
+            <span key={d.id} className={`vd2-defense ${shaking ? 'is-shaking' : ''}`} aria-hidden="true"
               style={{ left: pos.x, top: pos.y, width: w, height: h, zIndex: 10 + Math.round(pos.y / 4) }}>
               <span className="vd2-shadow" />
+              {auraOn && <span className="vd2-aura" style={{ width: DEFENSES[d.type].range * pxPerCell(d.lane) * 0.95, height: DEFENSES[d.type].range * pxPerCell(d.lane) * 0.42 }} />}
               {(d.type === 'lantern' || d.type === 'shrine') && <span className="vd2-glow" />}
-              {pulsing && <span className="vd2-pulse" />}
-              <span className={`vd2-sprite ${d.id === justPlaced ? 'vd-place-pop' : ''}`}
+              <span className={`vd2-sprite ${d.id === justPlaced ? 'vd-place-drop' : ''}`}
                 style={sheetStyle(buildingsSheet, BUILDING_IDX[d.type], 4)} />
               {d.type === 'hut' && (
-                <span className={`vd2-guard ${attacking ? 'is-attacking' : ''}`}
+                <span className="vd2-guard"
                   style={{
-                    width: 0.123 * bgW * ds, height: 0.123 * bgW * ds * (294 / 230),
-                    transform: `translate(-50%,-100%) scaleX(${guardFlip ? -1 : 1})`,
-                    ...sheetStyle(guardSheet, attacking ? atkFrame : 0, 8),
+                    width: 0.070 * bgW * ds, height: 0.070 * bgW * ds * (294 / 230),
+                    transform: `translate(calc(-50% + ${attacking ? patrol * 0.2 : patrol}px), calc(-100% - ${guardBob}px)) scaleX(${guardFacingRight ? 1 : -1})`,
+                    ...sheetStyle(guardSheet, guardFrame, 8),
                   }} />
               )}
               {d.hp < d.maxHp && (
@@ -471,53 +648,73 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           );
         })}
 
-        {/* projectile bolts + impact sparks */}
+        {/* arcing projectiles with trails */}
         <svg className="vd2-tracers" width={stage.w} height={stage.h} aria-hidden="true">
-          {st.tracers.map((t, i) => {
-            const a = slotPos(t.y1, Math.round(t.x1 - 0.5));
-            const b = lanePos(t.y2, t.x2, 0);
-            const ay = a.y - 0.09 * bgW * depthScale(a.bgY);
-            const by = b.y - 0.045 * bgW * depthScale(b.bgY);
-            const op = Math.min(1, t.ttl * 6);
+          {projectilesRef.current.map((pr) => {
+            const t = Math.min(1, pr.t);
+            const arc = Math.sin(t * Math.PI) * Math.min(46, Math.hypot(pr.x2 - pr.x1, pr.y2 - pr.y1) * 0.22);
+            const hx = pr.x1 + (pr.x2 - pr.x1) * t;
+            const hy = pr.y1 + (pr.y2 - pr.y1) * t - arc;
+            const t0 = Math.max(0, t - 0.16);
+            const tx = pr.x1 + (pr.x2 - pr.x1) * t0;
+            const ty = pr.y1 + (pr.y2 - pr.y1) * t0 - Math.sin(t0 * Math.PI) * Math.min(46, Math.hypot(pr.x2 - pr.x1, pr.y2 - pr.y1) * 0.22);
+            const spear = pr.kind === 'hut';
             return (
-              <g key={i} opacity={op}>
-                <line x1={a.x} y1={ay} x2={b.x} y2={by} stroke="rgba(246,183,60,.35)" strokeWidth={5} strokeLinecap="round" />
-                <line x1={a.x} y1={ay} x2={b.x} y2={by} stroke="#ffe9a8" strokeWidth={2} strokeLinecap="round" />
-                <circle cx={b.x} cy={by} r={5} fill="rgba(255,220,140,.85)" />
-                <circle cx={b.x} cy={by} r={2.2} fill="#fff7e0" />
+              <g key={pr.id}>
+                <line x1={tx} y1={ty} x2={hx} y2={hy}
+                  stroke={spear ? 'rgba(216,185,138,.9)' : 'rgba(255,220,140,.55)'}
+                  strokeWidth={spear ? 2.6 : 4.5} strokeLinecap="round" />
+                <line x1={tx} y1={ty} x2={hx} y2={hy} stroke="#fff7e0" strokeWidth={1.4} strokeLinecap="round" />
+                <circle cx={hx} cy={hy} r={spear ? 2.4 : 4} fill={spear ? '#e8eef7' : 'rgba(255,233,168,.95)'} />
               </g>
             );
           })}
         </svg>
 
+        {/* particles */}
+        {particlesRef.current.map((pt) => (
+          <span key={pt.id} className="vd2-particle" aria-hidden="true"
+            style={{
+              left: pt.x, top: pt.y, width: pt.size, height: pt.size,
+              background: pt.color, opacity: 1 - pt.ttl / pt.life,
+            }} />
+        ))}
+
         {/* enemies walking the painted paths */}
         {st.enemies.map((e) => {
           const art = ENEMY_ART[e.type];
-          const pos = lanePos(e.lane, e.x, 0);
+          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.014);
           const ds = depthScale(pos.bgY);
           const w = art.w * bgW * ds;
           const h = w / art.aspect;
           const vis = enemyVis.current.get(e.id);
-          const dist = vis?.dist || 0;
-          const frame = vis?.blocked
-            ? Math.floor(clock * 3.2 + e.id) % 4
-            : Math.floor(dist * art.framesPerCell + (e.id % 4)) % 4;
-          const bob = vis?.blocked ? 0 : Math.abs(Math.sin(dist * art.framesPerCell * Math.PI)) * h * 0.045;
-          const flip = pos.dirX > 0.08 ? -1 : 1; /* sprites face left */
-          const knock = e.flash > 0 ? -pos.dirX * 4 : 0;
-          const lunge = vis?.blocked ? Math.sin(clock * 6 + e.id) * 2.5 : 0;
+          const distPx = (vis?.dist || 0) * pxPerCell(e.lane);
+          /* one walk frame per stride-quarter of ground covered: feet plant */
+          const stridePhase = distPx / Math.max(7, w * 0.155) + (e.id % 4);
+          const attackCycle = (clock * 1.15 + e.id * 0.37) % 1;
+          const frame = e.blocked
+            ? (attackCycle < 0.55 ? 1 : 2)
+            : Math.floor(stridePhase) % 4;
+          const bob = e.blocked ? 0 : Math.abs(Math.sin(stridePhase * Math.PI / 2)) * h * 0.05;
+          const flip = pos.dirX > 0.06 ? -1 : 1; /* sprites face left */
+          const tilt = Math.max(-5, Math.min(5, pos.dirY * 5)) * flip;
+          const knock = e.flash > 0 ? -pos.dirX * 3.5 : 0;
+          const lunge = e.blocked ? Math.sin(attackCycle * Math.PI * 2) * 4.5 : 0;
+          const spawnFade = Math.min(1, (vis?.age || 0) / 0.85);
           return (
-            <span key={e.id} className={`vd2-enemy ${e.flash > 0 ? 'is-hit' : ''}`}
+            <span key={e.id} className={`vd2-enemy ${e.flash > 0 ? 'is-hit' : ''} ${e.slowed ? 'is-slowed' : ''}`}
               data-vd-enemy={e.type} data-vd-frame={frame} aria-hidden="true"
               style={{
                 left: pos.x + knock + pos.dirX * lunge, top: pos.y,
                 width: w, height: h, zIndex: 10 + Math.round(pos.y / 4),
+                opacity: 0.25 + 0.75 * spawnFade,
               }}>
-              <span className="vd2-shadow" />
+              <span className="vd2-shadow" style={{ transform: `scaleX(${1 - bob / Math.max(1, h) * 0.7})`, opacity: 0.75 }} />
+              {e.slowed && <span className="vd2-slow-ring" />}
               <span className="vd2-sprite"
                 style={{
                   ...sheetStyle(ENEMY_SHEET[e.type], frame, 4),
-                  transform: `translateY(${-bob}px) scaleX(${flip})`,
+                  transform: `translateY(${-bob}px) rotate(${tilt}deg) scaleX(${flip})`,
                 }} />
               {e.hp < e.maxHp && (
                 <span className="vd2-hpbar vd2-enemy-hp">
@@ -533,7 +730,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const art = ENEMY_ART[d.type];
           const pos = lanePos(d.lane, d.x, 0);
           const w = art.w * bgW * depthScale(pos.bgY);
-          const t = 1 - d.ttl / 0.65;
+          const t = 1 - d.ttl / 0.7;
           return (
             <span key={d.id} className="vd2-enemy vd2-death" aria-hidden="true"
               style={{
@@ -543,24 +740,92 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               <span className="vd2-sprite"
                 style={{
                   ...sheetStyle(ENEMY_SHEET[d.type], d.frame, 4),
-                  transform: `rotate(${(pos.dirX > 0.08 ? 1 : -1) * t * 55}deg) translateY(${t * 6}px) scaleX(${pos.dirX > 0.08 ? -1 : 1})`,
+                  transform: `rotate(${(pos.dirX > 0.06 ? 1 : -1) * t * 62}deg) translateY(${t * 5}px) scaleX(${pos.dirX > 0.06 ? -1 : 1})`,
                   transformOrigin: '50% 100%',
                 }} />
             </span>
           );
         })}
 
-        {floaters.map((f) => {
-          const pos = lanePos(f.lane, f.x, 0);
-          return (
-            <span key={f.id} className="vd-floater" aria-hidden="true"
-              style={{ left: pos.x, top: pos.y - 30 }}>{f.text}</span>
-          );
-        })}
+        {floaters.map((f) => (
+          <span key={f.id} className={`vd-floater vd3-floater is-${f.kind}`} aria-hidden="true"
+            style={{ left: f.x, top: f.y }}>{f.text}</span>
+        ))}
+        {leakPulse > 0 && <span key={leakPulse} className="vd3-leak-pulse" aria-hidden="true" />}
+
         {banner && (
           <div className="vd-wave-banner" data-vd-banner role="status">
             <Moon className="h-6 w-6 text-amber-200" aria-hidden="true" />
             <span>{banner}</span>
+          </div>
+        )}
+
+        {/* ghost confirm bar */}
+        {preview && (() => {
+          const pos = defPos(selected, preview.lane, preview.col);
+          const x = Math.min(stage.w - 164, Math.max(164, pos.x));
+          const y = Math.max(86, pos.y - BUILDING_W[selected] * bgW * depthScale(pos.bgY) * 1.25);
+          return (
+            <div className="vd3-confirm" style={{ left: x, top: y }} role="group"
+              aria-label={isMy ? 'တည်ဆောက်မှု အတည်ပြုရန်' : 'Confirm build'}>
+              <span className="vd3-confirm-label">
+                {isMy ? DEFENSES[selected].nameMy : DEFENSES[selected].nameEn}
+                <b><TreePine className="h-3.5 w-3.5" aria-hidden="true" /> {DEFENSES[selected].cost}</b>
+              </span>
+              <button type="button" className="vd3-confirm-yes" data-vd-confirm onClick={confirmPlace}>
+                <Check className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ဆောက်မည်' : 'Build'}
+              </button>
+              <button type="button" className="vd3-confirm-no" data-vd-cancel
+                aria-label={isMy ? 'မဆောက်တော့ပါ' : 'Cancel'}
+                onClick={() => { press(); setPreview(null); }}>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          );
+        })()}
+
+        {/* selected defense actions: sell / move */}
+        {selDefense !== null && !preview && (() => {
+          const d = st.defenses.find((x) => x.id === selDefense);
+          if (!d) return null;
+          const pos = defPos(d.type, d.lane, d.col);
+          const x = Math.min(stage.w - 164, Math.max(164, pos.x));
+          const y = Math.max(86, pos.y - BUILDING_W[d.type] * bgW * depthScale(pos.bgY) * 1.3);
+          const refund = Math.floor(DEFENSES[d.type].cost / 2);
+          return (
+            <div className="vd3-confirm" style={{ left: x, top: y }} role="group"
+              aria-label={isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}>
+              <span className="vd3-confirm-label">
+                {isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}
+                <b>{Math.ceil(d.hp)}/{d.maxHp} ❤️</b>
+              </span>
+              {phase === 'build' && (
+                <button type="button" className="vd3-confirm-yes" data-vd-move
+                  onClick={() => { press(); setMoveFrom(moveFrom === d.id ? null : d.id); }}>
+                  <Move className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ရွှေ့မည်' : 'Move'}
+                </button>
+              )}
+              <button type="button" className="vd3-sell" data-vd-sell onClick={sellSelected}>
+                <Coins className="h-4 w-4" aria-hidden="true" /> {isMy ? `ရောင်းမည် +${refund}` : `Sell +${refund}`}
+              </button>
+              <button type="button" className="vd3-confirm-no" aria-label={isMy ? 'ပိတ်မည်' : 'Close'}
+                onClick={() => { press(); setSelDefense(null); setMoveFrom(null); }}>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          );
+        })()}
+
+        {phase === 'build' && !tutorialDone && st.defenses.length === 0 && !preview && (
+          <div className="vd3-tutorial" role="status">
+            {isMy
+              ? '① အောက်က ကတ်ရွေးပါ ② မြေပြင်က အဝိုင်းနေရာ နှိပ်ပါ ③ ဆောက်မည် နှိပ်ပါ'
+              : '① Pick a card below ② Tap a glowing ground pad ③ Tap Build'}
+          </div>
+        )}
+        {moveFrom !== null && (
+          <div className="vd3-tutorial" role="status">
+            {isMy ? 'ရွှေ့ချင်တဲ့ နေရာအလွတ်ကို နှိပ်ပါ' : 'Tap an empty pad to move it there'}
           </div>
         )}
 
@@ -571,7 +836,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             <Moon className="h-4 w-4 text-amber-200" aria-hidden="true" />
             <b className="tabular-nums">{st.night}</b>
             <span className="vd2-pill-sep" aria-hidden="true" />
-            <span className="vd-hearts" aria-hidden="true">
+            <span key={leakPulse} className={`vd-hearts ${leakPulse ? 'vd3-hearts-shake' : ''}`} aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
                 <Heart key={i} className={`h-4 w-4 ${st.villageHp > i * 4 ? 'text-rose-400 fill-rose-400' : 'text-slate-600'}`} />
               ))}
@@ -635,7 +900,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 <button key={type} type="button" data-vd-card={type}
                   className={`vd2-card ${selected === type ? 'is-selected' : ''} ${afford ? '' : 'cant-afford'}`}
                   aria-pressed={selected === type}
-                  onClick={() => { press(); setSelected(type); }}>
+                  onClick={() => { press(); setSelected(type); setSelDefense(null); setMoveFrom(null); }}>
                   <span className="vd2-card-img" aria-hidden="true"
                     style={sheetStyle(buildingsSheet, BUILDING_IDX[type], 4)} />
                   <span className="vd2-card-name">{isMy ? def.nameMy : def.nameEn}</span>
