@@ -209,36 +209,61 @@ export function placedRangeBonus(d: Defense): number {
 export interface VdPt { x: number; y: number }
 const P = (x: number, y: number): VdPt => ({ x: x / 100, y: y / 100 });
 export const VD_PATHS: Record<GateId, VdPt[]> = {
-  /* vd13: re-measured on the painted map with a 5% grid; every waypoint
-     sits on the dirt-road surface, no segment crosses house/deck/pond. */
+  /* vd14: re-measured against the painted map; segments that visibly cut
+     deck/house/grass in the v13 overlay were moved onto the dirt road. */
   bottom: [
-    P(50, 99.5), P(49, 96), P(48, 92), P(44, 88), P(37, 85), P(28, 83),
-    P(21, 81), P(17, 77), P(16, 72), P(17, 67), P(20, 62), P(24, 58),
-    P(30, 56.5), P(40, 56), P(50, 57), P(60, 59), P(70, 61), P(78, 61.5),
-    P(84, 59), P(86, 55), P(85.5, 51), P(80, 47.5), P(72, 46), P(62, 44.5),
-    P(54, 43.5), P(46, 40), P(43, 35), P(46, 31), P(50, 28.5),
+    P(50, 99.5), P(49, 96), P(48, 92), P(44, 88.5), P(37, 85.5), P(28, 83.5),
+    P(21, 81.5), P(19.5, 77.5), P(22, 73), P(24, 68), P(25.5, 62.5),
+    P(23.5, 59), P(30, 54.8), P(40, 52.8), P(52, 52.2), P(63, 51.7), P(67.5, 51.5),
+    P(72, 52.4), P(78.5, 54.6), P(76.5, 50), P(74, 46),
+    P(72, 45.2), P(62, 44.3), P(54, 43.2), P(46.5, 40), P(43.5, 35.2),
+    P(46, 31), P(50, 28.5),
   ],
   tl: [
-    P(13, 9), P(15, 12), P(18, 14.5), P(16, 17), P(12.5, 19.5), P(11.5, 22.5),
-    P(13, 25.5), P(16.5, 28), P(18, 31), P(20, 34), P(26, 35.5), P(35, 35.5),
-    P(41, 34.2), P(43, 35), P(46, 31), P(50, 28.5),
+    P(13.5, 9), P(16.5, 11.5), P(19, 14.5), P(17, 17.5), P(13, 20),
+    P(11.5, 23), P(12.5, 26), P(14.5, 29), P(15.5, 32), P(18, 35),
+    P(25, 36.6), P(32, 37), P(39, 35.6), P(43.5, 35.2), P(46, 31), P(50, 28.5),
   ],
   tr: [
-    P(88, 9), P(86, 12), P(84, 15), P(83, 18.5), P(85, 21.5), P(89, 24),
-    P(90, 27.5), P(87, 30.5), P(82, 32.5), P(79, 35.5), P(80, 39), P(83, 42),
-    P(84, 43.5), P(86, 46.5), P(84, 49), P(80, 47.5), P(72, 46.5), P(64, 45.5),
-    P(54, 43.5), P(46, 40), P(43, 35), P(46, 31), P(50, 28.5),
+    P(88, 9), P(85.5, 12), P(83.5, 15.5), P(82.5, 19), P(84, 22.5),
+    P(82, 26), P(78.5, 29.5), P(76.5, 33), P(78, 36.5), P(81, 40),
+    P(83.5, 43), P(82, 45.6), P(72, 45.2), P(62, 44.3), P(54, 43.2),
+    P(46.5, 40), P(43.5, 35.2), P(46, 31), P(50, 28.5),
   ],
 };
-/* vd13: platform cells = exact painted deck centers (grid-measured).
-   Exposed cells: lane0 cols1/3/5, lane1 cols1/3, lane2 cols2-6,
-   lane3 cols0/2/4, lane4 cols2/5/6 — 16 unique decks, no duplicates. */
+/* vd14: platform deck TOP polygons measured corner-by-corner on the
+   painted map (W,N,E,S vertices of each isometric deck top). The glow
+   polygon uses these exact corners (inset slightly), so its edges run
+   at the deck's own corner angle — never a generic square/hexagon.
+   Slot center = polygon centroid; defense stands centered on the deck. */
+export const VD_DECK_POLY: Record<string, VdPt[]> = {
+  '0-1': [P(17, 31.2), P(26, 28.6), P(36, 31.2), P(27, 34)],
+  '0-3': [P(18, 20.8), P(25, 17.8), P(34, 20.8), P(26, 23.8)],
+  '0-5': [P(2.5, 14.2), P(10, 11.8), P(18.5, 14.2), P(11, 16.8)],
+  '1-1': [P(58, 34.2), P(67, 31.6), P(77, 34.2), P(68, 37)],
+  '1-3': [P(63, 21), P(72, 18.6), P(82, 21), P(73, 23.6)],
+  '2-2': [P(78, 47.4), P(87, 44.8), P(97, 47.4), P(88, 50.2)],
+  '2-3': [P(58, 54.8), P(67, 52), P(77, 54.8), P(68, 57.8)],
+  '2-4': [P(25, 59.4), P(34, 56.6), P(44, 59.4), P(35, 62.4)],
+  '2-5': [P(74, 80.8), P(83, 78), P(93, 80.8), P(84, 83.8)],
+  '2-6': [P(60, 88.8), P(69, 86), P(79, 88.8), P(70, 91.8)],
+  '3-0': [P(3, 44), P(12, 41.4), P(21, 44), P(12, 46.8)],
+  '3-2': [P(4, 67.8), P(13, 65), P(22, 67.8), P(14, 70.8)],
+  '3-4': [P(23, 75), P(32, 72.2), P(42, 75), P(33, 78)],
+  '4-2': [P(80, 28.2), P(89, 25.6), P(98, 28.2), P(90, 31)],
+  '4-5': [P(40, 79), P(49, 76.2), P(59, 79), P(50, 82)],
+  '4-6': [P(22, 88.2), P(31, 85.4), P(41, 88.2), P(32, 91.2)],
+};
+const deckCenter = (key: string): VdPt => {
+  const poly = VD_DECK_POLY[key];
+  return { x: poly.reduce((a, p) => a + p.x, 0) / 4, y: poly.reduce((a, p) => a + p.y, 0) / 4 };
+};
 export const VD_SLOT_POS: VdPt[][] = [
-  [P(27, 31), P(27, 31), P(26, 20.5), P(26, 20.5), P(11, 14.5), P(11, 14.5), P(11, 14.5)],
-  [P(68, 34), P(68, 34), P(70, 21), P(70, 21), P(70, 21), P(70, 21), P(70, 21)],
-  [P(88, 47), P(88, 47), P(88, 47), P(68, 54.5), P(35, 59), P(82, 81), P(68, 89)],
-  [P(12, 44), P(12, 44), P(12.5, 68), P(12.5, 68), P(32, 75), P(32, 75), P(32, 75)],
-  [P(88, 28.5), P(88, 28.5), P(88, 28.5), P(88, 28.5), P(88, 28.5), P(50, 79), P(32, 88)],
+  [deckCenter('0-1'), deckCenter('0-1'), deckCenter('0-3'), deckCenter('0-3'), deckCenter('0-5'), deckCenter('0-5'), deckCenter('0-5')],
+  [deckCenter('1-1'), deckCenter('1-1'), deckCenter('1-3'), deckCenter('1-3'), deckCenter('1-3'), deckCenter('1-3'), deckCenter('1-3')],
+  [deckCenter('2-2'), deckCenter('2-2'), deckCenter('2-2'), deckCenter('2-3'), deckCenter('2-4'), deckCenter('2-5'), deckCenter('2-6')],
+  [deckCenter('3-0'), deckCenter('3-0'), deckCenter('3-2'), deckCenter('3-2'), deckCenter('3-4'), deckCenter('3-4'), deckCenter('3-4')],
+  [deckCenter('4-2'), deckCenter('4-2'), deckCenter('4-2'), deckCenter('4-2'), deckCenter('4-2'), deckCenter('4-5'), deckCenter('4-6')],
 ];
 /* vd13 road cells: fence/trap cells encode lane = 10 + gate lane
    (0=tl,1=tr,2=bottom), col 0..6 along the road, so a road cell never

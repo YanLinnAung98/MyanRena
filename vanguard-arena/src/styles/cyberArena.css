@@ -4990,3 +4990,17 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
   background:rgba(246,183,60,.26)!important;border:2px solid rgba(255,233,168,.95)!important;
   box-shadow:0 0 12px rgba(246,183,60,.8),inset 0 0 10px rgba(255,233,168,.5)!important}
 .vd13-cell.is-preview .vd10-pad i{background:rgba(255,247,224,.75)!important}
+
+/* vd14: deck-corner polygon glow + road-aligned diamond cells.
+   Polygon corners = measured deck top corners, edges at deck angle. */
+.vd14-polys{position:absolute;inset:0;pointer-events:none;z-index:318;overflow:visible}
+.vd14-poly{stroke-linejoin:round}
+.vd14-poly.is-deck{fill:rgba(246,183,60,.30);stroke:rgba(255,233,168,.98);stroke-width:2.5;
+  filter:drop-shadow(0 0 7px rgba(246,183,60,.85))}
+.vd14-poly.is-road{fill:rgba(163,230,53,.30);stroke:rgba(217,249,157,.98);stroke-width:2.5;
+  filter:drop-shadow(0 0 7px rgba(163,230,53,.85))}
+.vd14-poly.is-occupied{fill:rgba(244,63,94,.28);stroke:rgba(254,205,211,.95);
+  filter:drop-shadow(0 0 6px rgba(244,63,94,.7))}
+.vd14-poly.is-preview{fill:rgba(255,247,224,.72);stroke:#fff7e0}
+.vd14-poly.cant-afford{opacity:.35}
+.vd14-screen .vd13-cell .vd10-pad i{display:none!important}

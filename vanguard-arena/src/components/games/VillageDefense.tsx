@@ -12,7 +12,7 @@ import { soundEngine } from '../../utils/sound.ts';
 import { grantItem, loadBag } from '../../utils/bag.ts';
 import { recordMission } from '../../utils/daily.ts';
 import {
-  DEFENSES, ENEMIES, LANE_GATES, TRAP_CHARGES, VD_COLS, VD_LANES, VD_RANGE_ELLIPSE,
+  DEFENSES, ENEMIES, LANE_GATES, TRAP_CHARGES, VD_COLS, VD_DECK_POLY, VD_LANES, VD_RANGE_ELLIPSE,
   VD_SLOT_POS, battleOver, freshVdState, gatesForNight,
   isOnRoadType, moveDefense, nightReward, placeDefense, placedMultiplier, placedRangeBonus, placedUpgradeCost,
   removeDefense, stepVd, upgradePlacedDefense, vdDefenseRadius, vdPathLength, vdPathPoint, vdProgressOf,
@@ -554,7 +554,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const clock = clockRef.current;
 
   return (
-    <section className="vd2-screen vd11-screen vd12-screen vd13-screen" data-vd-version="vd13" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
+    <section className="vd2-screen vd11-screen vd12-screen vd13-screen vd14-screen" data-vd-version="vd14" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
       <h1 className="vd2-sr">{isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}</h1>
       <div className="vd2-backdrop" aria-hidden="true" />
       <div className="vd2-stage" ref={stageRef} data-vd-board data-vd-zoom={cam.s.toFixed(2)}
@@ -646,6 +646,55 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           </svg>
         )}
 
+        {/* vd14 cell glow layer: deck polygons use each deck's measured
+            top corners (same corner angle as the deck); road cells are
+            small diamonds aligned to the road, fully inside road width */}
+        {(() => {
+          const bt = moveFrom !== null
+            ? st.defenses.find((x) => x.id === moveFrom)?.type ?? null
+            : selected;
+          if (bt === null || (phase !== 'build' && phase !== 'battle')) return null;
+          const onRoad = isOnRoadType(bt);
+          const cells: { lane: number; col: number }[] = onRoad
+            ? [0, 1, 2].flatMap((gl) => (gl === 2 ? [1, 2, 3, 4, 5, 6] : [2, 3, 4, 5, 6]).map((col) => ({ lane: 10 + gl, col })))
+            : Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => cols.map((col) => ({ lane: Number(laneS), col })));
+          return (
+            <svg className="vd14-polys" width={geom().w} height={geom().h} aria-hidden="true" data-vd-polys>
+              {cells.map(({ lane, col }) => {
+                const d = st.defenses.find((x) => x.lane === lane && x.col === col);
+                const isPreview = preview?.lane === lane && preview?.col === col;
+                const cantAfford = !d && st.wood < DEFENSES[bt].cost;
+                let points: string;
+                if (onRoad) {
+                  const c = lanePos(lane % 10, col + 0.55, 0, true);
+                  const hl = 0.028 * bgW; const hw = 0.017 * bgW;
+                  const px = -c.dirY; const py = c.dirX;
+                  points = [
+                    [c.x + c.dirX * hl, c.y + c.dirY * hl],
+                    [c.x + px * hw, c.y + py * hw],
+                    [c.x - c.dirX * hl, c.y - c.dirY * hl],
+                    [c.x - px * hw, c.y - py * hw],
+                  ].map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+                } else {
+                  const poly = VD_DECK_POLY[`${lane}-${col}`];
+                  if (!poly) return null;
+                  const cx = poly.reduce((a, q) => a + q.x, 0) / 4;
+                  const cy = poly.reduce((a, q) => a + q.y, 0) / 4;
+                  points = poly.map((q) => {
+                    const px2 = toPx({ x: cx + (q.x - cx) * 0.90, y: cy + (q.y - cy) * 0.90 });
+                    return `${px2.x.toFixed(1)},${px2.y.toFixed(1)}`;
+                  }).join(' ');
+                }
+                return (
+                  <polygon key={`poly-${lane}-${col}`} points={points}
+                    className={`vd14-poly ${onRoad ? 'is-road' : 'is-deck'} ${d ? 'is-occupied' : ''} ${isPreview ? 'is-preview' : ''} ${cantAfford ? 'cant-afford' : ''}`}
+                    data-vd-poly={`${lane}-${col}`} data-vd-poly-kind={onRoad ? 'road' : 'deck'} />
+                );
+              })}
+            </svg>
+          );
+        })()}
+
         {/* build slots: beside-road platforms / on-road obstacle spots.
             Idle map stays clean — empty slots appear only in build mode. */}
         {(() => {
@@ -659,8 +708,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               ? st.defenses.find((x) => x.id === moveFrom)?.type ?? 'lantern'
               : selected ?? 'lantern';
             const onRoad = isOnRoadType(bt);
-            /* vd13: fence/trap -> small square cells along each road;
-               lantern/hut/tower -> square cells exactly on platform decks */
+            /* vd14: fence/trap -> small road-aligned diamond cells on the road;
+               lantern/hut/tower -> deck-corner polygon glow (SVG layer) */
             const cells: { lane: number; col: number }[] = onRoad
               ? [0, 1, 2].flatMap((gl) => (gl === 2 ? [1, 2, 3, 4, 5, 6] : [2, 3, 4, 5, 6]).map((col) => ({ lane: 10 + gl, col })))
               : Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => cols.map((col) => ({ lane: Number(laneS), col })));

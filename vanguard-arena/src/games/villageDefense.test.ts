@@ -303,3 +303,41 @@ test('vd13: full nights resolve at multiple gates without stuck enemies', () => 
     assert.ok(steps < 20000, 'no stuck enemies');
   }
 });
+
+import { VD_DECK_POLY } from './villageDefense.ts';
+test('vd14: deck glow polygons are measured deck-top diamonds, centered', () => {
+  const keys = Object.keys(VD_DECK_POLY);
+  assert.equal(keys.length, 16, '16 measured deck polygons');
+  for (const k of keys) {
+    const poly = VD_DECK_POLY[k];
+    assert.equal(poly.length, 4, `${k} four deck corners`);
+    const [w, n, e, s2] = poly;
+    assert.ok(w.x < n.x && n.x < e.x && w.x < s2.x && s2.x < e.x, `${k} W/N/E/S corner order`);
+    assert.ok(n.y < w.y && n.y < e.y && s2.y > w.y && s2.y > e.y, `${k} diamond vertical order`);
+    const [lane, col] = k.split('-').map(Number);
+    const cx = poly.reduce((a, p) => a + p.x, 0) / 4;
+    const cy = poly.reduce((a, p) => a + p.y, 0) / 4;
+    assert.ok(Math.abs(VD_SLOT_POS[lane][col].x - cx) < 1e-9, `${k} slot = deck centroid x`);
+    assert.ok(Math.abs(VD_SLOT_POS[lane][col].y - cy) < 1e-9, `${k} slot = deck centroid y`);
+    /* deck edge angle: N->E edge slopes down-right like the painted deck */
+    assert.ok((e.y - n.y) / (e.x - n.x) > 0.15 && (e.y - n.y) / (e.x - n.x) < 0.6, `${k} deck edge angle`);
+  }
+});
+test('vd14: road path samples never cross a deck polygon', () => {
+  const inPoly = (pt: { x: number; y: number }, poly: { x: number; y: number }[]) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i]; const b = poly[j];
+      if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+  for (const g of ['bottom', 'tl', 'tr'] as const) {
+    for (let i = 0; i <= 200; i++) {
+      const pt = vdPathPoint(g, i / 200).pt;
+      for (const [k, poly] of Object.entries(VD_DECK_POLY)) {
+        assert.ok(!inPoly(pt, poly), `${g} path sample ${i} crosses deck ${k} at ${pt.x.toFixed(3)},${pt.y.toFixed(3)}`);
+      }
+    }
+  }
+});
