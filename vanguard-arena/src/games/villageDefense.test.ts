@@ -6,7 +6,7 @@ import {
   type DefenseType,
 } from './villageDefense.ts';
 
-const LEVELS: Record<DefenseType, number> = { lantern: 1, fence: 1, hut: 1, shrine: 1 };
+const LEVELS: Record<DefenseType, number> = { lantern: 1, fence: 1, hut: 1, shrine: 1, trap: 1 };
 
 test('waves grow and unlock harder enemies by night', () => {
   assert.equal(waveForNight(1).length, 9);
@@ -109,4 +109,64 @@ test('hits and leaks report damage; moveDefense relocates free', () => {
   s2.enemies.push({ id: 9, type: 'tiger', lane: 0, x: 0.2, hp: 99, maxHp: 99, speed: 1, flash: 0 });
   const ev = stepVd(s2, 0.1);
   assert.equal(ev.leaks[0]?.damage, 5);
+});
+
+test('snare trap damages, roots and spends charges', () => {
+  const s = freshVdState(1, { ...LEVELS, trap: 1 });
+  s.spawnQueue = [];
+  s.wood = 500;
+  assert.equal(placeDefense(s, 'trap', 2, 3), 'ok');
+  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 3.9, hp: 500, maxHp: 500, speed: 0.52, flash: 0 });
+  const ev = stepVd(s, 0.05);
+  assert.equal(ev.trapHits.length, 1);
+  assert.equal(ev.trapHits[0].damage, 55);
+  assert.ok(s.enemies[0].hp < 500);
+  const xAfterTrap = s.enemies[0].x;
+  for (let i = 0; i < 10; i++) stepVd(s, 0.05);
+  assert.equal(s.enemies[0].x, xAfterTrap, 'rooted enemy does not move');
+  assert.equal(s.defenses[0].charges, 2);
+});
+
+test('placed defense upgrade costs wood and raises level/hp', async () => {
+  const { placedUpgradeCost, upgradePlacedDefense } = await import('./villageDefense.ts');
+  const s = freshVdState(1, { ...LEVELS, trap: 1 });
+  s.wood = 500;
+  placeDefense(s, 'lantern', 1, 2);
+  const d = s.defenses[0];
+  assert.equal(placedUpgradeCost(d), 32);
+  assert.equal(upgradePlacedDefense(s, d.id), 'ok');
+  assert.equal(d.level, 2);
+  assert.ok(d.maxHp > 90);
+  assert.equal(upgradePlacedDefense(s, d.id), 'ok');
+  assert.equal(d.level, 3);
+  assert.equal(upgradePlacedDefense(s, d.id), 'max');
+  const woodBefore = s.wood;
+  assert.equal(removeDefense(s, 1, 2), true);
+  assert.ok(s.wood > woodBefore + 20, 'refund includes upgrade investment');
+});
+
+test('kill streak combo pays bonus wood every 5', () => {
+  const s = freshVdState(1, { ...LEVELS, trap: 1 });
+  s.spawnQueue = [];
+  s.wood = 0;
+  for (let i = 0; i < 5; i++) {
+    s.enemies.push({ id: 100 + i, type: 'monkey', lane: i, x: 5, hp: 0, maxHp: 40, speed: 0.5, flash: 0 });
+  }
+  const ev = stepVd(s, 0.05);
+  assert.equal(s.killed, 5);
+  assert.equal(s.combo, 5);
+  assert.equal(ev.comboBonus.length, 1);
+  assert.equal(ev.comboBonus[0].wood, 5);
+  assert.equal(s.wood, 5 * 11 + 5);
+});
+
+test('night 5 final tiger spawns as elite boss', () => {
+  const s = freshVdState(5, { ...LEVELS, trap: 1 });
+  s.spawnQueue = ['tiger'];
+  let boss = false;
+  for (let i = 0; i < 60 && !s.enemies.length; i++) boss = stepVd(s, 0.05).bossSpawned || boss;
+  assert.equal(s.enemies.length, 1);
+  assert.equal(s.enemies[0].elite, true);
+  assert.ok(boss);
+  assert.ok(s.enemies[0].maxHp >= 1000);
 });

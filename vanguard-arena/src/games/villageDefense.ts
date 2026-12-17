@@ -8,7 +8,7 @@ export const VD_COLS = 7;
 export const VD_START_WOOD = 170;
 export const VD_VILLAGE_HP = 20;
 
-export type DefenseType = 'lantern' | 'fence' | 'hut' | 'shrine';
+export type DefenseType = 'lantern' | 'fence' | 'hut' | 'shrine' | 'trap';
 export type EnemyType = 'boar' | 'monkey' | 'thief' | 'tiger';
 
 export interface DefenseDef {
@@ -44,7 +44,14 @@ export const DEFENSES: Record<DefenseType, DefenseDef> = {
     descMy: 'မျှော်စင်မီးဖြင့် ပတ်ဝန်းကျင် ရန်သူအားလုံးကို ထိခိုက်စေပြီး နှေးစေသည်', descEn: 'Tower light pulses hurt and slow all nearby enemies',
     cost: 140, damage: 16, rate: 1.9, range: 2.6, hp: 200, slowPct: 0.4,
   },
+  trap: {
+    type: 'trap', nameMy: 'ထောင်ချောက်', nameEn: 'Bamboo Snare',
+    descMy: 'လမ်းပေါ်မှာ ထောင်ထားပါ — ရန်သူ နင်းမိရင် ထိခိုက်ပြီး ခဏ ရပ်တန့်မည် (၃ ကြိမ်)', descEn: 'Snare on the path: heavy damage and roots the enemy (3 charges)',
+    cost: 30, damage: 55, rate: 0, range: 0.55, hp: 9999, slowPct: 0,
+  },
 };
+export const TRAP_CHARGES = 3;
+export const TRAP_ROOT_SECONDS = 1.25;
 
 export interface EnemyDef {
   type: EnemyType;
@@ -71,6 +78,9 @@ export const UPGRADE_PRICES: Record<number, number> = { 2: 400, 3: 900 };
 export interface Defense {
   id: number; type: DefenseType; lane: number; col: number;
   hp: number; maxHp: number; cooldown: number;
+  level?: number;     // placed-defense upgrade level 1..3 (wood, in-game)
+  invested?: number;  // total wood spent (build + upgrades) for sell refund
+  charges?: number;   // trap only: remaining triggers
 }
 export interface Enemy {
   id: number; type: EnemyType; lane: number; x: number; // cell units, village at 0
@@ -78,6 +88,9 @@ export interface Enemy {
   offset?: number;   // lateral path offset -1..1 (visual variety, no stacking)
   slowed?: boolean;  // inside lantern/watchtower light this tick
   blocked?: boolean; // attacking a blocking defense this tick
+  elite?: boolean;   // boss enemy (every 5th night): bigger, tougher, richer
+  rooted?: number;   // seconds left rooted by a snare trap
+  trapCd?: number;   // seconds before another trap can trigger on this enemy
 }
 export interface Tracer { x1: number; y1: number; x2: number; y2: number; ttl: number; kind: DefenseType }
 
@@ -93,6 +106,9 @@ export interface VdState {
   spawned: number;
   killed: number;
   leaked: number;
+  combo: number;      // kill streak within the combo window
+  comboTimer: number; // seconds left to keep the streak alive
+  bestCombo: number;
   nextId: number;
   levels: Record<DefenseType, number>;
 }
@@ -102,7 +118,7 @@ export function freshVdState(night: number, levels: Record<DefenseType, number>)
     night, wood: VD_START_WOOD + (night - 1) * 30, villageHp: VD_VILLAGE_HP,
     defenses: [], enemies: [], tracers: [],
     spawnQueue: waveForNight(night), spawnTimer: 0,
-    spawned: 0, killed: 0, leaked: 0, nextId: 1, levels,
+    spawned: 0, killed: 0, leaked: 0, combo: 0, comboTimer: 0, bestCombo: 0, nextId: 1, levels,
   };
 }
 
@@ -117,6 +133,7 @@ export function waveForNight(night: number, rand: () => number = mulberry(night 
   const wave: EnemyType[] = [];
   for (let i = 0; i < count; i++) wave.push(pool[Math.floor(rand() * pool.length)]);
   if (night >= 4) wave.push('tiger');
+  if (night % 5 === 0) wave.push('tiger'); // final spawn becomes the elite boss
   return wave;
 }
 
@@ -145,6 +162,7 @@ export function placeDefense(state: VdState, type: DefenseType, lane: number, co
   state.defenses.push({
     id: state.nextId++, type, lane, col,
     hp: Math.round(def.hp * mult), maxHp: Math.round(def.hp * mult), cooldown: 0,
+    level: 1, invested: def.cost, charges: type === 'trap' ? TRAP_CHARGES : undefined,
   });
   return 'ok';
 }
@@ -152,17 +170,49 @@ export function placeDefense(state: VdState, type: DefenseType, lane: number, co
 export function removeDefense(state: VdState, lane: number, col: number): boolean {
   const idx = state.defenses.findIndex((d) => d.lane === lane && d.col === col);
   if (idx < 0) return false;
-  state.wood += Math.floor(DEFENSES[state.defenses[idx].type].cost / 2);
+  state.wood += Math.floor((state.defenses[idx].invested ?? DEFENSES[state.defenses[idx].type].cost) / 2);
   state.defenses.splice(idx, 1);
   return true;
 }
 
+/** Wood cost to raise a placed defense to its next level (null = max). */
+export function placedUpgradeCost(d: Defense): number | null {
+  const level = d.level || 1;
+  if (level >= 3) return null;
+  return Math.round(DEFENSES[d.type].cost * 0.8 * level);
+}
+export function placedMultiplier(d: Defense): number {
+  return 1 + 0.6 * ((d.level || 1) - 1);
+}
+export type PlacedUpgradeResult = 'ok' | 'max' | 'no-wood' | 'missing';
+export function upgradePlacedDefense(state: VdState, id: number): PlacedUpgradeResult {
+  const d = state.defenses.find((x) => x.id === id);
+  if (!d) return 'missing';
+  const cost = placedUpgradeCost(d);
+  if (cost === null) return 'max';
+  if (state.wood < cost) return 'no-wood';
+  state.wood -= cost;
+  d.level = (d.level || 1) + 1;
+  d.invested = (d.invested ?? DEFENSES[d.type].cost) + cost;
+  if (d.type === 'trap') {
+    d.charges = (d.charges ?? 0) + 2;
+  } else {
+    const gain = Math.round(d.maxHp * 0.45);
+    d.maxHp += gain;
+    d.hp = Math.min(d.maxHp, d.hp + gain);
+  }
+  return 'ok';
+}
+
 export interface VdHit { type: EnemyType; x: number; lane: number; damage: number; kind: DefenseType; defLane: number; defCol: number }
 export interface VdEvents {
-  kills: { type: EnemyType; x: number; lane: number; reward: number }[];
-  leaks: { type: EnemyType; lane: number; damage: number }[];
+  kills: { type: EnemyType; x: number; lane: number; reward: number; elite?: boolean }[];
+  leaks: { type: EnemyType; lane: number; damage: number; elite?: boolean }[];
   hits: VdHit[];
   defenseHits: { lane: number; col: number; type: DefenseType }[];
+  trapHits: { type: EnemyType; x: number; lane: number; damage: number; chargesLeft: number }[];
+  comboBonus: { combo: number; wood: number; x: number; lane: number }[];
+  bossSpawned: boolean;
   shots: number;
 }
 
@@ -177,7 +227,8 @@ export function moveDefense(state: VdState, fromLane: number, fromCol: number, t
 
 /** Advance the battle by dt seconds (mutates state, returns events). */
 export function stepVd(state: VdState, dt: number): VdEvents {
-  const events: VdEvents = { kills: [], leaks: [], hits: [], defenseHits: [], shots: 0 };
+  const events: VdEvents = { kills: [], leaks: [], hits: [], defenseHits: [], trapHits: [], comboBonus: [], bossSpawned: false, shots: 0 };
+  if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
   const rand = mulberry(state.night * 104729 + state.spawned * 31 + 7);
 
   // spawn
@@ -185,12 +236,15 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     state.spawnTimer -= dt;
     if (state.spawnTimer <= 0) {
       const type = state.spawnQueue.shift() as EnemyType;
-      const hp = enemyHpForNight(type, state.night);
+      const elite = state.night % 5 === 0 && state.spawnQueue.length === 0 && type === 'tiger';
+      const hp = enemyHpForNight(type, state.night) * (elite ? 4 : 1);
+      if (elite) events.bossSpawned = true;
       state.enemies.push({
         id: state.nextId++, type, lane: Math.floor(rand() * VD_LANES),
         x: VD_COLS + 1.2 + rand() * 0.35, hp, maxHp: hp,
-        speed: ENEMIES[type].speed * (0.92 + rand() * 0.16), flash: 0,
-        offset: rand() * 2 - 1, slowed: false, blocked: false,
+        speed: ENEMIES[type].speed * (0.92 + rand() * 0.16) * (elite ? 0.85 : 1), flash: 0,
+        offset: rand() * 2 - 1, slowed: false, blocked: false, elite,
+        rooted: 0, trapCd: 0,
       });
       state.spawned += 1;
       state.spawnTimer = Math.max(0.55, 1.5 - state.night * 0.09);
@@ -200,10 +254,10 @@ export function stepVd(state: VdState, dt: number): VdEvents {
   // defenses fire
   for (const d of state.defenses) {
     const def = DEFENSES[d.type];
-    if (def.damage <= 0) continue;
+    if (def.damage <= 0 || d.type === 'trap') continue;
     d.cooldown -= dt;
     if (d.cooldown > 0) continue;
-    const mult = upgradeMultiplier(state.levels[d.type] || 1);
+    const mult = upgradeMultiplier(state.levels[d.type] || 1) * placedMultiplier(d);
     if (d.type === 'shrine') {
       const targets = state.enemies.filter((e) =>
         Math.abs(e.lane - d.lane) <= 1 && Math.abs(e.x - (d.col + 0.5)) <= def.range);
@@ -233,15 +287,39 @@ export function stepVd(state: VdState, dt: number): VdEvents {
   for (const e of [...state.enemies]) {
     if (e.hp <= 0) {
       state.enemies.splice(state.enemies.indexOf(e), 1);
-      state.wood += ENEMIES[e.type].reward;
+      const reward = ENEMIES[e.type].reward * (e.elite ? 5 : 1);
+      state.wood += reward;
       state.killed += 1;
-      events.kills.push({ type: e.type, x: e.x, lane: e.lane, reward: ENEMIES[e.type].reward });
+      state.combo = state.comboTimer > 0 ? state.combo + 1 : 1;
+      state.comboTimer = 2.5;
+      state.bestCombo = Math.max(state.bestCombo, state.combo);
+      if (state.combo >= 5 && state.combo % 5 === 0) {
+        state.wood += state.combo;
+        events.comboBonus.push({ combo: state.combo, wood: state.combo, x: e.x, lane: e.lane });
+      }
+      events.kills.push({ type: e.type, x: e.x, lane: e.lane, reward, elite: e.elite });
     }
   }
 
   // enemies move / attack blocking defense / leak
   for (const e of [...state.enemies]) {
     e.flash = Math.max(0, e.flash - dt);
+    e.trapCd = Math.max(0, (e.trapCd || 0) - dt);
+    if ((e.rooted || 0) > 0) {
+      e.rooted = Math.max(0, (e.rooted || 0) - dt);
+      e.blocked = false;
+      continue;
+    }
+    const trap = state.defenses.find((d) => d.type === 'trap' && d.lane === e.lane
+      && (d.charges ?? 0) > 0 && e.x > d.col + 0.05 && e.x <= d.col + 1.05);
+    if (trap && (e.trapCd || 0) <= 0 && !e.elite) {
+      const dmg = Math.round(DEFENSES.trap.damage * placedMultiplier(trap));
+      e.hp -= dmg; e.flash = 0.2; e.rooted = TRAP_ROOT_SECONDS; e.trapCd = 2;
+      trap.charges = (trap.charges ?? 1) - 1;
+      events.trapHits.push({ type: e.type, x: e.x, lane: e.lane, damage: dmg, chargesLeft: trap.charges });
+      if (trap.charges <= 0) state.defenses.splice(state.defenses.indexOf(trap), 1);
+      continue;
+    }
     let slow = 0;
     for (const d of state.defenses) {
       const def = DEFENSES[d.type];
@@ -252,11 +330,11 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     }
     e.slowed = slow > 0;
     const blocker = state.defenses
-      .filter((d) => d.lane === e.lane && e.x > d.col + 0.55 && e.x <= d.col + 1.15)
+      .filter((d) => d.type !== 'trap' && d.lane === e.lane && e.x > d.col + 0.55 && e.x <= d.col + 1.15)
       .sort((a, b) => b.col - a.col)[0];
     e.blocked = Boolean(blocker);
     if (blocker) {
-      blocker.hp -= ENEMIES[e.type].attackDps * dt;
+      blocker.hp -= ENEMIES[e.type].attackDps * (e.elite ? 1.6 : 1) * dt;
       events.defenseHits.push({ lane: blocker.lane, col: blocker.col, type: blocker.type });
       if (blocker.hp <= 0) state.defenses.splice(state.defenses.indexOf(blocker), 1);
       continue;
@@ -273,13 +351,31 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     e.x -= step;
     if (e.x <= 0.15) {
       state.enemies.splice(state.enemies.indexOf(e), 1);
-      state.villageHp -= ENEMIES[e.type].damage;
+      const dmg = ENEMIES[e.type].damage * (e.elite ? 2 : 1);
+      state.villageHp -= dmg;
       if (e.type === 'thief') state.wood = Math.max(0, state.wood - 15); // thief steals wood
       state.leaked += 1;
-      events.leaks.push({ type: e.type, lane: e.lane, damage: ENEMIES[e.type].damage });
+      state.combo = 0; state.comboTimer = 0;
+      events.leaks.push({ type: e.type, lane: e.lane, damage: dmg, elite: e.elite });
     }
   }
 
+  for (const e of [...state.enemies]) {
+    if (e.hp <= 0) {
+      state.enemies.splice(state.enemies.indexOf(e), 1);
+      const reward = ENEMIES[e.type].reward * (e.elite ? 5 : 1);
+      state.wood += reward;
+      state.killed += 1;
+      state.combo = state.comboTimer > 0 ? state.combo + 1 : 1;
+      state.comboTimer = 2.5;
+      state.bestCombo = Math.max(state.bestCombo, state.combo);
+      if (state.combo >= 5 && state.combo % 5 === 0) {
+        state.wood += state.combo;
+        events.comboBonus.push({ combo: state.combo, wood: state.combo, x: e.x, lane: e.lane });
+      }
+      events.kills.push({ type: e.type, x: e.x, lane: e.lane, reward, elite: e.elite });
+    }
+  }
   for (const t of state.tracers) t.ttl -= dt;
   state.tracers = state.tracers.filter((t) => t.ttl > 0);
   return events;
