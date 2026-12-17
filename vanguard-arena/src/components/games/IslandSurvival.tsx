@@ -14,7 +14,7 @@ import { grantItem } from '../../utils/bag.ts';
 import {
   ACTION_SEC, DAY_LENGTH_SEC, ISLAND_NODES, NODE_YIELD, dayReward, drainGauges,
   drink, eat, fainted, freshGauges, freshInventory, isNight, nightAmount,
-  type Gauges, type Inventory, type IslandNode, type ResourceKind,
+  islandFacingForVelocity, type Gauges, type Inventory, type IslandFacing, type IslandNode, type ResourceKind,
 } from '../../games/islandSurvival.ts';
 import bgImg from '../../assets/characters/is-bg.svg';
 import { useEquippedCharacter } from '../CharacterSprites.tsx';
@@ -31,6 +31,12 @@ import walkFootball from '../../assets/characters/is-walk-football-boy.svg';
 import walkThingyan from '../../assets/characters/is-walk-thingyan-girl.svg';
 import walkPrince from '../../assets/characters/is-walk-royal-prince.svg';
 import palmCanopy from '../../assets/characters/is-palm-canopy.svg';
+import dirTaikpon from '../../assets/characters/is-dirwalk-taikpon-boy.svg';
+import dirAcheik from '../../assets/characters/is-dirwalk-acheik-girl.svg';
+import dirShan from '../../assets/characters/is-dirwalk-shan-girl.svg';
+import dirFootball from '../../assets/characters/is-dirwalk-football-boy.svg';
+import dirThingyan from '../../assets/characters/is-dirwalk-thingyan-girl.svg';
+import dirPrince from '../../assets/characters/is-dirwalk-royal-prince.svg';
 
 /* Equipped shop character -> island frame sheet (walk/chop/fish/idle+fire,
    4 frames each, real frame animation — no PNG-transform motion). */
@@ -43,6 +49,14 @@ const WALK_SHEETS: Record<string, string> = {
   'taikpon-boy': walkTaikpon, 'acheik-girl': walkAcheik, 'shan-girl': walkShan,
   'football-boy': walkFootball, 'thingyan-girl': walkThingyan, 'royal-prince': walkPrince,
 };
+/* Directional walk sheets: row 0 = front (toward viewer), row 1 = back
+   (away), 12 frames each. Side view uses WALK_SHEETS, flipped for left. */
+const DIR_WALK_SHEETS: Record<string, string> = {
+  'taikpon-boy': dirTaikpon, 'acheik-girl': dirAcheik, 'shan-girl': dirShan,
+  'football-boy': dirFootball, 'thingyan-girl': dirThingyan, 'royal-prince': dirPrince,
+};
+type Facing = IslandFacing;
+const facingForVelocity = islandFacingForVelocity;
 const BG_ASPECT = 1152 / 2016;
 /* keep the character on the painted island (ellipse around grass/sand) */
 const clampIsland = (x: number, y: number) => {
@@ -91,6 +105,7 @@ export const IslandSurvival: React.FC<{
   const equippedCharacter = useEquippedCharacter();
   const charSheet = CHAR_SHEETS[equippedCharacter] || charTaikpon;
   const walkSheet = WALK_SHEETS[equippedCharacter] || walkTaikpon;
+  const dirWalkSheet = DIR_WALK_SHEETS[equippedCharacter] || dirTaikpon;
   const [save, setSave] = React.useState<SaveShape>(loadSave);
   const stateRef = React.useRef(save);
   stateRef.current = save;
@@ -108,7 +123,7 @@ export const IslandSurvival: React.FC<{
     return () => ro.disconnect();
   }, []);
   /* world is ~2.1x screen: camera follows the boy, clamped to island */
-  const WORLD_ZOOM = 2.1;
+  const WORLD_ZOOM = 2.55;
   const bgW = Math.max(stage.w, stage.h * BG_ASPECT) * WORLD_ZOOM;
   const bgH = bgW / BG_ASPECT;
   const camRef = React.useRef({ x: save.x, y: save.y });
@@ -120,11 +135,12 @@ export const IslandSurvival: React.FC<{
   const px = (fx: number) => fx * bgW;
   const py = (fy: number) => fy * bgH;
 
-  const boy = React.useRef({ x: save.x, y: save.y, tx: save.x, ty: save.y, face: 1, dist: 0 });
+  const boy = React.useRef({ x: save.x, y: save.y, tx: save.x, ty: save.y, face: 1, dist: 0, vx: 0, vy: 0, heading: Math.PI / 2, facing: 'front' as Facing, gait: 0, lastStep: -1 });
   const modeRef = React.useRef<Mode>('idle');
   const [mode, setModeState] = React.useState<Mode>('idle');
   const setMode = (m: Mode) => { modeRef.current = m; setModeState(m); };
   const pendingNode = React.useRef<IslandNode | null>(null);
+  const tapTargetRef = React.useRef(false);
   const actionRef = React.useRef<{ node: IslandNode; elapsed: number } | null>(null);
   const depleted = React.useRef<Record<string, number>>({});
   const [floaters, setFloaters] = React.useState<{ id: number; x: number; y: number; text: string }[]>([]);
@@ -153,10 +169,13 @@ export const IslandSurvival: React.FC<{
   const nightRef = React.useRef<HTMLSpanElement>(null);
   const mmBoyRef = React.useRef<HTMLSpanElement>(null);
   const knobRef = React.useRef<HTMLSpanElement>(null);
-  const velRef = React.useRef({ x: 0, y: 0 });
-  const frameState = React.useRef({ key: '', prevKey: '', changedAt: 0 });
+  const frameState = React.useRef({ key: '', prevKey: '', changedAt: 0, layerKeys: ['', ''] });
   const perfRef = React.useRef<{ dts: number[]; frames: string[] }>({ dts: [], frames: [] });
   const hudAt = React.useRef(0);
+  React.useEffect(() => {
+    frameState.current = { key: '', prevKey: '', changedAt: 0, layerKeys: ['', ''] };
+    [charSheet, walkSheet, dirWalkSheet].forEach((src) => { const img = new Image(); img.src = src; });
+  }, [charSheet, walkSheet, dirWalkSheet]);
   const fogTick = React.useRef(0);
 
   const addFloater = React.useCallback((x: number, y: number, text: string) => {
@@ -252,44 +271,62 @@ export const IslandSurvival: React.FC<{
     const camYv = Math.max(g.h - g.bgH, Math.min(0, g.h / 2 - camRef.current.y * g.bgH));
     if (worldRef.current)
       worldRef.current.style.transform = `translate3d(${camXv}px,${camYv}px,0)`;
-    const depth = 0.78 + b.y * 0.5;
-    const boyH = Math.min(g.h * 0.165, 150) * depth;
+    const depth = 0.80 + b.y * 0.42;
+    const boyH = Math.min(g.h * 0.205, 190) * depth;
     const bx = b.x * g.bgW; const by = b.y * g.bgH;
+    const m = modeRef.current;
+    const speed = Math.hypot(b.vx, b.vy);
+    const gaitFrame = Math.floor(b.gait * 12) % 12;
+    const contact = m === 'walk' ? 0.5 + 0.5 * Math.cos(b.gait * Math.PI * 4) : 0.72;
     if (boyElRef.current) {
-      /* walk cell 200x544 vs action cell 200x448: match element aspect per sheet
-         so one frame exactly fills the element (no neighbour bleed) */
-      boyElRef.current.style.width = `${boyH * (modeRef.current === 'walk' ? 0.368 : 0.446)}px`;
+      boyElRef.current.style.width = `${boyH * 0.446}px`;
       boyElRef.current.style.height = `${boyH}px`;
-      boyElRef.current.style.transform =
-        `translate3d(${bx}px,${by}px,0) translate(-50%,-100%) scaleX(${b.face})`;
-      boyElRef.current.style.zIndex = String(20 + Math.round(b.y * 40));
+      boyElRef.current.style.transform = `translate3d(${bx}px,${by}px,0) translate(-50%,-100%)`;
+      boyElRef.current.style.zIndex = String(24 + Math.round(b.y * 60));
+      boyElRef.current.dataset.islandFacing = b.facing;
+      boyElRef.current.dataset.islandSpeed = speed.toFixed(4);
     }
     if (shadowRef.current) {
-      shadowRef.current.style.width = `${boyH * 0.5}px`;
-      shadowRef.current.style.height = `${boyH * 0.12}px`;
-      shadowRef.current.style.transform = `translate3d(${bx}px,${by}px,0) translate(-50%,-50%)`;
-      shadowRef.current.style.zIndex = String(19 + Math.round(b.y * 40));
+      const sw = boyH * (0.46 + contact * 0.10);
+      shadowRef.current.style.width = `${sw}px`;
+      shadowRef.current.style.height = `${boyH * (0.105 + contact * 0.025)}px`;
+      shadowRef.current.style.opacity = String(0.72 + contact * 0.28);
+      shadowRef.current.style.transform =
+        `translate3d(${bx + boyH * 0.055}px,${by + boyH * 0.012}px,0) translate(-50%,-50%) rotate(-4deg)`;
+      shadowRef.current.style.zIndex = String(23 + Math.round(b.y * 60));
     }
-    if (canopyRef.current)
-      canopyRef.current.style.zIndex = b.y < 0.30 ? '45' : '14';
+    if (canopyRef.current) {
+      const behind = b.y < 0.315 && b.x < 0.43;
+      canopyRef.current.style.zIndex = behind ? '92' : '14';
+      canopyRef.current.style.opacity = behind ? '0.96' : '1';
+    }
     if (mmBoyRef.current) {
       mmBoyRef.current.style.left = `${b.x * 100}%`;
       mmBoyRef.current.style.top = `${b.y * 100}%`;
     }
     if (nightRef.current)
       nightRef.current.style.opacity = String(nightAmount(stateRef.current.t) * 0.52);
-    /* current animation frame key from rAF clock / distance (no timers) */
-    const m = modeRef.current;
+
+    /* Animation selection. Directional walk uses real front/back/side frame
+       sheets; idle keeps the last facing instead of snapping to side view. */
     let sheet = 'act'; let row = 3; let frame = 0;
-    if (m === 'walk') { sheet = 'walk'; row = 0; frame = Math.floor(b.dist / 0.005) % 12; }
-    else if (m === 'action' && actionRef.current) {
+    if (m === 'walk') {
+      frame = gaitFrame;
+      if (b.facing === 'side') { sheet = 'walk'; row = 0; }
+      else { sheet = 'dir'; row = b.facing === 'front' ? 0 : 1; }
+    } else if (m === 'action' && actionRef.current) {
       const { node, elapsed } = actionRef.current;
-      if (node.kind === 'palm') { row = 0; frame = Math.floor(elapsed * 12) % 8; }
+      if (node.kind === 'palm' || node.kind === 'berry') { row = 0; frame = Math.floor(elapsed * 12) % 8; }
       else if (node.kind === 'fish') { row = 1; frame = Math.min(7, Math.floor(elapsed / ACTION_SEC.fish * 8)); }
-      else if (node.kind === 'berry') { row = 0; frame = Math.floor(elapsed * 12) % 8; }
       else { row = 2; frame = Math.floor(elapsed * 12) % 8; }
-    } else if (m === 'rest') { row = 2; frame = Math.floor(now / 83) % 8; }
-    else { row = 3; frame = Math.floor(now / 83) % 8; } /* idle breathing/blink 8 frames */
+    } else if (m === 'rest') {
+      row = 2; frame = Math.floor(now / 83) % 8;
+    } else if (b.facing !== 'side') {
+      sheet = 'dir'; row = b.facing === 'front' ? 0 : 1;
+      frame = Math.floor(now / 420) % 2 === 0 ? 2 : 8; // neutral weight shift
+    } else {
+      row = 3; frame = Math.floor(now / 83) % 8;
+    }
     const key = `${sheet}-${row}-${frame}-${b.face}`;
     const fs = frameState.current;
     if (key !== fs.key) {
@@ -301,28 +338,35 @@ export const IslandSurvival: React.FC<{
         boyElRef.current.dataset.islandMode = m;
       }
     }
-    const applyLayer = (el: HTMLSpanElement | null, k: string) => {
-      if (!el || !k) return;
-      const [sh, r, f] = k.split('-');
-      if (sh === 'walk') {
-        el.style.backgroundImage = `url(${walkSheet})`;
-        el.style.backgroundSize = '1200% 100%';
-        el.style.backgroundPosition = `${(Number(f) * 100) / 11}% 50%`;
+    const applyLayer = (el: HTMLSpanElement | null, k: string, slot: number) => {
+      if (!el || !k || fs.layerKeys[slot] === k) return;
+      fs.layerKeys[slot] = k;
+      const [sh, r, f, face] = k.split('-');
+      const flip = Number(face) < 0 ? -1 : 1;
+      if (sh === 'walk' || sh === 'dir') {
+        el.style.backgroundImage = `url(${sh === 'walk' ? walkSheet : dirWalkSheet})`;
+        el.style.backgroundSize = sh === 'walk' ? '1200% 100%' : '1200% 200%';
+        el.style.backgroundPosition = `${(Number(f) * 100) / 11}% ${sh === 'walk' ? 50 : Number(r) * 100}%`;
+        el.style.width = '107.2%';
+        el.style.left = '-3.6%';
       } else {
         el.style.backgroundImage = `url(${charSheet})`;
         el.style.backgroundSize = '800% 400%';
         el.style.backgroundPosition = `${(Number(f) * 100) / 7}% ${(Number(r) * 100) / 3}%`;
+        el.style.width = '110.1%';
+        el.style.left = '-5.05%';
       }
+      el.style.transform = `scaleX(${flip})`;
     };
-    /* crossfade only when frames are flowing; on slow frames snap to avoid ghost doubles */
-    const fade = dt > 0.025 ? 1 : Math.min(1, (now - fs.changedAt) / 40);
-    applyLayer(boyLayerA.current, fs.prevKey || fs.key);
-    applyLayer(boyLayerB.current, fs.key);
+    /* Crossfade only between genuinely different frames. Slow frames snap;
+       cached layer backgrounds prevent SVG decode flicker during rest. */
+    const fade = !fs.prevKey || dt > 0.025 ? 1 : Math.min(1, (now - fs.changedAt) / 42);
+    applyLayer(boyLayerA.current, fs.prevKey || fs.key, 0);
+    applyLayer(boyLayerB.current, fs.key, 1);
     if (boyLayerA.current) boyLayerA.current.style.opacity = String(1 - fade);
     if (boyLayerB.current) boyLayerB.current.style.opacity = String(fade);
-    /* fog + fx canvases (screen space) */
     drawFogFx(camXv, camYv, dt);
-  }, [charSheet, walkSheet]);
+  }, [charSheet, walkSheet, dirWalkSheet]);
 
   const drawFogFx = React.useCallback((camXv: number, camYv: number, dt: number) => {
     const g = geomRef.current;
@@ -425,33 +469,89 @@ export const IslandSurvival: React.FC<{
         depleted.current[id] -= dt;
         if (depleted.current[id] <= 0) delete depleted.current[id];
       });
-      /* movement */
+      /* Unified weighted movement for joystick + tap-to-move.
+         Velocity is in island-metric units/sec (x corrected by BG_ASPECT);
+         acceleration is critically damped so starts/stops/turns have weight
+         without input lag. Gait phase advances only by actual ground travel. */
       const b = boy.current;
-      if (modeRef.current === 'walk') {
+      const joy = joyRef.current;
+      const joyMag = joy ? Math.hypot(joy.x, joy.y) : 0;
+      const joyActive = !!joy && joyMag > 0.08;
+      let desiredVx = 0; let desiredVy = 0;
+      let arrived = false;
+      if (joyActive) {
+        tapTargetRef.current = false;
+        pendingNode.current = null;
+        actionRef.current = null;
+        const speed = 0.098 * Math.pow(Math.min(1, joyMag), 0.82);
+        desiredVx = (joy!.x / joyMag) * speed;
+        desiredVy = (joy!.y / joyMag) * speed;
+        if (modeRef.current !== 'walk') setMode('walk');
+      } else if (modeRef.current === 'walk' && tapTargetRef.current) {
         const dx = (b.tx - b.x) * BG_ASPECT;
         const dy = b.ty - b.y;
         const d = Math.hypot(dx, dy);
-        const speed = 0.105 * Math.max(0.35, Math.min(1, d / 0.055)); // ease-out arrival
-        if (d < 0.006) {
-          b.x = b.tx; b.y = b.ty;
+        if (d < 0.0045 && Math.hypot(b.vx, b.vy) < 0.018) {
+          arrived = true;
+        } else if (d > 0.0001) {
+          const arriveSpeed = Math.max(0.018, Math.min(0.098, d * 1.65));
+          desiredVx = (dx / d) * arriveSpeed;
+          desiredVy = (dy / d) * arriveSpeed;
+        }
+      }
+      if (modeRef.current === 'walk' || joyActive) {
+        const response = joyActive ? 11.5 : 8.5;
+        const k = 1 - Math.exp(-response * dt);
+        b.vx += (desiredVx - b.vx) * k;
+        b.vy += (desiredVy - b.vy) * k;
+        const speed = Math.hypot(b.vx, b.vy);
+        if (speed > 0.0015) {
+          const oldX = b.x; const oldY = b.y;
+          const cl = clampIsland(b.x + (b.vx * dt) / BG_ASPECT, b.y + b.vy * dt);
+          b.x = cl.x; b.y = cl.y;
+          const travelled = Math.hypot((b.x - oldX) * BG_ASPECT, b.y - oldY);
+          b.dist += travelled;
+          const g = geomRef.current;
+          const boyH = Math.min(g.h * 0.205, 190) * (0.80 + b.y * 0.42);
+          const strideCycle = Math.max(0.038, (boyH * 1.02) / Math.max(1, g.bgH));
+          b.gait = (b.gait + travelled / strideCycle) % 1;
+          const stepIndex = Math.floor(b.gait * 2);
+          if (stepIndex !== b.lastStep && speed > 0.025) {
+            b.lastStep = stepIndex;
+            spawnFx(b.x, b.y, 2, ['rgba(232,214,170,0.75)', 'rgba(190,205,150,0.65)'],
+              'dust', 0.010, 0.006, 2.4, -0.01);
+          }
+          const desiredHeading = Math.atan2(b.vy, b.vx);
+          let turn = desiredHeading - b.heading;
+          while (turn > Math.PI) turn -= Math.PI * 2;
+          while (turn < -Math.PI) turn += Math.PI * 2;
+          b.heading += turn * (1 - Math.exp(-10 * dt));
+          b.facing = facingForVelocity(Math.cos(b.heading), Math.sin(b.heading), b.facing);
+          if (Math.abs(b.vx) > 0.008) b.face = b.vx > 0 ? 1 : -1;
+          if (joyActive) { b.tx = b.x; b.ty = b.y; }
+        }
+        if (!joyActive && !tapTargetRef.current && Math.hypot(b.vx, b.vy) < 0.012) {
+          b.vx = 0; b.vy = 0; setMode('idle');
+        }
+        if (arrived) {
+          b.x = b.tx; b.y = b.ty; b.vx = 0; b.vy = 0; tapTargetRef.current = false;
           const node = pendingNode.current;
           pendingNode.current = null;
           if (node) {
-            b.face = node.x >= b.x ? 1 : -1;
+            const ndx = (node.x - b.x) * BG_ASPECT;
+            const ndy = node.y - b.y;
+            b.heading = Math.atan2(ndy, ndx);
+            b.facing = facingForVelocity(ndx, ndy, b.facing);
+            if (Math.abs(ndx) > 0.004) b.face = ndx > 0 ? 1 : -1;
             if (node.kind === 'campfire') setMode('rest');
             else { actionRef.current = { node, elapsed: 0 }; setMode('action'); }
           } else setMode('idle');
-        } else {
-          const move = Math.min(d, speed * dt);
-          const prevFrame = Math.floor(b.dist / 0.005);
-          b.x += (dx / d) * move / BG_ASPECT;
-          b.y += (dy / d) * move;
-          b.dist += move;
-          if (Math.floor(b.dist / 0.005) !== prevFrame)
-            spawnFx(b.x, b.y, 2, ['rgba(232,214,170,0.8)','rgba(200,190,150,0.7)'], 'dust', 0.012, 0.008, 2.6, -0.01);
-          if (Math.abs(dx) > 0.004) b.face = dx > 0 ? 1 : -1;
         }
-      } else if (modeRef.current === 'action' && actionRef.current) {
+      } else {
+        b.vx *= Math.exp(-10 * dt);
+        b.vy *= Math.exp(-10 * dt);
+      }
+      if (modeRef.current === 'action' && actionRef.current) {
         const prevE = actionRef.current.elapsed;
         actionRef.current.elapsed += dt;
         const an = actionRef.current.node;
@@ -474,42 +574,14 @@ export const IslandSurvival: React.FC<{
       } else if (modeRef.current === 'rest') {
         if (gauges.energy >= 99) finishAction(ISLAND_NODES.find((n) => n.kind === 'campfire')!);
       }
-      /* joystick: analog speed by tilt, small deadzone, accel/decel smoothing */
-      {
-        const joy = joyRef.current;
-        const mag = joy ? Math.hypot(joy.x, joy.y) : 0;
-        const active = !!joy && mag > 0.08;
-        const txv = active ? (joy!.x / Math.max(mag, 0.001)) * 0.105 * Math.min(1, mag) : 0;
-        const tyv = active ? (joy!.y / Math.max(mag, 0.001)) * 0.105 * Math.min(1, mag) : 0;
-        const k = Math.min(1, dt * (active ? 14 : 10));
-        velRef.current.x += (txv - velRef.current.x) * k;
-        velRef.current.y += (tyv - velRef.current.y) * k;
-        const vmag = Math.hypot(velRef.current.x, velRef.current.y);
-        if (pendingNode.current && !active) { velRef.current.x = 0; velRef.current.y = 0; }
-        else if (vmag > 0.004) {
-          const b2 = boy.current;
-          const prevF = Math.floor(b2.dist / 0.005);
-          const cl = clampIsland(b2.x + (velRef.current.x * dt) / BG_ASPECT, b2.y + velRef.current.y * dt);
-          b2.x = cl.x; b2.y = cl.y;
-          b2.dist += vmag * dt;
-          if (Math.floor(b2.dist / 0.005) !== prevF)
-            spawnFx(b2.x, b2.y, 1, ['rgba(232,214,170,0.8)'], 'dust', 0.012, 0.008, 2.6, -0.01);
-          if (Math.abs(velRef.current.x) > 0.012) b2.face = velRef.current.x > 0 ? 1 : -1;
-          if (modeRef.current !== 'walk') setMode('walk');
-          if (active) { pendingNode.current = null; actionRef.current = null; }
-          b2.tx = b2.x; b2.ty = b2.y;
-        } else if (!active && modeRef.current === 'walk' && !pendingNode.current
-          && Math.hypot((boy.current.tx - boy.current.x) * BG_ASPECT, boy.current.ty - boy.current.y) < 0.006) {
-          setMode('idle');
-        }
-      }
       if (Math.random() < dt * 7)
         spawnFx(0.630 + (Math.random()-0.5)*0.012, 0.435, 1, ['#ffb347','#ff7b2e','#ffd97a'], 'ember', 0.004, 0.028, 2.2, -0.02);
       /* camera eases after boy with slight lookahead */
-      const lookX = modeRef.current === 'walk' ? (boy.current.tx - boy.current.x) * 0.16 : 0;
-      const lookY = modeRef.current === 'walk' ? (boy.current.ty - boy.current.y) * 0.16 : 0;
-      camRef.current.x += (boy.current.x + lookX - camRef.current.x) * Math.min(1, dt * 3.2);
-      camRef.current.y += (boy.current.y + lookY - camRef.current.y) * Math.min(1, dt * 3.2);
+      const lookX = boy.current.vx * 0.32 / BG_ASPECT;
+      const lookY = boy.current.vy * 0.32;
+      const camK = 1 - Math.exp(-4.6 * dt);
+      camRef.current.x += (boy.current.x + lookX - camRef.current.x) * camK;
+      camRef.current.y += (boy.current.y + lookY - camRef.current.y) * camK;
       stateRef.current = { ...stateRef.current, day: s.day, t: s.t, gauges: s.gauges, x: boy.current.x, y: boy.current.y };
       if (now - lastSave.current > 4000) {
         lastSave.current = now;
@@ -531,7 +603,7 @@ export const IslandSurvival: React.FC<{
       state: () => ({
         day: stateRef.current.day, t: stateRef.current.t, mode: modeRef.current,
         gauges: stateRef.current.gauges, inv: stateRef.current.inv,
-        boy: { x: boy.current.x, y: boy.current.y },
+        boy: { x: boy.current.x, y: boy.current.y, vx: boy.current.vx, vy: boy.current.vy, facing: boy.current.facing, face: boy.current.face, gait: boy.current.gait },
         depleted: { ...depleted.current },
       }),
       setTime: (t: number) => setSave({ ...stateRef.current, t }),
@@ -554,6 +626,7 @@ export const IslandSurvival: React.FC<{
     const cl = clampIsland(x, y);
     boy.current.tx = cl.x; boy.current.ty = cl.y;
     pendingNode.current = node;
+    tapTargetRef.current = true;
     actionRef.current = null;
     setMode('walk');
     soundEngine.playClick?.();
@@ -594,7 +667,7 @@ export const IslandSurvival: React.FC<{
     faintRef.current = false;
     setFaint(false);
     setMode('idle');
-    boy.current.x = 0.46; boy.current.y = 0.50;
+    boy.current.x = 0.46; boy.current.y = 0.50; boy.current.tx = 0.46; boy.current.ty = 0.50; boy.current.vx = 0; boy.current.vy = 0; boy.current.facing = 'front';
     setSave({
       ...s, t: 0.30,
       gauges: { food: Math.max(s.gauges.food, 45), water: Math.max(s.gauges.water, 45), energy: 70 },
@@ -604,8 +677,8 @@ export const IslandSurvival: React.FC<{
 
   const night = nightAmount(save.t);
   const b = boy.current;
-  const depthScale = 0.78 + b.y * 0.5;
-  const boyH = Math.min(stage.h * 0.165, 150) * depthScale;
+  const depthScale = 0.80 + b.y * 0.42;
+  const boyH = Math.min(stage.h * 0.205, 190) * depthScale;
   const gauge = (label: string, value: number, icon: React.ReactNode, cls: string) => (
     <span className={`is-gauge ${value < 28 ? 'is-low' : ''}`} role="img" aria-label={`${label} ${Math.round(value)}%`} data-island-gauge={cls}>
       <span className="is-gauge-icon">{icon}</span>
@@ -624,7 +697,7 @@ export const IslandSurvival: React.FC<{
     <section className="is-screen" data-island-screen aria-label={isMy ? 'ကျွန်းပေါ် ရှင်သန်ရေး' : 'Island Survival'}>
       <div className="is-stage" ref={stageRef} onPointerDown={onStageTap} data-island-stage>
         <div className="is-world" ref={worldRef}
-          style={{ width: bgW, height: bgH, transform: `translate3d(${bgX}px,${bgY}px,0)` }}>
+          style={{ width: bgW, height: bgH }}>
         <img className="is-bg" src={bgImg} alt="" draggable={false}
           style={{ left: 0, top: 0, width: bgW, height: bgH }} />
         <img className="is-canopy" ref={canopyRef} src={palmCanopy} alt="" draggable={false} aria-hidden="true"
@@ -640,7 +713,7 @@ export const IslandSurvival: React.FC<{
                 style={{
                   left: px(node.x), top: py(node.y),
                   width: Math.max(56, bgW * 0.17), height: Math.max(56, bgW * 0.17),
-                  zIndex: 30 + Math.round(node.y * 40),
+                  zIndex: 22 + Math.round(node.y * 60),
                 }}
                 onPointerDown={(e) => { e.stopPropagation(); tapNode(node); }}>
                 <span className="is-node-ring" aria-hidden="true" />
@@ -662,19 +735,11 @@ export const IslandSurvival: React.FC<{
           opacity: 0.25 + night * 0.75,
         }} />
         {/* boy shadow + crossfaded frame layers */}
-        <span className="is-boy-shadow" ref={shadowRef} aria-hidden="true" style={{
-          left: 0, top: 0, width: boyH * 0.5, height: boyH * 0.12,
-          transform: `translate3d(${px(b.x)}px,${py(b.y)}px,0) translate(-50%,-50%)`,
-          zIndex: 19 + Math.round(b.y * 40),
-        }} />
+        <span className="is-boy-shadow" ref={shadowRef} aria-hidden="true" />
         <span className={`is-boy ${mode === 'rest' ? 'is-rest' : ''}`} ref={boyElRef} data-island-boy
           data-island-character={equippedCharacter}
           data-island-mode={mode} data-island-frame="3-0"
-          style={{
-            width: boyH * 0.446, height: boyH, left: 0, top: 0,
-            transform: `translate3d(${px(b.x)}px,${py(b.y)}px,0) translate(-50%,-100%) scaleX(${b.face})`,
-            zIndex: 20 + Math.round(b.y * 40),
-          }} aria-hidden="true">
+          aria-hidden="true">
           <span className="is-boy-layer" ref={boyLayerA} />
           <span className="is-boy-layer" ref={boyLayerB} />
         </span>
@@ -765,7 +830,7 @@ export const IslandSurvival: React.FC<{
             joyRef.current = { x: (dx / m) * cl, y: (dy / m) * cl, id: e.pointerId };
             if (knobRef.current) knobRef.current.style.transform = `translate(calc(-50% + ${(dx / m) * cl * 34}px), calc(-50% + ${(dy / m) * cl * 34}px))`;
           }}
-          onPointerUp={() => { joyRef.current = null; if (knobRef.current) knobRef.current.style.transform = 'translate(-50%,-50%)'; if (modeRef.current === 'walk' && !pendingNode.current) setMode('idle'); }}
+          onPointerUp={() => { joyRef.current = null; boy.current.tx = boy.current.x; boy.current.ty = boy.current.y; if (knobRef.current) knobRef.current.style.transform = 'translate(-50%,-50%)'; }}
           onPointerCancel={() => { joyRef.current = null; if (knobRef.current) knobRef.current.style.transform = 'translate(-50%,-50%)'; }}>
           <span className="is-joy-knob" ref={knobRef} style={{ transform: 'translate(-50%,-50%)' }} />
         </div>

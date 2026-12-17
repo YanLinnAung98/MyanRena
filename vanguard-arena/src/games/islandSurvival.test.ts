@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ISLAND_NODES, NODE_YIELD, drainGauges, eat, drink, freshGauges,
-  freshInventory, isNight, nightAmount, dayReward, fainted,
+  freshInventory, isNight, nightAmount, dayReward, fainted, islandFacingForVelocity,
 } from './islandSurvival.ts';
 
 test('nodes cover palm/berry/pond/fish/campfire inside island', () => {
@@ -37,4 +37,16 @@ test('day/night + rewards + faint', () => {
   assert.ok(dayReward(3).coins > dayReward(1).coins);
   assert.ok(fainted({ food: 0, water: 50, energy: 50 }));
   assert.ok(!fainted(freshGauges()));
+});
+
+test('directional facing covers 8 directions with hysteresis', () => {
+  assert.equal(islandFacingForVelocity(0, 1, 'side'), 'front');
+  assert.equal(islandFacingForVelocity(0, -1, 'side'), 'back');
+  assert.equal(islandFacingForVelocity(1, 0, 'front'), 'side');
+  assert.equal(islandFacingForVelocity(-1, 0, 'back'), 'side');
+  assert.equal(islandFacingForVelocity(0.7, 0.7, 'side'), 'front');
+  assert.equal(islandFacingForVelocity(-0.7, -0.7, 'side'), 'back');
+  assert.equal(islandFacingForVelocity(0.45, 0.89, 'side'), 'front');
+  assert.equal(islandFacingForVelocity(-0.45, -0.89, 'side'), 'back');
+  assert.equal(islandFacingForVelocity(0, 0, 'back'), 'back');
 });

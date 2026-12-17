@@ -10,12 +10,12 @@ export interface IslandNode {
 /* Node positions align to the painted island features (palms NW, pond NE,
    berry bush NE, fruit tree E, dock SE, campfire centre-right). */
 export const ISLAND_NODES: IslandNode[] = [
-  { id: 'palm-nw', kind: 'palm', x: 0.190, y: 0.220, sx: 0.285, sy: 0.330, respawnSec: 50 },
+  { id: 'palm-nw', kind: 'palm', x: 0.190, y: 0.220, sx: 0.315, sy: 0.365, respawnSec: 50 },
   { id: 'palm-e', kind: 'palm', x: 0.875, y: 0.260, sx: 0.800, sy: 0.330, respawnSec: 50 },
   { id: 'berry-ne', kind: 'berry', x: 0.920, y: 0.205, sx: 0.845, sy: 0.265, respawnSec: 40 },
   { id: 'berry-w', kind: 'berry', x: 0.170, y: 0.520, sx: 0.270, sy: 0.550, respawnSec: 40 },
   { id: 'pond', kind: 'pond', x: 0.720, y: 0.240, sx: 0.625, sy: 0.300, respawnSec: 25 },
-  { id: 'fish-dock', kind: 'fish', x: 0.790, y: 0.640, sx: 0.730, sy: 0.600, respawnSec: 35 },
+  { id: 'fish-dock', kind: 'fish', x: 0.790, y: 0.640, sx: 0.765, sy: 0.655, respawnSec: 35 },
   { id: 'campfire', kind: 'campfire', x: 0.630, y: 0.445, sx: 0.545, sy: 0.480, respawnSec: 0 },
 ];
 export const NODE_YIELD: Record<NodeKind, Partial<Record<ResourceKind, number>>> = {
@@ -69,3 +69,15 @@ export function drink(inv: Inventory, g: Gauges): { inv: Inventory; gauges: Gaug
 }
 export const dayReward = (day: number) => ({ coins: 40 + day * 10, xp: 15 + day * 2 });
 export const fainted = (g: Gauges) => g.food <= 0 || g.water <= 0 || g.energy <= 0;
+
+export type IslandFacing = 'front' | 'back' | 'side';
+/** Directional sprite selection with hysteresis, in island-metric velocity. */
+export function islandFacingForVelocity(vx: number, vy: number, prev: IslandFacing): IslandFacing {
+  const mag = Math.hypot(vx, vy);
+  if (mag < 0.004) return prev;
+  const vertical = Math.abs(vy) / mag;
+  if (vertical > 0.62) return vy > 0 ? 'front' : 'back';
+  if (vertical < 0.45) return 'side';
+  if (prev === 'side') return 'side';
+  return vy > 0 ? 'front' : 'back';
+}
