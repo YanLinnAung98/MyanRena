@@ -10,6 +10,7 @@ import { ShopView } from './ShopView.tsx';
 import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { VillageDefense } from './games/VillageDefense.tsx';
+import { LanternDefense } from './games/LanternDefense.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
 import { copyShareLink, facebookShareUrl, nativeShare } from '../lib/share.ts';
 
@@ -101,10 +102,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   });
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
   const [defenseOpen, setDefenseOpen] = React.useState(false);
+  const [lanternOpen, setLanternOpen] = React.useState(false);
   React.useEffect(() => {
-    onDefenseFullChange?.(defenseOpen);
+    onDefenseFullChange?.(defenseOpen || lanternOpen);
     return () => onDefenseFullChange?.(false);
-  }, [defenseOpen, onDefenseFullChange]);
+  }, [defenseOpen, lanternOpen, onDefenseFullChange]);
   const [folder, setFolder] = React.useState<'arcade' | 'survival' | null>(
     () => (selectedGame ? 'arcade' : null),
   );
@@ -144,6 +146,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   if (defenseOpen) return (
     <VillageDefense lang={lang} onBack={() => setDefenseOpen(false)}
+      onWallet={onWallet} onNotify={onNotify} />
+  );
+
+  if (lanternOpen) return (
+    <LanternDefense lang={lang} onBack={() => setLanternOpen(false)}
       onWallet={onWallet} onNotify={onNotify} />
   );
 
@@ -326,7 +333,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> Survival</h2>
-              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၁ ခု' : '1 game'}</span>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၂ ခု' : '2 games'}</span>
             </div>
             <div className="hall-survival-stage" aria-hidden="true">
               <span className="hall-survival-moon" />
@@ -338,8 +345,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </div>
             <p className="hall-survival-copy">
               {isMy
-                ? 'လမိုက်ညတိုင်း တောဝက်၊ မျောက်၊ သူခိုးနှင့် ကျားများ ရွာသို့ ချဉ်းကပ်လာမည်။ မီးပုံးတိုင်၊ ခြံစည်းရိုး၊ ကင်းတဲများ တည်ဆောက်ပြီး ရွာကို ကာကွယ်ပါ။'
-                : 'Every night boars, monkeys, thieves and tigers approach the village. Build lantern posts, fences and guard huts to defend it.'}
+                ? 'ရွာကို ကာကွယ်မလား၊ တန်ဆောင်တိုင် မီးပုံးပျံတွေကို မိုးတိမ်တွေကနေ ကာကွယ်မလား — နှစ်မျိုးလုံး ကစားနိုင်ပါပြီ။'
+                : 'Defend the village each night, or guard the Tazaungdaing lanterns from the storm — both are playable.'}
             </p>
             <div className="hall-survival-games">
               <button type="button" className="hall-survival-card" data-survival-game="village-defense"
@@ -348,6 +355,28 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <span className="is-emoji" aria-hidden="true">🏮</span>
                 {isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}
                 <small>{isMy ? 'ညတိုင်း ရွာကို ကာကွယ်ပါ' : 'Defend the village each night'}</small>
+                <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
+              </button>
+              <button type="button" className="hall-survival-card" data-survival-game="lantern-defense"
+                aria-label={isMy ? 'မီးပုံးပျံ ကာကွယ်ရေး ကစားမည်' : 'Play Lantern Festival Defense'}
+                onClick={() => { pressFeedback(); setLanternOpen(true); }}>
+                <svg className="hall-lantern-art" viewBox="0 0 64 76" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="lfCardGlow" cx="50%" cy="42%" r="55%">
+                      <stop offset="0%" stopColor="#ffe9a8" />
+                      <stop offset="55%" stopColor="#f6b73c" />
+                      <stop offset="100%" stopColor="#c47b12" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="32" cy="30" r="27" fill="rgba(255,205,110,.22)" />
+                  <path d="M32 4c13 0 19 9 17.5 19C48.2 32 41 39 37 42H27C23 39 15.8 32 14.5 23 13 13 19 4 32 4Z" fill="url(#lfCardGlow)" />
+                  <path d="M32 4c4 8 4 28 0 38M32 4c-4 8-4 28 0 38M20 8c5 9 5 24 1 34M44 8c-5 9-5 24-1 34" stroke="rgba(90,40,5,.4)" fill="none" strokeWidth="1.6" />
+                  <ellipse cx="32" cy="47" rx="4.5" ry="6" fill="#ffdf9e" />
+                  <path d="M27 43 26 56M37 43l1 13" stroke="#3a2410" strokeWidth="1.8" />
+                  <path d="M24 56h16l-2.4 11H26.4Z" fill="#8a5a1e" />
+                </svg>
+                {isMy ? 'မီးပုံးပျံ ကာကွယ်ရေး' : 'Lantern Festival Defense'}
+                <small>{isMy ? 'မိုးတိမ်တွေကနေ မီးပုံးပျံတွေကို ကာကွယ်ပါ' : 'Guard the lanterns from the storm'}</small>
                 <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
               </button>
             </div>
