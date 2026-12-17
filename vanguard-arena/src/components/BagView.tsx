@@ -11,7 +11,7 @@ import {
 import { loadProgress } from '../utils/playerProgress.ts';
 import { PREMIUM_BANNER_TEMPLATES, SVG_FRAME_TEMPLATES } from '../utils/gameArtworks.ts';
 import { AvatarWithFrame } from './AvatarWithFrame.tsx';
-import { PlayerCharacter, playerCharacterImage } from './CharacterSprites.tsx';
+import { PlayerCharacter } from './CharacterSprites.tsx';
 import { ShopView } from './ShopView.tsx';
 
 type BagTab = 'characters' | 'skins' | 'items' | 'frames';
@@ -131,9 +131,7 @@ export const BagView: React.FC<BagViewProps> = ({ lang, user, frames, onUserUpda
                   {isNew(`character:${c.id}`) && <span className="bag-new-badge">{isMy ? 'အသစ်' : 'NEW'}</span>}
                   <span className="shop-tier">{isMy ? c.tierMy : c.tierEn}</span>
                   <span className="shop-char-stage" aria-hidden="true">
-                    {equipped
-                      ? <PlayerCharacter characterId={c.id} reaction="win" className="shop-char-pose" />
-                      : <img src={playerCharacterImage(c.id)} alt="" draggable={false} className="shop-char-img" />}
+                    <PlayerCharacter characterId={c.id} reaction="idle" tappable className="shop-char-pose" />
                   </span>
                   <strong className="bag-card-name">{isMy ? c.nameMy : c.nameEn}</strong>
                   <span className="bag-card-desc">{isMy ? c.descMy : c.descEn}</span>

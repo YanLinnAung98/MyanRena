@@ -51,6 +51,9 @@ import {
   type PlayerReaction, type PoseName,
 } from '../utils/poses.ts';
 import { BAG_EVENT, DEFAULT_CHARACTER_ID, loadBag, type BagState } from '../utils/bag.ts';
+import {
+  TICK_MS, cycleTicks, frameAt, type PlayerCycle,
+} from '../utils/playerMotion.ts';
 
 export const HALL_BG_IMAGE = hallBgImg;
 export const MATCH_BG_IMAGES = { hut: hutBgImg, square: squareBgImg } as const;
@@ -394,23 +397,134 @@ export const MotionCharacter: React.FC<{
   );
 };
 
-/** Your equipped player character (shop). Single idle frame per character;
-    reactions are squash/bounce/tilt + sparkles (honest: no pose sheet). */
+/* Cinematic motion sheets (8 cols x 4 rows: idle/wave/win/think),
+   lazy-loaded per character so only shown characters download. */
+const MOTION_SHEET_LOADERS: Record<string, () => Promise<{ default: string }>> = {
+  'taikpon-boy': () => import('../assets/characters/player-taikpon-boy-motion.svg'),
+  'acheik-girl': () => import('../assets/characters/player-acheik-girl-motion.svg'),
+  'shan-girl': () => import('../assets/characters/player-shan-girl-motion.svg'),
+  'football-boy': () => import('../assets/characters/player-football-boy-motion.svg'),
+  'thingyan-girl': () => import('../assets/characters/player-thingyan-girl-motion.svg'),
+  'royal-prince': () => import('../assets/characters/player-royal-prince-motion.svg'),
+};
+const sheetCache = new Map<string, string>();
+
+const REACTION_CYCLE: Record<PlayerReaction, PlayerCycle> = {
+  idle: 'idle', win: 'win', think: 'think', lose: 'think',
+};
+
+/** Bag/shop player character with real cinematic frame animation:
+    drawn idle (breathing/blink/weight shift), greeting wave,
+    celebrate and thinking cycles on a 24-tick timing chart.
+    Tap = signature wave; idle greets periodically. Pauses offscreen
+    and when the tab is hidden; reduced-motion shows a still frame.
+    Honest limit: 2.5D sprite frames, not rigged 3D. */
 export const PlayerCharacter: React.FC<{
   reaction?: PlayerReaction;
   className?: string;
   label?: string;
   characterId?: string;
-}> = ({ reaction = 'idle', className = '', label, characterId }) => {
+  /** Periodic greeting wave while idle. Default on. */
+  greet?: boolean;
+  /** Tap plays the signature wave (Bag/Shop cards). */
+  tappable?: boolean;
+}> = ({ reaction = 'idle', className = '', label, characterId, greet = true, tappable = false }) => {
   const equipped = useEquippedCharacter();
   const id = characterId || equipped;
+  const reduced = usePrefersReducedMotion();
+  const [sheet, setSheet] = React.useState<string | null>(() => sheetCache.get(id) || null);
+  const [waveTick, setWaveTick] = React.useState<number | null>(null);
+  const [tick, setTick] = React.useState(0);
+  const [visible, setVisible] = React.useState(true);
+  const rootRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    let alive = true;
+    const cached = sheetCache.get(id);
+    if (cached) { setSheet(cached); return undefined; }
+    setSheet(null);
+    (MOTION_SHEET_LOADERS[id] || MOTION_SHEET_LOADERS[DEFAULT_CHARACTER_ID])()
+      .then((m) => { sheetCache.set(id, m.default); if (alive) setSheet(m.default); })
+      .catch(() => { /* static frame fallback stays */ });
+    return () => { alive = false; };
+  }, [id]);
+
+  React.useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      (entries) => setVisible(entries.some((e) => e.isIntersecting)),
+      { rootMargin: '80px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const cycle: PlayerCycle = waveTick !== null ? 'wave' : REACTION_CYCLE[reaction];
+
+  React.useEffect(() => {
+    if (reduced || !sheet || !visible) return undefined;
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    const step = (now: number) => {
+      raf = requestAnimationFrame(step);
+      if (document.hidden) { last = now; return; }
+      acc += now - last;
+      last = now;
+      if (acc >= TICK_MS) {
+        const advance = Math.floor(acc / TICK_MS);
+        acc -= advance * TICK_MS;
+        setTick((t) => t + advance);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced, sheet, visible]);
+
+  // Wave is one-shot: return to the reaction cycle after one chart.
+  React.useEffect(() => {
+    if (waveTick === null) return undefined;
+    if (tick - waveTick >= cycleTicks('wave')) setWaveTick(null);
+    return undefined;
+  }, [tick, waveTick]);
+
+  // Periodic greeting while idle, staggered per character.
+  React.useEffect(() => {
+    if (!greet || reduced || reaction !== 'idle' || !visible) return undefined;
+    const offset = [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
+    let t2 = 0;
+    const t1 = window.setTimeout(function cycleGreet() {
+      setWaveTick((w) => (w === null ? tickRef.current : w));
+      t2 = window.setTimeout(cycleGreet, 9000 + offset * 900);
+    }, 5200 + offset * 1100);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [greet, reduced, reaction, visible, id]);
+
+  const tickRef = React.useRef(0);
+  tickRef.current = tick;
+
+  const frame = frameAt(cycle, cycle === 'wave' && waveTick !== null ? tick - waveTick : tick);
+
   return (
-    <div className={`char-sprite-wrap motion-wrap player-char ${className}`}
-      data-player-character={id} data-pose={reaction} role="img" aria-label={label}>
+    <div ref={rootRef}
+      className={`char-sprite-wrap motion-wrap player-char ${tappable ? 'player-char-tappable' : ''} ${className}`}
+      data-player-character={id} data-pose={reaction}
+      data-motion-cycle={cycle} data-motion-frame={`${frame.row}-${frame.col}`}
+      role="img" aria-label={label}
+      onClick={() => { if (tappable && !reduced && reaction === 'idle') setWaveTick(tickRef.current); }}>
       <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
       <span className={`pose-stage player-pose-${reaction}`} aria-hidden="true">
-        <img key={id} src={playerCharacterImage(id)} alt="" draggable={false}
-          className="char-sprite motion-img pose-img pose-img-current" />
+        {sheet ? (
+          <span className="player-motion-sheet" style={{
+            backgroundImage: `url(${sheet})`,
+            backgroundPosition: `${(frame.col / 7) * 100}% ${(frame.row / 3) * 100}%`,
+          }} />
+        ) : (
+          <img key={id} src={playerCharacterImage(id)} alt="" draggable={false}
+            className="char-sprite motion-img pose-img pose-img-current" />
+        )}
       </span>
       {reaction === 'win' && <span className="char-sparkles motion-sparkles" aria-hidden="true">✦ ✧ ✦</span>}
       {reaction === 'think' && <span className="char-think motion-think" aria-hidden="true">…</span>}

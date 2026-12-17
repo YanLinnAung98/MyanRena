@@ -15,7 +15,7 @@ import {
   type ShopEntry, type ShopKind,
 } from '../utils/shop.ts';
 import { yangonDate } from '../utils/daily.ts';
-import { PlayerCharacter, playerCharacterImage } from './CharacterSprites.tsx';
+import { PlayerCharacter } from './CharacterSprites.tsx';
 
 type ShopTab = 'characters' | 'items' | 'skins' | 'defense';
 
@@ -167,9 +167,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ lang, coins, onWallet, onClo
                     className={`bag-card shop-char-card ${equipped ? 'is-equipped' : ''} ${owned ? '' : 'is-locked'}`}>
                     <span className="shop-tier">{isMy ? c.tierMy : c.tierEn}</span>
                     <span className="shop-char-stage" aria-hidden="true">
-                      {equipped
-                        ? <PlayerCharacter characterId={c.id} reaction="win" className="shop-char-pose" />
-                        : <img src={playerCharacterImage(c.id)} alt="" draggable={false} className="shop-char-img" />}
+                      <PlayerCharacter characterId={c.id} reaction="idle" tappable className="shop-char-pose" />
                     </span>
                     <strong className="bag-card-name">{isMy ? c.nameMy : c.nameEn}</strong>
                     <span className="bag-card-desc">{isMy ? c.descMy : c.descEn}</span>

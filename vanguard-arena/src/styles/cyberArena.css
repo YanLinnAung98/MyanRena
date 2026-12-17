@@ -4018,12 +4018,13 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 .pose-pair .pose-stage{animation:moReadyBounce 1.15s cubic-bezier(.34,1.4,.5,1) infinite}
 .pose-pair-kid:last-child .pose-stage{animation-delay:-.55s}
 [data-motion="hall-happy"].pose-pair .pose-stage{animation:moHallHappy .92s cubic-bezier(.34,1.35,.5,1) both}
-/* player character reactions */
-.player-char .pose-stage{animation-delay:0s}
-.player-pose-idle{animation:moBreatheSway 3.2s ease-in-out infinite}
-.player-pose-win{animation:moJumpSpin 1.3s cubic-bezier(.34,1.2,.5,1) infinite}
-.player-pose-lose{animation:moDroop 2.6s ease-in-out infinite;filter:saturate(.72) brightness(.9)}
-.player-pose-think{animation:moThinkTilt 1.6s ease-in-out infinite}
+/* player characters: real cinematic frame sheets (no still-image transform) */
+.player-char .pose-stage{animation:none}
+.player-char-tappable{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.player-pose-lose{filter:saturate(.72) brightness(.92)}
+.player-motion-sheet{position:absolute;inset:0;margin:auto;height:100%;aspect-ratio:220/320;max-width:100%;
+  background-repeat:no-repeat;background-size:800% 400%;
+  filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
 @media (prefers-reduced-motion:reduce){
   .pose-stage,.pose-img,.player-pose-idle,.player-pose-win,.player-pose-lose,.player-pose-think{animation:none!important}
   .pose-img-prev{display:none!important}
