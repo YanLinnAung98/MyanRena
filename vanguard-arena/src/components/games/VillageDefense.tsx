@@ -15,7 +15,7 @@ import {
   DEFENSES, ENEMIES, LANE_GATES, TRAP_CHARGES, VD_COLS, VD_DECK_POLY, VD_LANES, VD_RANGE_ELLIPSE,
   VD_SLOT_POS, battleOver, freshVdState, gatesForNight,
   isOnRoadType, moveDefense, nightReward, placeDefense, placedMultiplier, placedRangeBonus, placedUpgradeCost,
-  removeDefense, stepVd, upgradePlacedDefense, vdDefenseRadius, vdPathLength, vdPathPoint, vdProgressOf, VD_ROAD_CELLS, vdRoadCellX,
+  removeDefense, stepVd, upgradePlacedDefense, vdDefenseRadius, vdPathLength, vdPathPoint, vdProgressOf, vdRoadCellCount, vdRoadCellX,
   type DefenseType, type EnemyType, type GateId, type VdState,
 } from '../../games/villageDefense.ts';
 import { MotionCharacter, PlayerCharacter } from '../CharacterSprites.tsx';
@@ -283,7 +283,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   };
   /* fences stand ON the path they block; other defenses beside it */
   const defPos = (type: DefenseType, lane: number, col: number) =>
-    type === 'fence' || type === 'trap' ? lanePos(lane % 10, vdRoadCellX(col), 0, true) : slotPos(lane, col);
+    type === 'fence' || type === 'trap' ? lanePos(lane % 10, vdRoadCellX(col, lane), 0, true) : slotPos(lane, col);
   const pxPerCell = (lane: number) => vdPathLength(LANE_GATES[lane]) * geom().bgW / 8.05;
   const sheetStyle = (sheet: string, frame: number, frames: number): React.CSSProperties => ({
     backgroundImage: `url(${sheet})`,
@@ -554,7 +554,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const clock = clockRef.current;
 
   return (
-    <section className="vd2-screen vd11-screen vd12-screen vd13-screen vd14-screen vd15-screen" data-vd-version="vd15" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
+    <section className="vd2-screen vd11-screen vd12-screen vd13-screen vd14-screen vd15-screen vd16-screen" data-vd-version="vd16" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
       <h1 className="vd2-sr">{isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}</h1>
       <div className="vd2-backdrop" aria-hidden="true" />
       <div className="vd2-stage" ref={stageRef} data-vd-board data-vd-zoom={cam.s.toFixed(2)}
@@ -656,7 +656,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           if (bt === null || (phase !== 'build' && phase !== 'battle')) return null;
           const onRoad = isOnRoadType(bt);
           const cells: { lane: number; col: number }[] = onRoad
-            ? [0, 1, 2].flatMap((gl) => Array.from({ length: VD_ROAD_CELLS }, (_, col) => ({ lane: 10 + gl, col })))
+            ? [0, 1, 2].flatMap((gl) => Array.from({ length: vdRoadCellCount(10 + gl) }, (_, col) => ({ lane: 10 + gl, col })))
             : Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => cols.map((col) => ({ lane: Number(laneS), col })));
           return (
             <svg className="vd14-polys" width={geom().w} height={geom().h} aria-hidden="true" data-vd-polys>
@@ -666,8 +666,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 const cantAfford = !d && st.wood < DEFENSES[bt].cost;
                 let points: string;
                 if (onRoad) {
-                  const c = lanePos(lane % 10, vdRoadCellX(col), 0, true);
-                  const hl = 0.021 * bgW; const hw = 0.0145 * bgW; /* vd15 dense cells stay inside road */
+                  const c = lanePos(lane % 10, vdRoadCellX(col, lane), 0, true);
+                  const hl = 0.016 * bgW; const hw = 0.0105 * bgW; /* vd16: diamond fully inside painted dirt width */
                   const px = -c.dirY; const py = c.dirX;
                   points = [
                     [c.x + c.dirX * hl, c.y + c.dirY * hl],
@@ -711,7 +711,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             /* vd14: fence/trap -> small road-aligned diamond cells on the road;
                lantern/hut/tower -> deck-corner polygon glow (SVG layer) */
             const cells: { lane: number; col: number }[] = onRoad
-              ? [0, 1, 2].flatMap((gl) => Array.from({ length: VD_ROAD_CELLS }, (_, col) => ({ lane: 10 + gl, col })))
+              ? [0, 1, 2].flatMap((gl) => Array.from({ length: vdRoadCellCount(10 + gl) }, (_, col) => ({ lane: 10 + gl, col })))
               : Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => cols.map((col) => ({ lane: Number(laneS), col })));
             return cells.map(({ lane, col }) => {
               const d = st.defenses.find((x) => x.lane === lane && x.col === col);
@@ -720,7 +720,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 ? Math.max(34, 0.052 * bgW * depthScale(pos.bgY))
                 : Math.max(58, 0.108 * bgW * depthScale(pos.bgY));
               const isPreview = preview?.lane === lane && preview?.col === col;
-              const roadAngle = onRoad ? Math.atan2(lanePos(lane % 10, vdRoadCellX(col), 0, true).dirY, lanePos(lane % 10, vdRoadCellX(col), 0, true).dirX) * 180 / Math.PI : 0;
+              const roadAngle = onRoad ? Math.atan2(lanePos(lane % 10, vdRoadCellX(col, lane), 0, true).dirY, lanePos(lane % 10, vdRoadCellX(col, lane), 0, true).dirX) * 180 / Math.PI : 0;
               const cantAfford = !d && st.wood < DEFENSES[bt].cost;
               return (
                 <button key={`${lane}-${col}`} type="button"

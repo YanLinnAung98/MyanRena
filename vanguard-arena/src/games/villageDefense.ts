@@ -164,7 +164,7 @@ export function enemyHpForNight(type: EnemyType, night: number): number {
 
 export type PlaceResult = 'ok' | 'occupied' | 'no-wood' | 'out-of-grid';
 export function placeDefense(state: VdState, type: DefenseType, lane: number, col: number): PlaceResult {
-  const colMax = vdIsRoadLane(lane) ? VD_ROAD_CELLS : VD_COLS;
+  const colMax = vdIsRoadLane(lane) ? vdRoadCellCount(lane) : VD_COLS;
   if (!((lane >= 0 && lane < VD_LANES) || vdIsRoadLane(lane)) || col < 0 || col >= colMax) return 'out-of-grid';
   if (state.defenses.some((d) => d.lane === lane && d.col === col)) return 'occupied';
   const def = DEFENSES[type];
@@ -210,27 +210,47 @@ export function placedRangeBonus(d: Defense): number {
 export interface VdPt { x: number; y: number }
 const P = (x: number, y: number): VdPt => ({ x: x / 100, y: y / 100 });
 export const VD_PATHS: Record<GateId, VdPt[]> = {
-  /* vd15: re-measured on a 5% grid overlay of the painted map. The
-     middle east-west road runs at y≈57-61 (south of the centre house),
-     NOT y≈52 through the houses as before. */
+  /* vd16: traced from the painted map itself — dirt-road pixels were
+     detected by colour, then a centre-weighted shortest path was run
+     gate→tree over that mask and smoothed/recentred perpendicular to
+     the road. Every waypoint sits on the painted dirt centreline, so
+     road cells and enemies share the exact road Yan sees. */
   bottom: [
-    P(50, 99.5), P(49, 95), P(47, 89.5), P(41, 86), P(31, 83), P(23, 80.5),
-    P(20, 76), P(22.5, 70), P(25, 64.5), P(32, 63.8), P(42, 62.8),
-    P(48, 62.3), P(58, 61.6), P(70, 61.5), P(80, 60.5), P(85.5, 56.5),
-    P(81, 53), P(76.5, 49), P(75, 43.5), P(78, 39.8), P(72, 40),
-    P(62, 39.8), P(54, 39.8), P(48, 40.2), P(43.5, 36), P(43.5, 32),
-    P(47, 29), P(50, 27.5),
+    P(50, 99.5), P(49.99, 98.21), P(50.1, 96.72), P(50.47, 95.09), P(50.92, 93.77), P(51.29, 92.4),
+    P(51.05, 91.02), P(49.95, 89.79), P(48.16, 88.79), P(46.11, 87.95), P(43.98, 87.2), P(41.75, 86.55),
+    P(39.46, 85.97), P(37.15, 85.39), P(34.88, 84.75), P(32.62, 84.09), P(30.32, 83.48), P(27.92, 82.99),
+    P(25.46, 82.62), P(23.05, 82.2), P(20.84, 81.58), P(18.89, 80.74), P(17.21, 79.74), P(15.94, 78.59),
+    P(15.4, 77.31), P(15.93, 76.04), P(17.32, 74.93), P(19.11, 73.97), P(21.07, 73.11), P(23.08, 72.27),
+    P(24.95, 71.36), P(26.46, 70.27), P(27.19, 69), P(26.79, 67.69), P(25.57, 66.49), P(23.91, 65.44),
+    P(22.01, 64.51), P(20.26, 63.52), P(19.08, 62.35), P(18.81, 61.06), P(20, 59.51), P(21.7, 58.6),
+    P(23.57, 57.74), P(25.49, 56.88), P(27.59, 56.18), P(29.89, 55.69), P(32.27, 55.36), P(34.69, 55.23),
+    P(37.13, 55.32), P(39.55, 55.59), P(41.9, 56.03), P(44.15, 56.63), P(46.34, 57.33), P(48.46, 58.08),
+    P(50.57, 58.86), P(52.76, 59.55), P(55.01, 60.19), P(57.24, 60.86), P(59.51, 61.48), P(61.88, 61.95),
+    P(64.31, 62.3), P(66.77, 62.49), P(69.22, 62.38), P(71.56, 61.95), P(73.78, 61.3), P(75.95, 60.59),
+    P(78.07, 59.86), P(80.11, 59.06), P(82.02, 58.17), P(83.4, 57.08), P(83.45, 55.38), P(82.2, 54.22),
+    P(80.4, 53.26), P(78.39, 52.42), P(76.31, 51.64), P(74.14, 50.93), P(71.87, 50.3), P(69.53, 49.75),
+    P(67.15, 49.25), P(64.78, 48.75), P(62.44, 48.22), P(60.13, 47.64), P(57.86, 47.01), P(55.64, 46.34),
+    P(53.45, 45.63), P(51.31, 44.88), P(49.24, 44.07), P(47.2, 43.25), P(45.21, 42.41), P(43.51, 41.44),
+    P(42.59, 39.84), P(43.21, 38.54), P(43.9, 37.24), P(43.48, 35.54), P(43.16, 33.9), P(43.92, 32.39),
+    P(45.51, 31.29), P(47.62, 30.63), P(50, 28.9),
   ],
   tl: [
-    P(13, 9), P(16, 10.5), P(20, 13), P(21, 16.5), P(18, 19.5), P(14, 22),
-    P(12.5, 25), P(13, 28.5), P(15, 32), P(20, 35), P(28, 36), P(36, 35.2),
-    P(42, 34), P(45, 31), P(47.5, 29.5), P(49.5, 27.8),
+    P(12.85, 8.73), P(13.7, 10.04), P(15.2, 11.34), P(17.24, 12.56), P(18.81, 13.53), P(20.1, 15.04),
+    P(19.42, 16.62), P(17.6, 17.96), P(16.19, 19.27), P(15.67, 20.63), P(16.09, 22.02), P(17.56, 23.31),
+    P(19.52, 24.6), P(20.39, 26.18), P(19.36, 27.76), P(17.77, 28.77), P(16.22, 29.8), P(15.21, 30.97),
+    P(15.35, 32.64), P(16.6, 33.74), P(18.4, 34.62), P(20.46, 35.35), P(22.67, 35.92), P(25.02, 36.27),
+    P(27.45, 36.39), P(29.86, 36.26), P(32.19, 35.86), P(34.42, 35.28), P(36.63, 34.63), P(38.84, 33.99),
+    P(40.89, 33.25), P(42.61, 32.3), P(44.32, 31.45), P(46.77, 30.67), P(48.81, 29.89), P(50, 28.9),
   ],
   tr: [
-    P(88, 9), P(85, 12.5), P(83, 16.5), P(85, 20.5), P(86, 24),
-    P(80, 27), P(78, 30.5), P(79.5, 34.5), P(79, 38.5), P(72, 40),
-    P(62, 39.8), P(54, 39.8), P(48, 40.2), P(43.5, 36), P(43.5, 32),
-    P(47, 29), P(50, 27.5),
+    P(87.8, 10.2), P(86.26, 11.29), P(84.58, 12.51), P(82.87, 13.8), P(81.74, 15.22), P(81.61, 16.83),
+    P(82.67, 18.25), P(85.02, 19.35), P(86.89, 20.18), P(88.34, 21.18), P(88.56, 22.75), P(86.93, 24.2),
+    P(85.18, 25.12), P(83.25, 25.96), P(81.32, 26.8), P(79.51, 27.72), P(77.84, 28.68), P(76.47, 30.15),
+    P(77.26, 31.65), P(78.91, 32.56), P(80.73, 33.42), P(82.27, 34.83), P(81.71, 36.43), P(80.18, 37.43),
+    P(78.21, 38.22), P(76.07, 38.89), P(73.78, 39.37), P(71.38, 39.64), P(68.92, 39.71), P(66.46, 39.63),
+    P(64.03, 39.4), P(61.67, 38.98), P(59.39, 38.41), P(57.14, 37.8), P(54.81, 37.33), P(52.4, 37.04),
+    P(49.93, 36.91), P(47.47, 36.78), P(45.36, 36.29), P(43.63, 34.93), P(43.44, 33.35), P(44.43, 31.93),
+    P(46.32, 30.93), P(48.4, 30.11), P(50, 28.9),
   ],
 };
 /* vd14: platform deck TOP polygons measured corner-by-corner on the
@@ -272,9 +292,14 @@ export const VD_SLOT_POS: VdPt[][] = [
    diamond cells per gate road, evenly spaced gate→tree, so a road defense
    can be placed anywhere along the route. col 0 = gate end, 23 = tree end.
    vdRoadCellX maps a cell to enemy-x units (spawn 8.2 → tree 0.15). */
-export const VD_ROAD_CELLS = 24;
-export const vdRoadCellX = (col: number): number =>
-  7.80 - col * (7.35 / (VD_ROAD_CELLS - 1));
+/* vd16: cell count follows painted road length (bottom road is ~2.6x
+   the tl road) so spacing on the dirt stays even on every road. */
+export const VD_ROAD_CELLS_BY_GATE: Record<GateId, number> = { tl: 20, tr: 24, bottom: 36 };
+export const VD_ROAD_CELLS = 36; /* max, for bounds checks */
+export const vdRoadCellCount = (lane: number): number =>
+  VD_ROAD_CELLS_BY_GATE[LANE_GATES[lane % 10]];
+export const vdRoadCellX = (col: number, lane = 12): number =>
+  7.80 - col * (7.35 / (vdRoadCellCount(lane) - 1));
 export const vdRoadLane = (gateLane: number) => 10 + gateLane;
 export const vdIsRoadLane = (lane: number) => lane >= 10 && lane <= 12;
 export const vdGateOfLane = (lane: number): GateId => LANE_GATES[lane % 10];
@@ -315,7 +340,7 @@ export const vdEnemyPos = (lane: number, x: number): VdPt =>
   vdPathPoint(LANE_GATES[lane], vdProgressOf(x)).pt;
 /** defense ground point: fence/trap stand ON the road, others on their deck */
 export const vdDefensePos = (type: DefenseType, lane: number, col: number): VdPt =>
-  isOnRoadType(type) ? vdPathPoint(vdGateOfLane(lane), vdProgressOf(vdRoadCellX(col))).pt : VD_SLOT_POS[lane][col];
+  isOnRoadType(type) ? vdPathPoint(vdGateOfLane(lane), vdProgressOf(vdRoadCellX(col, lane))).pt : VD_SLOT_POS[lane][col];
 /** ground distance in map-width fractions, matching the displayed ellipse ring */
 export function vdGroundDist(a: VdPt, b: VdPt): number {
   const dy = ((a.y - b.y) / VD_MAP_ASPECT) / VD_RANGE_ELLIPSE;
@@ -364,7 +389,7 @@ export interface VdEvents {
 
 /** Move a placed defense to an empty slot (build phase, free). */
 export function moveDefense(state: VdState, fromLane: number, fromCol: number, toLane: number, toCol: number): boolean {
-  const colMax = vdIsRoadLane(toLane) ? VD_ROAD_CELLS : VD_COLS;
+  const colMax = vdIsRoadLane(toLane) ? vdRoadCellCount(toLane) : VD_COLS;
   if (!((toLane >= 0 && toLane < VD_LANES) || vdIsRoadLane(toLane)) || toCol < 0 || toCol >= colMax) return false;
   const d = state.defenses.find((x) => x.lane === fromLane && x.col === fromCol);
   if (!d || state.defenses.some((x) => x.lane === toLane && x.col === toCol)) return false;
@@ -463,7 +488,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       continue;
     }
     const trap = state.defenses.find((d) => d.type === 'trap' && vdGateOfLane(d.lane) === LANE_GATES[e.lane]
-      && (d.charges ?? 0) > 0 && Math.abs(e.x - vdRoadCellX(d.col)) <= 0.20 && vdInRange(d, e));
+      && (d.charges ?? 0) > 0 && Math.abs(e.x - vdRoadCellX(d.col, d.lane)) <= 0.20 && vdInRange(d, e));
     if (trap && (e.trapCd || 0) <= 0 && !e.elite) {
       const dmg = Math.round(DEFENSES.trap.damage * placedMultiplier(trap));
       e.hp -= dmg; e.flash = 0.2; e.rooted = TRAP_ROOT_SECONDS; e.trapCd = 2;
@@ -483,8 +508,8 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     /* vd13: ONLY fences block (deck defenses never block the road) */
     const blocker = state.defenses
       .filter((d) => d.type === 'fence' && vdGateOfLane(d.lane) === LANE_GATES[e.lane]
-        && e.x > vdRoadCellX(d.col) + 0.04 && e.x <= vdRoadCellX(d.col) + 0.52)
-      .sort((a, b) => vdRoadCellX(b.col) - vdRoadCellX(a.col))[0];
+        && e.x > vdRoadCellX(d.col, d.lane) + 0.04 && e.x <= vdRoadCellX(d.col, d.lane) + 0.52)
+      .sort((a, b) => vdRoadCellX(b.col, b.lane) - vdRoadCellX(a.col, a.lane))[0];
     e.blocked = Boolean(blocker);
     if (blocker) {
       blocker.hp -= ENEMIES[e.type].attackDps * (e.elite ? 1.6 : 1) * dt;

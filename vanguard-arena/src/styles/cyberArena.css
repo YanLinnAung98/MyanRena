@@ -5007,3 +5007,6 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 /* vd15: dense whole-road cells — slimmer stroke so 72 cells stay clean */
 .vd15-screen .vd14-poly.is-road{fill:rgba(163,230,53,.26);stroke-width:1.6}
 .vd15-screen .vd13-road-cell .vd10-pad.is-road-seg i{opacity:0}
+
+/* vd16: road cells traced onto painted dirt centreline, slimmer diamonds */
+.vd16-screen .vd14-poly.is-road{fill:rgba(163,230,53,.30);stroke-width:1.5}
