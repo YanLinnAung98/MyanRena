@@ -19,18 +19,18 @@ import {
 } from '../../games/villageDefense.ts';
 import { MotionCharacter, PlayerCharacter } from '../CharacterSprites.tsx';
 import bgImg from '../../assets/characters/vd8-map.svg';
-import boarSheet from '../../assets/characters/vd9-boar-walk.svg';
-import monkeySheet from '../../assets/characters/vd9-monkey-walk.svg';
-import thiefSheet from '../../assets/characters/vd9-thief-walk.svg';
-import tigerSheet from '../../assets/characters/vd9-tiger-walk.svg';
-import boarBack from '../../assets/characters/vd9-boar-back.svg';
-import monkeyBack from '../../assets/characters/vd9-monkey-back.svg';
-import thiefBack from '../../assets/characters/vd9-thief-back.svg';
-import tigerBack from '../../assets/characters/vd9-tiger-back.svg';
-import boarFront from '../../assets/characters/vd9-boar-front.svg';
-import monkeyFront from '../../assets/characters/vd9-monkey-front.svg';
-import thiefFront from '../../assets/characters/vd9-thief-front.svg';
-import tigerFront from '../../assets/characters/vd9-tiger-front.svg';
+import boarSheet from '../../assets/characters/vd10-boar-walk.svg';
+import monkeySheet from '../../assets/characters/vd10-monkey-walk.svg';
+import thiefSheet from '../../assets/characters/vd10-thief-walk.svg';
+import tigerSheet from '../../assets/characters/vd10-tiger-walk.svg';
+import boarBack from '../../assets/characters/vd10-boar-back.svg';
+import monkeyBack from '../../assets/characters/vd10-monkey-back.svg';
+import thiefBack from '../../assets/characters/vd10-thief-back.svg';
+import tigerBack from '../../assets/characters/vd10-tiger-back.svg';
+import boarFront from '../../assets/characters/vd10-boar-front.svg';
+import monkeyFront from '../../assets/characters/vd10-monkey-front.svg';
+import thiefFront from '../../assets/characters/vd10-thief-front.svg';
+import tigerFront from '../../assets/characters/vd10-tiger-front.svg';
 import buildingsSheet from '../../assets/characters/vd2-buildings.svg';
 import guardSheet from '../../assets/characters/vd2-guard.svg';
 
@@ -45,17 +45,17 @@ const ENEMY_BACK: Record<EnemyType, string> = {
 const ENEMY_FRONT: Record<EnemyType, string> = {
   boar: boarFront, monkey: monkeyFront, thief: thiefFront, tiger: tigerFront,
 };
-const ENEMY_FRAMES = 8;
+const ENEMY_FRAMES = 16; /* vd10: 16-frame interpolated walk cycles, smoother stride */
 /* frame canvas aspect (w/h) + display width as fraction of painted-bg width */
 /* night-graded painted sprites (vd9), sized against road width / house doors */
 const ENEMY_ART: Record<EnemyType, { aspect: number; frontAspect: number; w: number }> = {
-  boar: { aspect: 322 / 214, frontAspect: 124 / 214, w: 0.116 },
-  monkey: { aspect: 186 / 214, frontAspect: 153 / 214, w: 0.082 },
-  thief: { aspect: 169 / 214, frontAspect: 105 / 214, w: 0.078 },
-  tiger: { aspect: 404 / 214, frontAspect: 148 / 214, w: 0.142 },
+  boar: { aspect: 322 / 214, frontAspect: 124 / 214, w: 0.084 },
+  monkey: { aspect: 186 / 214, frontAspect: 153 / 214, w: 0.060 },
+  thief: { aspect: 169 / 214, frontAspect: 105 / 214, w: 0.057 },
+  tiger: { aspect: 404 / 214, frontAspect: 148 / 214, w: 0.103 },
 };
 const BUILDING_IDX: Record<DefenseType, number> = { lantern: 0, fence: 1, hut: 2, shrine: 3, trap: 0 };
-const BUILDING_W: Record<DefenseType, number> = { lantern: 0.102, fence: 0.158, hut: 0.172, shrine: 0.146, trap: 0.118 };
+const BUILDING_W: Record<DefenseType, number> = { lantern: 0.090, fence: 0.140, hut: 0.155, shrine: 0.130, trap: 0.105 };
 const DEFENSE_ORDER: DefenseType[] = ['lantern', 'fence', 'hut', 'shrine', 'trap'];
 const BEST_KEY = 'myanrena_vd_best_night';
 
@@ -79,31 +79,35 @@ const BG_ASPECT = 1152 / 2016; /* v8 painted map (Yan design asset) */
 /* v7: village world is larger than the phone screen; camera pans/zooms over it */
 const WORLD_SCALE = 1.65;
 const GATE_POS: Record<GateId, { x: number; y: number; w: number; labelMy: string; labelEn: string }> = {
-  bottom: { x: 0.450, y: 0.965, w: 0.175, labelMy: 'တောင်ဂိတ်', labelEn: 'South Gate' },
-  tl: { x: 0.090, y: 0.065, w: 0.150, labelMy: 'အနောက်မြောက်ဂိတ်', labelEn: 'NW Gate' },
-  tr: { x: 0.910, y: 0.060, w: 0.150, labelMy: 'အရှေ့မြောက်ဂိတ်', labelEn: 'NE Gate' },
+  bottom: { x: 0.420, y: 0.962, w: 0.160, labelMy: 'တောင်ဂိတ်', labelEn: 'South Gate' },
+  tl: { x: 0.130, y: 0.072, w: 0.140, labelMy: 'အနောက်မြောက်ဂိတ်', labelEn: 'NW Gate' },
+  tr: { x: 0.885, y: 0.072, w: 0.140, labelMy: 'အရှေ့မြောက်ဂိတ်', labelEn: 'NE Gate' },
 };
 
 /* Painted paths in bg fractions (x right, y down), spawn → village center. */
 type Pt = { x: number; y: number };
 const PATHS: Record<string, Pt[]> = {
+  /* vd10: centerlines re-traced on the painted map (grid-verified) */
   tl: [
-    { x: 0.090, y: 0.090 }, { x: 0.150, y: 0.130 }, { x: 0.120, y: 0.180 },
-    { x: 0.160, y: 0.230 }, { x: 0.200, y: 0.280 }, { x: 0.170, y: 0.330 },
-    { x: 0.250, y: 0.365 }, { x: 0.370, y: 0.365 }, { x: 0.450, y: 0.335 },
+    { x: 0.130, y: 0.085 }, { x: 0.115, y: 0.130 }, { x: 0.140, y: 0.170 },
+    { x: 0.120, y: 0.210 }, { x: 0.155, y: 0.250 }, { x: 0.135, y: 0.290 },
+    { x: 0.175, y: 0.330 }, { x: 0.250, y: 0.358 }, { x: 0.350, y: 0.360 },
+    { x: 0.440, y: 0.350 }, { x: 0.500, y: 0.335 },
   ],
   tr: [
-    { x: 0.910, y: 0.085 }, { x: 0.840, y: 0.130 }, { x: 0.820, y: 0.180 },
-    { x: 0.880, y: 0.230 }, { x: 0.800, y: 0.280 }, { x: 0.740, y: 0.325 },
-    { x: 0.650, y: 0.345 }, { x: 0.580, y: 0.325 },
+    { x: 0.885, y: 0.085 }, { x: 0.850, y: 0.130 }, { x: 0.880, y: 0.170 },
+    { x: 0.830, y: 0.210 }, { x: 0.790, y: 0.250 }, { x: 0.760, y: 0.290 },
+    { x: 0.700, y: 0.330 }, { x: 0.620, y: 0.348 }, { x: 0.550, y: 0.340 },
   ],
   bottom: [
-    { x: 0.450, y: 0.995 }, { x: 0.500, y: 0.940 }, { x: 0.420, y: 0.895 },
-    { x: 0.280, y: 0.865 }, { x: 0.170, y: 0.825 }, { x: 0.150, y: 0.765 },
-    { x: 0.240, y: 0.715 }, { x: 0.220, y: 0.655 }, { x: 0.300, y: 0.605 },
-    { x: 0.480, y: 0.585 }, { x: 0.680, y: 0.615 }, { x: 0.830, y: 0.575 },
-    { x: 0.780, y: 0.500 }, { x: 0.600, y: 0.460 }, { x: 0.440, y: 0.420 },
-    { x: 0.380, y: 0.375 }, { x: 0.460, y: 0.340 },
+    { x: 0.420, y: 0.995 }, { x: 0.420, y: 0.955 }, { x: 0.395, y: 0.920 },
+    { x: 0.330, y: 0.885 }, { x: 0.245, y: 0.855 }, { x: 0.185, y: 0.815 },
+    { x: 0.160, y: 0.765 }, { x: 0.165, y: 0.710 }, { x: 0.205, y: 0.665 },
+    { x: 0.280, y: 0.628 }, { x: 0.380, y: 0.612 }, { x: 0.520, y: 0.605 },
+    { x: 0.660, y: 0.608 }, { x: 0.775, y: 0.590 }, { x: 0.835, y: 0.560 },
+    { x: 0.825, y: 0.525 }, { x: 0.745, y: 0.495 }, { x: 0.645, y: 0.465 },
+    { x: 0.555, y: 0.435 }, { x: 0.475, y: 0.405 }, { x: 0.435, y: 0.370 },
+    { x: 0.455, y: 0.345 }, { x: 0.500, y: 0.335 },
   ],
 };
 /* lane → path + lateral side (-1/+1); two lanes share TL and bottom paths */
@@ -122,16 +126,20 @@ const LANES: { path: string; side: number }[] = [
    (x 0.16–0.82) and above the dock (y ≤ 0.76) so all 35 stay tappable
    on phone, small and PC viewports without clamping. */
 const SLOT_POS: Pt[][] = [
-  [{ x: 0.482, y: 0.482 }, { x: 0.252, y: 0.329 }, { x: 0.252, y: 0.329 }, { x: 0.252, y: 0.179 }, { x: 0.252, y: 0.179 }, { x: 0.082, y: 0.129 }, { x: 0.082, y: 0.129 }],
-  [{ x: 0.482, y: 0.482 }, { x: 0.662, y: 0.329 }, { x: 0.662, y: 0.329 }, { x: 0.882, y: 0.264 }, { x: 0.882, y: 0.264 }, { x: 0.722, y: 0.199 }, { x: 0.722, y: 0.199 }],
-  [{ x: 0.092, y: 0.419 }, { x: 0.092, y: 0.529 }, { x: 0.322, y: 0.594 }, { x: 0.092, y: 0.669 }, { x: 0.292, y: 0.749 }, { x: 0.312, y: 0.889 }, { x: 0.312, y: 0.889 }],
-  [{ x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }],
-  [{ x: 0.862, y: 0.469 }, { x: 0.682, y: 0.539 }, { x: 0.492, y: 0.799 }, { x: 0.842, y: 0.809 }, { x: 0.692, y: 0.889 }, { x: 0.692, y: 0.889 }, { x: 0.692, y: 0.889 }],
+  /* lane 0 (NW road): col1 deck D, col3 deck B, col5 deck A */
+  [{ x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.265, y: 0.205 }, { x: 0.265, y: 0.205 }, { x: 0.115, y: 0.150 }, { x: 0.115, y: 0.150 }, { x: 0.115, y: 0.150 }],
+  /* lane 1 (NE road): col1 deck E, col3 deck C */
+  [{ x: 0.705, y: 0.345 }, { x: 0.705, y: 0.345 }, { x: 0.810, y: 0.200 }, { x: 0.810, y: 0.200 }, { x: 0.810, y: 0.200 }, { x: 0.810, y: 0.200 }, { x: 0.810, y: 0.200 }],
+  /* lane 2 (south road): col2 F, col3 H, col4 G, col5 I, col6 J */
+  [{ x: 0.385, y: 0.565 }, { x: 0.155, y: 0.460 }, { x: 0.155, y: 0.460 }, { x: 0.695, y: 0.575 }, { x: 0.385, y: 0.565 }, { x: 0.155, y: 0.640 }, { x: 0.135, y: 0.755 }],
+  [{ x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }],
+  /* lane 4 (south road, other decks): col2 N, col4 M, col5 K, col6 L */
+  [{ x: 0.645, y: 0.920 }, { x: 0.645, y: 0.920 }, { x: 0.645, y: 0.920 }, { x: 0.845, y: 0.815 }, { x: 0.845, y: 0.815 }, { x: 0.375, y: 0.760 }, { x: 0.275, y: 0.875 }],
 ];
 /* only these pads exist on screen — every one hand-checked on painted
    ground (never roof / canopy / water / under the dock) */
 const EXPOSED_SLOTS: Record<number, number[]> = {
-  0: [1, 3, 5], 1: [1, 3, 5], 2: [0, 1, 2, 3, 4, 5], 3: [], 4: [0, 1, 2, 3, 4],
+  0: [1, 3, 5], 1: [1, 3], 2: [2, 3, 4, 5, 6], 3: [], 4: [2, 4, 5, 6],
 };
 
 /* Catmull-Rom spline through the painted-path waypoints, arclength
@@ -347,7 +355,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
     const dl = Math.hypot(dpx.x, dpx.y) || 1;
     const perp = { x: -dpx.y / dl, y: dpx.x / dl };
     const base = toPx(pt);
-    const off = ((exact ? 0 : def.side * 0.011) + lateral) * g.bgW;
+    const off = (exact ? 0 : lateral) * g.bgW; /* vd10: feet on road centerline */
     return {
       x: base.x + perp.x * off, y: base.y + perp.y * off,
       dirX: dpx.x / dl, dirY: dpx.y / dl, bgY: pt.y,
@@ -355,7 +363,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   };
   const slotPos = (lane: number, col: number) => {
     const g = geom();
-    const pt = SLOT_POS[lane][col];
+    const raw = SLOT_POS[lane][col];
+    const pt = { x: raw.x, y: raw.y + 0.013 }; /* deck top-surface center */
     const pos = { ...toPx(pt), bgY: pt.y };
     pos.x = Math.min(g.w - 26, Math.max(26, pos.x));
     pos.y = Math.min(g.h - 40, Math.max(62, pos.y));
@@ -393,11 +402,11 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         vis.age += dt;
         enemyVis.current.set(e.id, vis);
         if (!e.blocked && Math.random() < dt * 1.6) {
-          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.014);
+          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.005);
           spawnParticles(pos.x, pos.y - 2, 1, ['#c9a877', '#a98a5f'], 12, 2.4, 6);
         }
         if (e.blocked && Math.random() < dt * 2.2) {
-          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.014);
+          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.005);
           spawnParticles(pos.x + pos.dirX * 16, pos.y - 8, 3, ['#d8b98a', '#a98a5f', '#ffe9a8'], 34, 3);
         }
       }
@@ -704,11 +713,30 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               data-vd-gate-open={open ? '1' : '0'} aria-hidden="true"
               style={{ left: pos.x, top: pos.y, width: w, zIndex: 8 + Math.round(pos.y / 4) }}>
               <span className="vd5-gate-label">
-                {open ? (isMy ? gp.labelMy : gp.labelEn) : <><Lock className="h-3 w-3" aria-hidden="true" /> {isMy ? gp.labelMy : gp.labelEn}</>}
+                {open && phase === 'build' ? '⚠️ ' : ''}{open ? (isMy ? gp.labelMy : gp.labelEn) : <><Lock className="h-3 w-3" aria-hidden="true" /> {isMy ? gp.labelMy : gp.labelEn}</>}
               </span>
             </span>
           );
         })}
+
+        {/* vd10 route indication: flowing chevrons show incoming roads before the wave */}
+        {(phase === 'build' || (phase === 'battle' && st.spawned === 0)) && (
+          <svg className="vd10-routes" width={geom().w} height={geom().h} aria-hidden="true" data-vd-routes>
+            {gatesForNight(st.night).map((g) => {
+              const pts = Array.from({ length: 49 }, (_, i) => {
+                const { pt } = pathPoint(g, i / 48);
+                const px = toPx(pt);
+                return `${px.x.toFixed(1)},${px.y.toFixed(1)}`;
+              }).join(' ');
+              return (
+                <g key={g} data-vd-route={g}>
+                  <polyline points={pts} className="vd10-route-glow" />
+                  <polyline points={pts} className="vd10-route-flow" />
+                </g>
+              );
+            })}
+          </svg>
+        )}
 
         {/* build slots: beside-road platforms / on-road obstacle spots.
             Idle map stays clean — empty slots appear only in build mode. */}
@@ -731,10 +759,12 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               const pos = d ? defPos(d.type, lane, col) : defPos(buildType, lane, col);
               const w = Math.max(72, 0.135 * bgW * depthScale(pos.bgY));
               const isPreview = preview?.lane === lane && preview?.col === col;
+              const roadAngle = onRoad && !d ? Math.atan2(lanePos(lane, col + 0.55, 0, true).dirY, lanePos(lane, col + 0.55, 0, true).dirX) * 180 / Math.PI : 0;
+              const cantAfford = !d && buildType !== null && st.wood < DEFENSES[buildType].cost;
               return (
                 <button key={`${lane}-${col}`} type="button"
-                  className={`vd2-slot vd5-slot ${onRoad && !d ? 'is-onroad' : 'is-beside'} ${d ? 'has-defense' : ''} ${phase === 'battle' ? 'is-battle' : ''} ${isPreview ? 'is-preview' : ''} ${moveFrom !== null && !d ? 'is-move-target' : ''} ${shakeSlot === `${lane}-${col}` ? 'is-shake' : ''} ${selDefense !== null && d?.id === selDefense ? 'is-selected-def' : ''}`}
-                  data-vd-cell={`${lane}-${col}`} data-vd-grid={d ? undefined : '1'} data-vd-slot-kind={d ? (isOnRoadType(d.type) ? 'road' : 'beside') : onRoad ? 'road' : 'beside'}
+                  className={`vd2-slot vd5-slot vd10-slot ${onRoad && !d ? 'is-onroad' : 'is-beside'} ${d ? 'has-defense is-occupied' : ''} ${cantAfford ? 'cant-afford' : ''} ${phase === 'battle' ? 'is-battle' : ''} ${isPreview ? 'is-preview' : ''} ${moveFrom !== null && !d ? 'is-move-target' : ''} ${shakeSlot === `${lane}-${col}` ? 'is-shake' : ''} ${selDefense !== null && d?.id === selDefense ? 'is-selected-def' : ''}`}
+                  data-vd-cell={`${lane}-${col}`} data-vd-glow={d ? 'occupied' : onRoad ? 'road' : 'deck'} data-vd-slot-kind={d ? (isOnRoadType(d.type) ? 'road' : 'beside') : onRoad ? 'road' : 'beside'}
                   style={{
                     left: pos.x, top: pos.y, width: w, height: Math.max(48, w * 0.58),
                     zIndex: 320 + Math.round(pos.y / 10),
@@ -743,7 +773,9 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                     ? (isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn)
                     : (isMy ? 'တည်ဆောက်ရန် နေရာ' : 'Build spot')}
                   onPointerDown={(e) => { e.preventDefault(); if (Date.now() - suppressTapRef.current < 250) return; tapCell(lane, col); }}>
-                  {!d && <span className="vd2-pad vd5-pad" aria-hidden="true"><i /></span>}
+                  <span className={`vd2-pad vd5-pad vd10-pad ${d ? 'is-occupied' : onRoad ? 'is-road-seg' : 'is-deck'}`} aria-hidden="true">
+                    <i style={onRoad && !d ? { transform: `translate(-50%,-50%) rotate(${roadAngle}deg)` } : undefined} />
+                  </span>
                 </button>
               );
             });
@@ -771,13 +803,13 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const pos = defPos(focus.type, focus.lane, focus.col);
           const ds = depthScale(pos.bgY);
           const range = DEFENSES[focus.type].range + (focus.ghost ? 0 : placedRangeBonus(st.defenses.find((x) => x.id === selDefense) ?? { level: 1 } as never));
-          const ringW = range > 0 ? range * pxPerCell(focus.lane) * 0.95 : 0;
+          const ringW = range > 0 ? range * bgW * 0.054 * ds : 0; /* vd10 fixed ring, sane radius */
           const w = BUILDING_W[focus.type] * bgW * ds;
           return (
             <span key="focus" className="vd2-focus" aria-hidden="true"
               style={{ left: pos.x, top: pos.y, zIndex: 315 + Math.round(pos.y / 10) }}>
               {ringW > 0 && (
-                <span className="vd2-range-ring" style={{ width: ringW, height: ringW * 0.44 }} />
+                <span className="vd2-range-ring vd10-range-ring" data-vd-range-ring style={{ width: ringW, height: ringW * 0.44 }} />
               )}
               <span className="vd2-focus-pad" style={{ width: w * 0.92, height: w * 0.4 }} />
               {focus.ghost && (focus.type === 'trap' ? (
@@ -813,8 +845,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const guardBob = attacking || phase !== 'battle' ? 0 : Math.abs(Math.sin(clock * 5.2 * Math.PI / 2 + d.id)) * 1.6;
           const shakeT = defenseShake.current.get(d.id);
           const shaking = shakeT !== undefined && clock - shakeT < 0.22;
-          const auraOn = (d.type === 'lantern' || d.type === 'shrine')
-            && st.enemies.some((e) => e.slowed && Math.abs(e.lane - d.lane) <= 1 && Math.abs(e.x - (d.col + 0.5)) <= DEFENSES[d.type].range);
+          const auraOn = false; /* vd10: no roaming range ring; range shows fixed on select/preview only */
           return (
             <span key={d.id} className={`vd2-defense ${shaking ? 'is-shaking' : ''}`} aria-hidden="true"
               style={{ left: pos.x, top: pos.y, width: w, height: h, zIndex: 10 + Math.round(pos.y / 4) }}>
@@ -835,7 +866,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               {d.type === 'hut' && (
                 <span className="vd2-guard"
                   style={{
-                    width: 0.070 * bgW * ds, height: 0.070 * bgW * ds * (294 / 230),
+                    width: 0.058 * bgW * ds, height: 0.058 * bgW * ds * (294 / 230),
                     transform: `translate(calc(-50% + ${attacking ? patrol * 0.2 : patrol}px), calc(-100% - ${guardBob}px)) scaleX(${guardFacingRight ? 1 : -1})`,
                     ...sheetStyle(guardSheet, guardFrame, 8),
                   }} />
@@ -883,17 +914,17 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         {/* enemies walking the painted paths */}
         {st.enemies.map((e) => {
           const art = ENEMY_ART[e.type];
-          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.014);
+          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.005);
           const ds = depthScale(pos.bgY);
-          const w = art.w * bgW * ds * (e.elite ? 1.38 : 1);
+          const w = art.w * bgW * ds * (e.elite ? 1.30 : 1);
           const vis = enemyVis.current.get(e.id);
           const distPx = (vis?.dist || 0) * pxPerCell(e.lane);
           /* 8-frame cycle tied to ground covered: feet plant, no skating */
-          const stridePhase = distPx / Math.max(4, w * 0.062) + (e.id % ENEMY_FRAMES);
+          const stridePhase = distPx / Math.max(3, (w * 1.15) / ENEMY_FRAMES) + (e.id % ENEMY_FRAMES);
           const attackCycle = (clock * 1.15 + e.id * 0.37) % 1;
           /* attack = 4 distinct strike poses from the cycle, no transform fake */
           const frame = e.blocked
-            ? [1, 3, 5, 7][Math.floor(attackCycle * 4) % 4]
+            ? [2, 6, 10, 14][Math.floor(attackCycle * 4) % 4]
             : Math.floor(stridePhase) % ENEMY_FRAMES;
           /* directional facing along the curved road: back up-screen,
              front down-screen, side across */
@@ -1008,7 +1039,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const x = Math.min(stage.w - 164, Math.max(164, pos.x));
           const y = Math.max(86, pos.y - BUILDING_W[selected] * bgW * depthScale(pos.bgY) * 1.25);
           return (
-            <div className="vd9-confirm" style={{ left: '50%', top: 'calc(60px + env(safe-area-inset-top, 0px))', bottom: 'auto' }} role="group"
+            <div className="vd9-confirm" style={{ left: '50%', top: 'auto', bottom: 'calc(11.2rem + env(safe-area-inset-bottom, 0px))' }} role="group"
               aria-label={isMy ? 'တည်ဆောက်မှု အတည်ပြုရန်' : 'Confirm build'}>
               <span className="vd9-confirm-label">
                 {isMy ? DEFENSES[selected].nameMy : DEFENSES[selected].nameEn}
@@ -1036,7 +1067,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const refund = Math.floor((d.invested ?? DEFENSES[d.type].cost) / 2);
           const upCost = placedUpgradeCost(d);
           return (
-            <div className="vd9-confirm" style={{ left: '50%', top: 'calc(60px + env(safe-area-inset-top, 0px))', bottom: 'auto' }} role="group"
+            <div className="vd9-confirm" style={{ left: '50%', top: 'auto', bottom: 'calc(11.2rem + env(safe-area-inset-bottom, 0px))' }} role="group"
               aria-label={isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}>
               <span className="vd9-confirm-label">
                 {isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}
@@ -1094,7 +1125,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         )}
         {moveFrom !== null && (
           <div className="vd9-tutorial" role="status">
-            {isMy ? 'ရွှေ့ချင်တဲ့ လေးထောင့်အကွက်ကို နှိပ်ပါ' : 'Tap an empty square cell to move it there'}
+            {isMy ? 'ရွှေ့ချင်တဲ့ လင်းနေတဲ့နေရာကို နှိပ်ပါ' : 'Tap a glowing spot to move it there'}
           </div>
         )}
 
@@ -1276,7 +1307,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             <h2 className="aaa-gold-text vd-overlay-title">{isMy ? 'ကစားနည်း' : 'How to Play'}</h2>
             <ol className="vd9-help-steps">
               <li>{isMy ? 'အောက်က ကတ်တစ်ခုကို ရွေးပါ' : 'Pick a defense card below'}</li>
-              <li>{isMy ? 'လေးထောင့်အကွက်တွေ ပေါ်လာမည် — အကွက်တစ်ခုကို နှိပ်ပါ၊ ပုံရိပ်နဲ့ ပစ်ခတ်နိုင်တဲ့ အကွာအဝေး ပေါ်လာမည်' : 'Square grid cells appear — tap a cell for a ghost preview and its range ring'}</li>
+              <li>{isMy ? 'ချလို့ရတဲ့နေရာတွေ လင်းလာမည် — ပလက်ဖောင်းစင် သို့မဟုတ် လမ်းပေါ်နေရာကို နှိပ်ပါ၊ ပုံရိပ်နဲ့ ပစ်ခတ်နိုင်တဲ့ အကွာအဝေး ပေါ်လာမည်' : 'Buildable spots glow — tap a glowing platform deck or road spot for a ghost preview and its fixed range ring'}</li>
               <li>{isMy ? '“ဆောက်မည်” နှိပ်ပါ (နေရာကို ထပ်နှိပ်ရင်လည်း ဆောက်မည်)' : 'Tap Build (or tap the pad again)'}</li>
               <li>{isMy ? 'ဆောက်ထားတာကို နှိပ်ရင် ရောင်းလို့/ရွှေ့လို့ ရသည်' : 'Tap a built defense to sell or move it'}</li>
               <li>{isMy ? 'ရန်သူတွေ လမ်းအတိုင်း အလယ်အပင်ကြီးဆီ လာတိုက်မယ် — အပင်ဆီ မရောက်အောင် လမ်းပေါ် အတားအဆီးချပြီး ကာကွယ်ပါ။ အပင် အသက် ၀ ဖြစ်ရင် ရှုံးမည်' : 'Enemies follow roads to attack the Great Tree — block them before they reach it. Tree HP 0 = defeat'}</li>
