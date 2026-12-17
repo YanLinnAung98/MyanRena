@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, BellRing, Check, Copy, Facebook, Gamepad2, Gift, Lock, Play, Share2, ShoppingBag, Swords, Target, Users, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Facebook, Gamepad2, Gift, Lock, Play, Share2, ShoppingBag, Swords, Target, Users, Volume2, VolumeX } from 'lucide-react';
 import type { GameType, LandingContent, Language, UserProfile } from '../types.ts';
 import { soundEngine } from '../utils/sound.ts';
 import { GameBadgeIcon } from './PremiumIcons.tsx';
@@ -10,7 +10,6 @@ import { ShopView } from './ShopView.tsx';
 import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { VillageDefense } from './games/VillageDefense.tsx';
-import { IslandSurvival } from './games/IslandSurvival.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
 import { copyShareLink, facebookShareUrl, nativeShare } from '../lib/share.ts';
 
@@ -102,17 +101,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   });
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
   const [defenseOpen, setDefenseOpen] = React.useState(false);
-  const [islandOpen, setIslandOpen] = React.useState(false);
   React.useEffect(() => {
-    onDefenseFullChange?.(defenseOpen || islandOpen);
+    onDefenseFullChange?.(defenseOpen);
     return () => onDefenseFullChange?.(false);
-  }, [defenseOpen, islandOpen, onDefenseFullChange]);
+  }, [defenseOpen, onDefenseFullChange]);
   const [folder, setFolder] = React.useState<'arcade' | 'survival' | null>(
     () => (selectedGame ? 'arcade' : null),
   );
-  const [survivalInterest, setSurvivalInterest] = React.useState<boolean>(() => {
-    try { return localStorage.getItem('myanrena_survival_interest') === '1'; } catch { return false; }
-  });
   const [dailyOpen, setDailyOpen] = React.useState(false);
   const [shopOpen, setShopOpen] = React.useState(false);
   const [playerHappy, setPlayerHappy] = React.useState(false);
@@ -146,11 +141,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const isMy = lang === 'my';
   const onlineCount = onlinePlayers.filter((player) => player?.online).length;
   const totalRooms = Array.isArray(openRooms) ? openRooms.length : 0;
-
-  if (islandOpen) return (
-    <IslandSurvival lang={lang} onBack={() => setIslandOpen(false)}
-      onWallet={onWallet} onNotify={onNotify} />
-  );
 
   if (defenseOpen) return (
     <VillageDefense lang={lang} onBack={() => setDefenseOpen(false)}
@@ -336,7 +326,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> Survival</h2>
-              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၂ ခု' : '2 games'}</span>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၁ ခု' : '1 game'}</span>
             </div>
             <div className="hall-survival-stage" aria-hidden="true">
               <span className="hall-survival-moon" />
@@ -360,37 +350,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <small>{isMy ? 'ညတိုင်း ရွာကို ကာကွယ်ပါ' : 'Defend the village each night'}</small>
                 <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
               </button>
-              <button type="button" className="hall-survival-card" data-survival-game="island-survival"
-                aria-label={isMy ? 'ကျွန်းပေါ် ရှင်သန်ရေး ကစားမည်' : 'Play Island Survival'}
-                onClick={() => { pressFeedback(); setIslandOpen(true); }}>
-                <span className="is-emoji" aria-hidden="true">🏝️</span>
-                {isMy ? 'ကျွန်းပေါ် ရှင်သန်ရေး' : 'Island Survival'}
-                <small>{isMy ? 'စုဆောင်း၊ စား၊ သောက်၊ ရှင်သန်ပါ' : 'Gather, eat, drink, survive'}</small>
-                <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
-              </button>
             </div>
-            <div className="hall-survival-teasers" aria-hidden="true">
-              {[0].map((i) => (
-                <span key={i} className="hall-survival-teaser">
-                  <Lock className="h-5 w-5" />
-                  <span>???</span>
-                </span>
-              ))}
-            </div>
-            <button type="button"
-              className={`hall-survival-notify ${survivalInterest ? 'is-on' : ''}`}
-              aria-pressed={survivalInterest}
-              onClick={() => {
-                pressFeedback();
-                const next = !survivalInterest;
-                setSurvivalInterest(next);
-                try { localStorage.setItem('myanrena_survival_interest', next ? '1' : '0'); } catch { /* ignore */ }
-                if (next) soundEngine.playNotify();
-              }}>
-              {survivalInterest
-                ? <><Check className="h-5 w-5" /> {isMy ? 'စာရင်းသွင်းပြီး — ထွက်လျှင် အသိပေးမည်' : 'You’re on the list — we’ll let you know'}</>
-                : <><BellRing className="h-5 w-5" /> {isMy ? 'ထွက်လျှင် အသိပေးပါ' : 'Notify Me'}</>}
-            </button>
           </div>
         )}
 
