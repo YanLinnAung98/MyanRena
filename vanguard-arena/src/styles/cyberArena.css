@@ -4718,3 +4718,39 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 .vd5-statline{width:100%;text-align:center;font-size:.68rem;color:#cfe3ff;font-weight:600}
 .vd3-tutorial{top:12.2rem!important}
 .vd5-gate-label{font-size:.55rem}
+
+/* ===== Village Defense v7: bigger world, curved roads, decks, square grid ===== */
+.vd7-roads{position:absolute;left:0;top:0;pointer-events:none;z-index:4;overflow:visible;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.vd7-deck{position:absolute;transform:translate(-50%,-50%) rotateX(38deg);pointer-events:none;
+  border-radius:6px;overflow:hidden;
+  background:linear-gradient(180deg,#8a6a42,#66492a);
+  border:2px solid #3d2a16;
+  box-shadow:0 12px 16px rgba(0,0,0,.6),0 5px 0 #2e2012,inset 0 2px 0 rgba(255,220,170,.4),inset 0 -7px 0 rgba(0,0,0,.4)}
+.vd7-deck i{display:block;height:25%;border-bottom:2px solid rgba(45,30,15,.75);
+  background:linear-gradient(90deg,rgba(255,214,160,.16),transparent 30%,rgba(0,0,0,.18) 75%)}
+.vd7-deck i:last-child{border-bottom:none}
+/* square grid cells ONLY in build mode (ML old tower-defense style) */
+.vd5-pad i{border-radius:5px!important;border:2px solid rgba(163,230,53,.95)!important;
+  width:82%!important;height:88%!important;
+  background:rgba(101,163,13,.34)!important;
+  box-shadow:0 0 0 1px rgba(20,40,10,.65),0 0 14px rgba(163,230,53,.5),inset 0 0 12px rgba(163,230,53,.35)!important;
+  animation:vd7GridIn .22s ease both}
+.vd5-slot.is-beside .vd5-pad i{border-color:rgba(246,183,60,.98)!important;
+  background:rgba(217,119,6,.30)!important;
+  box-shadow:0 0 0 1px rgba(60,35,5,.65),0 0 14px rgba(246,183,60,.55),inset 0 0 12px rgba(246,183,60,.35)!important}
+.vd5-slot.is-preview .vd5-pad i{border-color:#fff7e0!important;background:rgba(255,233,168,.5)!important}
+.vd5-slot.has-defense .vd5-pad{display:none}
+@keyframes vd7GridIn{from{opacity:0;transform:translate(-50%,-50%) scale(.55)}
+  to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.vd7-minimap{position:absolute;right:.55rem;top:16%;width:3.4rem;height:4.6rem;z-index:470;
+  border-radius:.55rem;background:rgba(8,16,38,.78);border:1px solid rgba(246,183,60,.55);
+  box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none;overflow:hidden}
+.vd7-mm-gate{position:absolute;width:.5rem;height:.5rem;border-radius:2px;transform:translate(-50%,-50%);
+  background:#f6b73c;box-shadow:0 0 7px rgba(246,183,60,.9)}
+.vd7-mm-gate.is-closed{background:#64748b;box-shadow:none}
+.vd7-mm-tree{position:absolute;width:.55rem;height:.55rem;border-radius:50%;transform:translate(-50%,-50%);
+  background:#4ade80;box-shadow:0 0 8px rgba(74,222,128,.9)}
+.vd7-mm-view{position:absolute;border:1.5px solid rgba(255,247,224,.9);border-radius:3px;
+  background:rgba(255,247,224,.08)}
+@media (prefers-reduced-motion:reduce){.vd5-pad i{animation:none!important}}
