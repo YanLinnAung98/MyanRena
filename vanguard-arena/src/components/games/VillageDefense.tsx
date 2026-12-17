@@ -18,7 +18,7 @@ import {
   type DefenseType, type EnemyType, type GateId, type VdState,
 } from '../../games/villageDefense.ts';
 import { MotionCharacter, PlayerCharacter } from '../CharacterSprites.tsx';
-import bgImg from '../../assets/characters/vd2-bg.svg';
+import bgImg from '../../assets/characters/vd8-map.svg';
 import boarSheet from '../../assets/characters/vd3-boar-walk.svg';
 import monkeySheet from '../../assets/characters/vd3-monkey-walk.svg';
 import thiefSheet from '../../assets/characters/vd3-thief-walk.svg';
@@ -66,61 +66,35 @@ const TrapArt: React.FC<{ className?: string; style?: React.CSSProperties }> = (
     <circle cx="50" cy="52" r="5" fill="#f6b73c" stroke="#8a6f4d" strokeWidth="1.6" />
   </svg>
 );
-const BG_ASPECT = 960 / 1680;
+const BG_ASPECT = 1152 / 2016; /* v8 painted map (Yan design asset) */
 /* v7: village world is larger than the phone screen; camera pans/zooms over it */
-const WORLD_SCALE = 1.5;
-/* wooden village gate drawn in code: posts, roof, doors open/closed */
-const GateArt: React.FC<{ open: boolean; className?: string; style?: React.CSSProperties }> = ({ open, className, style }) => (
-  <svg className={className} style={style} viewBox="0 0 120 104" aria-hidden="true">
-    <ellipse cx="60" cy="98" rx="52" ry="7" fill="rgba(0,0,0,.5)" />
-    <path d="M6 34 L60 8 L114 34 L104 42 L60 20 L16 42 Z" fill="#5b3a22" stroke="#3d2716" strokeWidth="2" />
-    <path d="M14 40 L60 18 L106 40" fill="none" stroke="#d8b98a" strokeWidth="2.4" />
-    <rect x="16" y="38" width="9" height="58" rx="2" fill="#6f4a2c" stroke="#45301c" strokeWidth="1.6" />
-    <rect x="95" y="38" width="9" height="58" rx="2" fill="#6f4a2c" stroke="#45301c" strokeWidth="1.6" />
-    <rect x="14" y="50" width="92" height="7" fill="#7c5636" stroke="#45301c" strokeWidth="1.4" />
-    {open ? (
-      <>
-        <path d="M25 57 L8 66 L8 96 L25 96 Z" fill="#8a6238" stroke="#45301c" strokeWidth="1.6" />
-        <path d="M95 57 L112 66 L112 96 L95 96 Z" fill="#8a6238" stroke="#45301c" strokeWidth="1.6" />
-        <circle cx="20" cy="46" r="4.5" fill="#ffd98a" /><circle cx="100" cy="46" r="4.5" fill="#ffd98a" />
-      </>
-    ) : (
-      <>
-        {[27, 40, 53, 66, 79].map((x) => (
-          <rect key={x} x={x} y="57" width="11" height="39" fill="#7c5636" stroke="#45301c" strokeWidth="1.4" />
-        ))}
-        <rect x="25" y="70" width="70" height="7" fill="#5b3a22" stroke="#3d2716" strokeWidth="1.4" />
-        <rect x="52" y="76" width="16" height="13" rx="3" fill="#3a3f4a" stroke="#c9a86a" strokeWidth="1.8" />
-        <circle cx="60" cy="82" r="3" fill="#c9a86a" />
-      </>
-    )}
-  </svg>
-);
+const WORLD_SCALE = 1.65;
 const GATE_POS: Record<GateId, { x: number; y: number; w: number; labelMy: string; labelEn: string }> = {
-  bottom: { x: 0.330, y: 0.850, w: 0.175, labelMy: 'တောင်ဂိတ်', labelEn: 'South Gate' },
-  tl: { x: 0.175, y: 0.155, w: 0.150, labelMy: 'အနောက်မြောက်ဂိတ်', labelEn: 'NW Gate' },
-  tr: { x: 0.825, y: 0.170, w: 0.150, labelMy: 'အရှေ့မြောက်ဂိတ်', labelEn: 'NE Gate' },
+  bottom: { x: 0.450, y: 0.965, w: 0.175, labelMy: 'တောင်ဂိတ်', labelEn: 'South Gate' },
+  tl: { x: 0.090, y: 0.065, w: 0.150, labelMy: 'အနောက်မြောက်ဂိတ်', labelEn: 'NW Gate' },
+  tr: { x: 0.910, y: 0.060, w: 0.150, labelMy: 'အရှေ့မြောက်ဂိတ်', labelEn: 'NE Gate' },
 };
 
 /* Painted paths in bg fractions (x right, y down), spawn → village center. */
 type Pt = { x: number; y: number };
 const PATHS: Record<string, Pt[]> = {
   tl: [
-    { x: -0.02, y: 0.085 }, { x: 0.06, y: 0.115 }, { x: 0.145, y: 0.135 },
-    { x: 0.205, y: 0.175 }, { x: 0.185, y: 0.235 }, { x: 0.235, y: 0.290 },
-    { x: 0.205, y: 0.355 }, { x: 0.275, y: 0.410 }, { x: 0.365, y: 0.445 },
-    { x: 0.425, y: 0.458 },
+    { x: 0.090, y: 0.090 }, { x: 0.150, y: 0.130 }, { x: 0.120, y: 0.180 },
+    { x: 0.160, y: 0.230 }, { x: 0.200, y: 0.280 }, { x: 0.170, y: 0.330 },
+    { x: 0.250, y: 0.365 }, { x: 0.370, y: 0.365 }, { x: 0.450, y: 0.335 },
   ],
   tr: [
-    { x: 1.02, y: 0.095 }, { x: 0.94, y: 0.125 }, { x: 0.855, y: 0.150 },
-    { x: 0.795, y: 0.195 }, { x: 0.825, y: 0.255 }, { x: 0.765, y: 0.315 },
-    { x: 0.805, y: 0.375 }, { x: 0.700, y: 0.425 }, { x: 0.598, y: 0.449 },
-    { x: 0.512, y: 0.458 },
+    { x: 0.910, y: 0.085 }, { x: 0.840, y: 0.130 }, { x: 0.820, y: 0.180 },
+    { x: 0.880, y: 0.230 }, { x: 0.800, y: 0.280 }, { x: 0.740, y: 0.325 },
+    { x: 0.650, y: 0.345 }, { x: 0.580, y: 0.325 },
   ],
   bottom: [
-    { x: 0.255, y: 1.01 }, { x: 0.285, y: 0.925 }, { x: 0.360, y: 0.845 },
-    { x: 0.330, y: 0.765 }, { x: 0.420, y: 0.705 }, { x: 0.395, y: 0.625 },
-    { x: 0.475, y: 0.560 }, { x: 0.445, y: 0.500 }, { x: 0.454, y: 0.464 },
+    { x: 0.450, y: 0.995 }, { x: 0.500, y: 0.940 }, { x: 0.420, y: 0.895 },
+    { x: 0.280, y: 0.865 }, { x: 0.170, y: 0.825 }, { x: 0.150, y: 0.765 },
+    { x: 0.240, y: 0.715 }, { x: 0.220, y: 0.655 }, { x: 0.300, y: 0.605 },
+    { x: 0.480, y: 0.585 }, { x: 0.680, y: 0.615 }, { x: 0.830, y: 0.575 },
+    { x: 0.780, y: 0.500 }, { x: 0.600, y: 0.460 }, { x: 0.440, y: 0.420 },
+    { x: 0.380, y: 0.375 }, { x: 0.460, y: 0.340 },
   ],
 };
 /* lane → path + lateral side (-1/+1); two lanes share TL and bottom paths */
@@ -139,42 +113,16 @@ const LANES: { path: string; side: number }[] = [
    (x 0.16–0.82) and above the dock (y ≤ 0.76) so all 35 stay tappable
    on phone, small and PC viewports without clamping. */
 const SLOT_POS: Pt[][] = [
-  /* lane 0 — TL path west: plaza / dirt / path-edge grass */
-  [
-    { x: 0.325, y: 0.452 }, { x: 0.245, y: 0.420 }, { x: 0.205, y: 0.365 },
-    { x: 0.215, y: 0.315 }, { x: 0.200, y: 0.238 }, { x: 0.150, y: 0.185 },
-    { x: 0.150, y: 0.185 },
-  ],
-  /* lane 1 — TR path east: plaza / dirt corridor / grass */
-  [
-    { x: 0.578, y: 0.464 }, { x: 0.678, y: 0.448 }, { x: 0.775, y: 0.395 },
-    { x: 0.845, y: 0.360 }, { x: 0.830, y: 0.270 }, { x: 0.855, y: 0.210 },
-    { x: 0.855, y: 0.210 },
-  ],
-  /* lane 2 — bottom path west: plaza / dirt / gate grass */
-  [
-    { x: 0.395, y: 0.490 }, { x: 0.405, y: 0.560 }, { x: 0.395, y: 0.630 },
-    { x: 0.335, y: 0.710 }, { x: 0.315, y: 0.750 }, { x: 0.315, y: 0.750 },
-    { x: 0.315, y: 0.750 },
-  ],
-  /* lane 3 — TL inner only (outer ground is banyan canopy / hall roof) */
-  [
-    { x: 0.470, y: 0.450 }, { x: 0.380, y: 0.408 }, { x: 0.325, y: 0.350 },
-    { x: 0.325, y: 0.350 }, { x: 0.325, y: 0.350 }, { x: 0.325, y: 0.350 },
-    { x: 0.325, y: 0.350 },
-  ],
-  /* lane 4 — bottom path east: dirt / grass inside fence */
-  [
-    { x: 0.535, y: 0.500 }, { x: 0.545, y: 0.565 }, { x: 0.540, y: 0.635 },
-    { x: 0.505, y: 0.695 }, { x: 0.465, y: 0.750 }, { x: 0.465, y: 0.750 },
-    { x: 0.465, y: 0.750 },
-  ],
+  [{ x: 0.482, y: 0.482 }, { x: 0.252, y: 0.329 }, { x: 0.252, y: 0.329 }, { x: 0.252, y: 0.179 }, { x: 0.252, y: 0.179 }, { x: 0.082, y: 0.129 }, { x: 0.082, y: 0.129 }],
+  [{ x: 0.482, y: 0.482 }, { x: 0.662, y: 0.329 }, { x: 0.662, y: 0.329 }, { x: 0.882, y: 0.264 }, { x: 0.882, y: 0.264 }, { x: 0.722, y: 0.199 }, { x: 0.722, y: 0.199 }],
+  [{ x: 0.092, y: 0.419 }, { x: 0.092, y: 0.529 }, { x: 0.322, y: 0.594 }, { x: 0.092, y: 0.669 }, { x: 0.292, y: 0.749 }, { x: 0.312, y: 0.889 }, { x: 0.312, y: 0.889 }],
+  [{ x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }, { x: 0.482, y: 0.482 }],
+  [{ x: 0.862, y: 0.469 }, { x: 0.682, y: 0.539 }, { x: 0.492, y: 0.799 }, { x: 0.842, y: 0.809 }, { x: 0.692, y: 0.889 }, { x: 0.692, y: 0.889 }, { x: 0.692, y: 0.889 }],
 ];
 /* only these pads exist on screen — every one hand-checked on painted
    ground (never roof / canopy / water / under the dock) */
 const EXPOSED_SLOTS: Record<number, number[]> = {
-  0: [0, 1, 2, 3, 4, 5], 1: [0, 1, 2, 3, 4, 5], 2: [0, 1, 2, 3, 4],
-  3: [0, 1, 2], 4: [0, 1, 2, 3, 4],
+  0: [1, 3, 5], 1: [1, 3, 5], 2: [0, 1, 2, 3, 4, 5], 3: [], 4: [0, 1, 2, 3, 4],
 };
 
 /* Catmull-Rom spline through the painted-path waypoints, arclength
@@ -270,7 +218,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   }, []);
   const resetCam = React.useCallback(() => {
     const { w, h } = stageDims.current;
-    setCam(clampCam({ s: 0.74, x: (w - w * WORLD_SCALE * 0.74) / 2, y: (h - h * WORLD_SCALE * 0.74) / 2 }));
+    setCam(clampCam({ s: 0.74, x: (w - w * WORLD_SCALE * 0.74) / 2, y: -h * 0.10 }));
   }, [clampCam]);
   const zoomBy = React.useCallback((factor: number, cx?: number, cy?: number) => {
     setCam((c) => {
@@ -377,12 +325,12 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const geom = () => {
     const w = stageDims.current.w * WORLD_SCALE;
     const h = stageDims.current.h * WORLD_SCALE;
-    const scale = Math.max(w / 960, h / 1680);
-    const bw = 960 * scale; const bh = 1680 * scale;
+    const scale = Math.max(w / 1152, h / 2016);
+    const bw = 1152 * scale; const bh = 2016 * scale;
     return { w, h, bgW: bw, bgH: bh, offX: (w - bw) / 2, offY: (h - bh) / 2 };
   };
   const toPx = (pt: Pt) => { const g = geom(); return { x: g.offX + pt.x * g.bgW, y: g.offY + pt.y * g.bgH }; };
-  const lanePos = (lane: number, x: number, lateral: number) => {
+  const lanePos = (lane: number, x: number, lateral: number, exact = false) => {
     const g = geom();
     const def = LANES[lane];
     const { pt, dir } = pathPoint(def.path, progressOf(x));
@@ -390,7 +338,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
     const dl = Math.hypot(dpx.x, dpx.y) || 1;
     const perp = { x: -dpx.y / dl, y: dpx.x / dl };
     const base = toPx(pt);
-    const off = (def.side * 0.011 + lateral) * g.bgW;
+    const off = ((exact ? 0 : def.side * 0.011) + lateral) * g.bgW;
     return {
       x: base.x + perp.x * off, y: base.y + perp.y * off,
       dirX: dpx.x / dl, dirY: dpx.y / dl, bgY: pt.y,
@@ -406,7 +354,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   };
   /* fences stand ON the path they block; other defenses beside it */
   const defPos = (type: DefenseType, lane: number, col: number) =>
-    type === 'fence' || type === 'trap' ? lanePos(lane, col + 0.55, 0) : slotPos(lane, col);
+    type === 'fence' || type === 'trap' ? lanePos(lane, col + 0.55, 0, true) : slotPos(lane, col);
   const pxPerCell = (lane: number) => (pathLenFrac(LANES[lane].path) / BG_ASPECT) * geom().bgW / 8.05;
   const sheetStyle = (sheet: string, frame: number, frames: number): React.CSSProperties => ({
     backgroundImage: `url(${sheet})`,
@@ -507,7 +455,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         window.setTimeout(() => setBanner(null), 2400);
       }
       for (const leak of events.leaks) {
-        const pos = lanePos(leak.lane, 0.3, 0);
+        const pos = toPx({ x: 0.520, y: 0.305 });
+        spawnParticles(pos.x, pos.y - 60, 16, ['#4ade80', '#22c55e', '#a3e635', '#f6b73c'], 70, 4.2);
         addFloater(pos.x, pos.y - 52, `-${leak.damage} ❤️`, 'hp');
         spawnParticles(pos.x, pos.y - 16, 12, ['#fb7185', '#f43f5e', '#ffe9a8'], 66, 4.4);
         setLeakPulse((n) => n + 1);
@@ -673,7 +622,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   return (
     <section className="vd2-screen" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
       <h1 className="vd2-sr">{isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}</h1>
-      <div className="vd2-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${bgImg})` }} />
+      <div className="vd2-backdrop" aria-hidden="true" />
       <div className="vd2-stage" ref={stageRef} data-vd-board data-vd-zoom={cam.s.toFixed(2)}
         onWheel={(e) => { zoomBy(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - stageRef.current!.getBoundingClientRect().left, e.clientY - stageRef.current!.getBoundingClientRect().top); }}
         onPointerDown={(e) => {
@@ -712,42 +661,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           style={{ transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})` }}>
         <img className="vd2-bg" src={bgImg} alt="" draggable={false} aria-hidden="true"
           style={{ width: bgW, height: bgH, left: offX, top: offY }} />
-        <span className="vd2-vignette" aria-hidden="true" />
-        {/* v7 curved village roads: warm dirt ribbons, distinct from decks */}
-        <svg className="vd7-roads" width={geom().w} height={geom().h} aria-hidden="true" data-vd-roads>
-          {(['tl', 'tr', 'bottom'] as const).map((key) => {
-            const d = splineOf(key).pts.map((pt, i) => {
-              const px = toPx(pt);
-              return `${i === 0 ? 'M' : 'L'}${px.x.toFixed(1)} ${px.y.toFixed(1)}`;
-            }).join(' ');
-            return (
-              <g key={key} fill="none" strokeLinecap="round" strokeLinejoin="round">
-                <path d={d} stroke="rgba(30,20,12,.9)" strokeWidth={bgW * 0.078} />
-                <path d={d} stroke="#6e5136" strokeWidth={bgW * 0.068} />
-                <path d={d} stroke="#856243" strokeWidth={bgW * 0.054} />
-                <path d={d} stroke="#9c764e" strokeWidth={bgW * 0.030} opacity=".8" />
-                <path d={d} stroke="rgba(255,233,190,.5)" strokeWidth={3}
-                  strokeDasharray="2 16" />
-              </g>
-            );
-          })}
-        </svg>
-        {/* v7 roadside wooden platforms: raised decks, empty space reserved.
-            No slot shapes here — square grid appears only in build mode. */}
-        {Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => {
-          const lane = Number(laneS);
-          return cols.map((col) => {
-            const pos = slotPos(lane, col);
-            const w = 0.096 * bgW * depthScale(pos.bgY);
-            return (
-              <span key={`deck-${lane}-${col}`} className="vd7-deck" aria-hidden="true" data-vd-deck
-                style={{ left: pos.x, top: pos.y, width: w, height: w * 0.62,
-                  zIndex: 6 + Math.round(pos.y / 4) }}>
-                <i /><i /><i /><i />
-              </span>
-            );
-          });
-        })}
+        
+        {/* v8: roads + platforms are painted into the map art */}
         {Array.from({ length: 14 }, (_, i) => (
           <span key={i} className="vd2-firefly" aria-hidden="true"
             style={{
@@ -756,6 +671,15 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             }} />
         ))}
 
+        {/* central tree = core: enemies attack it, HP visible on the tree */}
+        {(() => { const tp = toPx({ x: 0.520, y: 0.305 }); return (
+          <span key={leakPulse} className={`vd8-tree-core ${leakPulse ? 'is-hit' : ''}`} data-vd-tree-core
+            data-vd-tree-hp={st.villageHp} aria-hidden="true"
+            style={{ left: tp.x, top: tp.y, zIndex: 300 }}>
+            <span className="vd8-tree-label">{isMy ? 'အပင်ကြီး' : 'Great Tree'}</span>
+            <span className="vd8-tree-bar"><i style={{ width: `${Math.max(0, st.villageHp / 20) * 100}%` }} /></span>
+            <span className="vd8-tree-hearts">{'❤️'.repeat(Math.max(0, Math.ceil(st.villageHp / 4)))}</span>
+          </span> ); })()}
         {/* village gates: open by night level, closed gates locked */}
         {(Object.keys(GATE_POS) as GateId[]).map((g) => {
           const gp = GATE_POS[g];
@@ -766,7 +690,6 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             <span key={g} className={`vd5-gate ${open ? 'is-open' : 'is-closed'}`} data-vd-gate={g}
               data-vd-gate-open={open ? '1' : '0'} aria-hidden="true"
               style={{ left: pos.x, top: pos.y, width: w, zIndex: 8 + Math.round(pos.y / 4) }}>
-              <GateArt open={open} className="vd5-gate-art" />
               <span className="vd5-gate-label">
                 {open ? (isMy ? gp.labelMy : gp.labelEn) : <><Lock className="h-3 w-3" aria-hidden="true" /> {isMy ? gp.labelMy : gp.labelEn}</>}
               </span>
@@ -793,7 +716,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 : selected ?? 'lantern';
               const onRoad = isOnRoadType(buildType);
               const pos = d ? defPos(d.type, lane, col) : defPos(buildType, lane, col);
-              const w = Math.max(62, 0.088 * bgW * depthScale(pos.bgY));
+              const w = Math.max(72, 0.135 * bgW * depthScale(pos.bgY));
               const isPreview = preview?.lane === lane && preview?.col === col;
               return (
                 <button key={`${lane}-${col}`} type="button"
@@ -1060,7 +983,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             <span key={g} className={`vd7-mm-gate ${gatesForNight(st.night).includes(g) ? 'is-open' : 'is-closed'}`}
               style={{ left: `${GATE_POS[g].x * 100}%`, top: `${GATE_POS[g].y * 100}%` }} />
           ))}
-          <span className="vd7-mm-tree" style={{ left: '47%', top: '46%' }} />
+          <span className="vd7-mm-tree" style={{ left: '52%', top: '30%' }} />
           <span className="vd7-mm-view" style={{
             left: `${Math.max(0, -cam.x / (stage.w * WORLD_SCALE * cam.s)) * 100}%`,
             top: `${Math.max(0, -cam.y / (stage.h * WORLD_SCALE * cam.s)) * 100}%`,
@@ -1162,8 +1085,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         {phase === 'build' && !tutorialDone && st.defenses.length === 0 && !preview && (
           <div className="vd3-tutorial" role="status">
             {isMy
-              ? '① ကတ်ရွေးပါ ② လေးထောင့်အကွက်ကို နှိပ်ပါ ③ ဆောက်မည် နှိပ်ပါ'
-              : '① Pick a card ② Tap a square cell ③ Tap Build'}
+              ? 'ရန်သူတွေ အပင်ကြီးဆီ လာတိုက်မယ် — လမ်းပေါ် အတားအဆီး၊ လမ်းဘေး ကာကွယ်မှု ချပါ'
+              : 'Enemies attack the Great Tree — block roads, build beside them'}
           </div>
         )}
         {moveFrom !== null && (
@@ -1198,7 +1121,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         {/* HUD */}
         <div className="vd2-hud-top">
           <span className="vd2-pill" data-vd-hp
-            aria-label={isMy ? `ည ${st.night}၊ ရွာ အသက် ${st.villageHp}` : `Night ${st.night}, village HP ${st.villageHp}`}>
+            aria-label={isMy ? `ည ${st.night}၊ အပင်ကြီး အသက် ${st.villageHp}` : `Night ${st.night}, Great Tree HP ${st.villageHp}`}>
             <Moon className="h-4 w-4 text-amber-200" aria-hidden="true" />
             <b className="tabular-nums">{st.night}</b>
             <span className="vd2-pill-sep" aria-hidden="true" />
@@ -1353,7 +1276,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               <li>{isMy ? 'လေးထောင့်အကွက်တွေ ပေါ်လာမည် — အကွက်တစ်ခုကို နှိပ်ပါ၊ ပုံရိပ်နဲ့ ပစ်ခတ်နိုင်တဲ့ အကွာအဝေး ပေါ်လာမည်' : 'Square grid cells appear — tap a cell for a ghost preview and its range ring'}</li>
               <li>{isMy ? '“ဆောက်မည်” နှိပ်ပါ (နေရာကို ထပ်နှိပ်ရင်လည်း ဆောက်မည်)' : 'Tap Build (or tap the pad again)'}</li>
               <li>{isMy ? 'ဆောက်ထားတာကို နှိပ်ရင် ရောင်းလို့/ရွှေ့လို့ ရသည်' : 'Tap a built defense to sell or move it'}</li>
-              <li>{isMy ? 'ည စတင်ပြီး ရန်သူတွေ ရွာထဲ မဝင်အောင် ကာကွယ်ပါ။ ရန်သူ သတ်တိုင်း သစ်သား ရသည်' : 'Start the night and stop enemies reaching the village. Kills earn wood'}</li>
+              <li>{isMy ? 'ရန်သူတွေ လမ်းအတိုင်း အလယ်အပင်ကြီးဆီ လာတိုက်မယ် — အပင်ဆီ မရောက်အောင် လမ်းပေါ် အတားအဆီးချပြီး ကာကွယ်ပါ။ အပင် အသက် ၀ ဖြစ်ရင် ရှုံးမည်' : 'Enemies follow roads to attack the Great Tree — block them before they reach it. Tree HP 0 = defeat'}</li>
             </ol>
             <ol className="vd3-help-steps">
               <li>{isMy ? 'ဆောက်ထားတာကို နှိပ်ပြီး သစ်သားနဲ့ အဆင့် ၃ အထိ မြှင့်နိုင်သည်' : 'Tap a built defense to upgrade it to Lv.3 with wood'}</li>

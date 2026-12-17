@@ -208,3 +208,15 @@ test('Lv3 branch: power multiplies damage, range adds reach', () => {
   upgradePlacedDefense(st2, d2.id, 'range');
   assert.equal(d2.branch, 'range');
 });
+test('enemy reaching central tree damages tree HP; road fence stops it first', () => {
+  const s = freshVdState(1, LEVELS); s.spawnQueue = [];
+  s.enemies.push({ id: 98, type: 'boar', lane: 2, x: 0.4, hp: 999, maxHp: 999, speed: 0.52, flash: 0 });
+  for (let i = 0; i < 60 && s.enemies.length; i++) stepVd(s, 0.05);
+  assert.equal(s.villageHp, 18, 'tree HP drained by boar (damage 2)');
+  const s2 = freshVdState(1, LEVELS); s2.spawnQueue = [];
+  placeDefense(s2, 'fence', 2, 2);
+  s2.enemies.push({ id: 97, type: 'boar', lane: 2, x: 3.1, hp: 9999, maxHp: 9999, speed: 0.52, flash: 0 });
+  for (let i = 0; i < 40; i++) stepVd(s2, 0.05);
+  assert.equal(s2.villageHp, 20, 'tree untouched behind road obstacle');
+  assert.ok(s2.enemies[0].blocked, 'enemy attacking blocking fence');
+});

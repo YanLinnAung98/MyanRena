@@ -4754,3 +4754,13 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 .vd7-mm-view{position:absolute;border:1.5px solid rgba(255,247,224,.9);border-radius:3px;
   background:rgba(255,247,224,.08)}
 @media (prefers-reduced-motion:reduce){.vd5-pad i{animation:none!important}}
+
+/* ===== Village Defense v8: painted map, tree core ===== */
+.vd8-tree-core{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.vd8-tree-label{padding:.05rem .5rem;border-radius:999px;background:rgba(8,26,16,.85);border:1px solid rgba(74,222,128,.65);color:#bbf7d0;font-size:.62rem;font-weight:800;white-space:nowrap;text-shadow:0 1px 2px #000}
+.vd8-tree-bar{width:5.2rem;height:.5rem;border-radius:999px;background:rgba(0,0,0,.65);border:1px solid rgba(187,247,208,.7);overflow:hidden}
+.vd8-tree-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#a3e635);transition:width .35s ease}
+.vd8-tree-hearts{font-size:.55rem;letter-spacing:1px;text-shadow:0 1px 3px #000}
+.vd8-tree-core.is-hit{animation:vd8TreeShake .5s ease}
+@keyframes vd8TreeShake{0%,100%{transform:translate(-50%,-50%)}20%{transform:translate(calc(-50% - 5px),-50%) rotate(-1.2deg)}45%{transform:translate(calc(-50% + 5px),-50%) rotate(1.2deg)}70%{transform:translate(calc(-50% - 3px),-50%)}}
+@media (prefers-reduced-motion:reduce){.vd8-tree-core.is-hit{animation:none}}
