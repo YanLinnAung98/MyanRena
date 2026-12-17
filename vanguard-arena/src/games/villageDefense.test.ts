@@ -54,10 +54,10 @@ test('undefended enemy leaks and damages village', () => {
 test('fence blocks enemy until destroyed', () => {
   const s = freshVdState(1, LEVELS);
   s.spawnQueue = [];
-  placeDefense(s, 'fence', 1, 3);
+  placeDefense(s, 'fence', 11, 14); /* vd15 road cell, tr road */
   s.enemies.push({ id: 99, type: 'boar', lane: 1, x: 4.1, hp: 9999, maxHp: 9999, speed: 0.52, flash: 0 });
   for (let i = 0; i < 40; i++) stepVd(s, 0.05); // 2s
-  assert.ok(s.enemies[0].x > 3.5, 'enemy held at fence');
+  assert.ok(s.enemies[0].x > 3.3, 'enemy held at fence');
   assert.ok(s.defenses[0].hp < s.defenses[0].maxHp, 'fence took damage');
 });
 
@@ -100,7 +100,7 @@ test('hits and leaks report damage; moveDefense relocates free', () => {
   assert.equal(moveDefense(s, 2, 3, 2, 4), true);
   assert.equal(s.wood, wood);
   assert.equal(moveDefense(s, 2, 4, 2, 4), false);
-  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 4.4, hp: 9999, maxHp: 9999, speed: 0.01, flash: 0 });
+  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 5.6, hp: 9999, maxHp: 9999, speed: 0.01, flash: 0 });
   let hitDamage = 0;
   for (let i = 0; i < 60 && !hitDamage; i++) hitDamage = stepVd(s, 0.05).hits[0]?.damage ?? 0;
   assert.equal(hitDamage, 10);
@@ -115,8 +115,8 @@ test('snare trap damages, roots and spends charges', () => {
   const s = freshVdState(1, { ...LEVELS, trap: 1 });
   s.spawnQueue = [];
   s.wood = 500;
-  assert.equal(placeDefense(s, 'trap', 2, 3), 'ok');
-  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 3.75, hp: 500, maxHp: 500, speed: 0.52, flash: 0 });
+  assert.equal(placeDefense(s, 'trap', 12, 14), 'ok');
+  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 3.45, hp: 500, maxHp: 500, speed: 0.52, flash: 0 });
   const ev = stepVd(s, 0.05);
   assert.equal(ev.trapHits.length, 1);
   assert.equal(ev.trapHits[0].damage, 55);
@@ -214,7 +214,7 @@ test('enemy reaching central tree damages tree HP; road fence stops it first', (
   for (let i = 0; i < 60 && s.enemies.length; i++) stepVd(s, 0.05);
   assert.equal(s.villageHp, 18, 'tree HP drained by boar (damage 2)');
   const s2 = freshVdState(1, LEVELS); s2.spawnQueue = [];
-  placeDefense(s2, 'fence', 2, 2);
+  placeDefense(s2, 'fence', 12, 16);
   s2.enemies.push({ id: 97, type: 'boar', lane: 2, x: 3.1, hp: 9999, maxHp: 9999, speed: 0.52, flash: 0 });
   for (let i = 0; i < 40; i++) stepVd(s2, 0.05);
   assert.equal(s2.villageHp, 20, 'tree untouched behind road obstacle');
@@ -262,7 +262,7 @@ test('vd13: paths stay on map, end at tree, decks unique', () => {
     assert.ok(pts.length >= 16, `${g} dense waypoints`);
     for (const p of pts) assert.ok(p.x > 0.05 && p.x < 0.95 && p.y > 0.05 && p.y <= 1, `${g} waypoint in map`);
     const end = vdPathPoint(g, 1).pt;
-    assert.ok(Math.abs(end.x - 0.5) < 0.01 && Math.abs(end.y - 0.285) < 0.01, `${g} ends at tree`);
+    assert.ok(Math.abs(end.x - 0.5) < 0.01 && Math.abs(end.y - 0.28) < 0.01, `${g} ends at tree`);
     for (let i = 1; i < pts.length; i++) {
       const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
       assert.ok(seg < 0.14, `${g} segment ${i} short enough to follow road (${seg.toFixed(3)})`);
@@ -274,12 +274,12 @@ test('vd13: paths stay on map, end at tree, decks unique', () => {
 });
 test('vd13: road-cell fence blocks, deck defense never blocks, no lane stacking', () => {
   const s = freshVdState(5, LEVELS); s.spawnQueue = []; s.wood = 999;
-  assert.equal(placeDefense(s, 'fence', 12, 3), 'ok', 'road cell lane 12 = bottom road');
+  assert.equal(placeDefense(s, 'fence', 12, 14), 'ok', 'vd15 dense road cell lane 12 = bottom road');
   assert.equal(placeDefense(s, 'lantern', 2, 3), 'ok', 'deck cell same col coexists with road cell');
   s.enemies.push({ id: 1, type: 'boar', lane: 4, x: 3.9, hp: 9999, maxHp: 9999, speed: 0.52, flash: 0 });
   for (let i = 0; i < 60; i++) stepVd(s, 0.05);
   assert.ok(s.enemies[0].blocked, 'enemy attacks road-cell fence');
-  assert.ok(s.enemies[0].x > 3.58, 'enemy stopped at fence cell');
+  assert.ok(s.enemies[0].x > 3.3, 'enemy stopped at fence cell');
   const s2 = freshVdState(1, LEVELS); s2.spawnQueue = []; s2.wood = 999;
   placeDefense(s2, 'hut', 2, 3);
   s2.enemies.push({ id: 2, type: 'boar', lane: 2, x: 3.9, hp: 99999, maxHp: 99999, speed: 0.52, flash: 0 });
@@ -339,5 +339,57 @@ test('vd14: road path samples never cross a deck polygon', () => {
         assert.ok(!inPoly(pt, poly), `${g} path sample ${i} crosses deck ${k} at ${pt.x.toFixed(3)},${pt.y.toFixed(3)}`);
       }
     }
+  }
+});
+
+import { VD_ROAD_CELLS, vdRoadCellX } from './villageDefense.ts';
+test('vd15: road cells cover the whole road, gate to tree, evenly spaced', () => {
+  assert.equal(VD_ROAD_CELLS, 24);
+  assert.ok(vdRoadCellX(0) > 7.5, 'first cell near gate');
+  assert.ok(vdRoadCellX(VD_ROAD_CELLS - 1) < 0.6, 'last cell near tree');
+  let prev = Infinity;
+  for (let c = 0; c < VD_ROAD_CELLS; c++) {
+    const x = vdRoadCellX(c);
+    assert.ok(x < prev, 'cells march toward tree');
+    if (c > 0) assert.ok(prev - x < 0.4, 'dense spacing, no gaps');
+    prev = x;
+  }
+  const st = freshVdState(5, LEVELS);
+  st.wood = 9999;
+  for (const lane of [10, 11, 12]) {
+    for (const col of [0, 7, 15, 23]) {
+      assert.equal(placeDefense(st, 'fence', lane, col), 'ok', `fence lane ${lane} col ${col}`);
+    }
+  }
+  assert.equal(placeDefense(st, 'fence', 12, 24), 'out-of-grid');
+  assert.equal(placeDefense(st, 'fence', 12, 23), 'occupied');
+});
+test('vd15: dense-cell fence blocks and trap triggers on the road', () => {
+  const st = freshVdState(1, LEVELS);
+  st.wood = 9999; st.spawnQueue = [];
+  assert.equal(placeDefense(st, 'fence', 12, 18), 'ok');
+  const fx = vdRoadCellX(18);
+  st.enemies.push({ id: 901, type: 'boar', lane: 2, x: fx + 0.45, hp: 500, maxHp: 500, speed: 0.5, flash: 0, gate: 'bottom' });
+  for (let i = 0; i < 240; i++) stepVd(st, 1 / 60);
+  assert.ok(st.enemies[0].x > fx, 'enemy held behind fence cell');
+  assert.ok(st.defenses[0].hp < st.defenses[0].maxHp, 'enemy attacks fence');
+  const st2 = freshVdState(1, LEVELS);
+  st2.wood = 9999; st2.spawnQueue = [];
+  assert.equal(placeDefense(st2, 'trap', 12, 10), 'ok');
+  st2.enemies.push({ id: 902, type: 'monkey', lane: 2, x: vdRoadCellX(10) + 0.3, hp: 500, maxHp: 500, speed: 0.8, flash: 0, gate: 'bottom' });
+  let trapped = false;
+  for (let i = 0; i < 240 && !trapped; i++) trapped = stepVd(st2, 1 / 60).trapHits.length > 0;
+  assert.ok(trapped, 'trap triggers in dense road cell');
+});
+test('vd15: full nights all gates finish, no stuck enemies', () => {
+  for (const night of [1, 3, 5, 7]) {
+    const st = freshVdState(night, LEVELS);
+    st.wood = 9999;
+    placeDefense(st, 'lantern', 2, 4); placeDefense(st, 'hut', 2, 3);
+    placeDefense(st, 'fence', 12, 14); placeDefense(st, 'trap', 12, 8);
+    let ticks = 0;
+    while (!battleOver(st) && ticks < 60 * 600) { stepVd(st, 1 / 60); ticks++; }
+    assert.ok(battleOver(st), `night ${night} ends (ticks ${ticks})`);
+    assert.equal(st.spawnQueue.length, 0);
   }
 });

@@ -164,7 +164,8 @@ export function enemyHpForNight(type: EnemyType, night: number): number {
 
 export type PlaceResult = 'ok' | 'occupied' | 'no-wood' | 'out-of-grid';
 export function placeDefense(state: VdState, type: DefenseType, lane: number, col: number): PlaceResult {
-  if (!((lane >= 0 && lane < VD_LANES) || vdIsRoadLane(lane)) || col < 0 || col >= VD_COLS) return 'out-of-grid';
+  const colMax = vdIsRoadLane(lane) ? VD_ROAD_CELLS : VD_COLS;
+  if (!((lane >= 0 && lane < VD_LANES) || vdIsRoadLane(lane)) || col < 0 || col >= colMax) return 'out-of-grid';
   if (state.defenses.some((d) => d.lane === lane && d.col === col)) return 'occupied';
   const def = DEFENSES[type];
   if (state.wood < def.cost) return 'no-wood';
@@ -209,26 +210,27 @@ export function placedRangeBonus(d: Defense): number {
 export interface VdPt { x: number; y: number }
 const P = (x: number, y: number): VdPt => ({ x: x / 100, y: y / 100 });
 export const VD_PATHS: Record<GateId, VdPt[]> = {
-  /* vd14: re-measured against the painted map; segments that visibly cut
-     deck/house/grass in the v13 overlay were moved onto the dirt road. */
+  /* vd15: re-measured on a 5% grid overlay of the painted map. The
+     middle east-west road runs at y≈57-61 (south of the centre house),
+     NOT y≈52 through the houses as before. */
   bottom: [
-    P(50, 99.5), P(49, 96), P(48, 92), P(44, 88.5), P(37, 85.5), P(28, 83.5),
-    P(21, 81.5), P(19.5, 77.5), P(22, 73), P(24, 68), P(25.5, 62.5),
-    P(23.5, 59), P(30, 54.8), P(40, 52.8), P(52, 52.2), P(63, 51.7), P(67.5, 51.5),
-    P(72, 52.4), P(78.5, 54.6), P(76.5, 50), P(74, 46),
-    P(72, 45.2), P(62, 44.3), P(54, 43.2), P(46.5, 40), P(43.5, 35.2),
-    P(46, 31), P(50, 28.5),
+    P(50, 99.5), P(49, 95), P(47, 89.5), P(41, 86), P(31, 83), P(23, 80.5),
+    P(20, 76), P(22.5, 70), P(25, 64.5), P(32, 63.8), P(42, 62.8),
+    P(48, 62.3), P(58, 61.6), P(70, 61.5), P(80, 60.5), P(85.5, 56.5),
+    P(81, 53), P(76.5, 49), P(75, 43.5), P(78, 39.8), P(72, 40),
+    P(62, 39.8), P(54, 39.8), P(48, 40.2), P(43.5, 36), P(43.5, 32),
+    P(47, 29), P(50, 27.5),
   ],
   tl: [
-    P(13.5, 9), P(16.5, 11.5), P(19, 14.5), P(17, 17.5), P(13, 20),
-    P(11.5, 23), P(12.5, 26), P(14.5, 29), P(15.5, 32), P(18, 35),
-    P(25, 36.6), P(32, 37), P(39, 35.6), P(43.5, 35.2), P(46, 31), P(50, 28.5),
+    P(13, 9), P(16, 10.5), P(20, 13), P(21, 16.5), P(18, 19.5), P(14, 22),
+    P(12.5, 25), P(13, 28.5), P(15, 32), P(20, 35), P(28, 36), P(36, 35.2),
+    P(42, 34), P(45, 31), P(47.5, 29.5), P(49.5, 27.8),
   ],
   tr: [
-    P(88, 9), P(85.5, 12), P(83.5, 15.5), P(82.5, 19), P(84, 22.5),
-    P(82, 26), P(78.5, 29.5), P(76.5, 33), P(78, 36.5), P(81, 40),
-    P(83.5, 43), P(82, 45.6), P(72, 45.2), P(62, 44.3), P(54, 43.2),
-    P(46.5, 40), P(43.5, 35.2), P(46, 31), P(50, 28.5),
+    P(88, 9), P(85, 12.5), P(83, 16.5), P(85, 20.5), P(86, 24),
+    P(80, 27), P(78, 30.5), P(79.5, 34.5), P(79, 38.5), P(72, 40),
+    P(62, 39.8), P(54, 39.8), P(48, 40.2), P(43.5, 36), P(43.5, 32),
+    P(47, 29), P(50, 27.5),
   ],
 };
 /* vd14: platform deck TOP polygons measured corner-by-corner on the
@@ -265,9 +267,14 @@ export const VD_SLOT_POS: VdPt[][] = [
   [deckCenter('3-0'), deckCenter('3-0'), deckCenter('3-2'), deckCenter('3-2'), deckCenter('3-4'), deckCenter('3-4'), deckCenter('3-4')],
   [deckCenter('4-2'), deckCenter('4-2'), deckCenter('4-2'), deckCenter('4-2'), deckCenter('4-2'), deckCenter('4-5'), deckCenter('4-6')],
 ];
-/* vd13 road cells: fence/trap cells encode lane = 10 + gate lane
-   (0=tl,1=tr,2=bottom), col 0..6 along the road, so a road cell never
-   collides with a platform cell. */
+/* vd15 road cells: fence/trap cells encode lane = 10 + gate lane
+   (0=tl,1=tr,2=bottom). Yan 16:33: cells along the WHOLE road — 24 small
+   diamond cells per gate road, evenly spaced gate→tree, so a road defense
+   can be placed anywhere along the route. col 0 = gate end, 23 = tree end.
+   vdRoadCellX maps a cell to enemy-x units (spawn 8.2 → tree 0.15). */
+export const VD_ROAD_CELLS = 24;
+export const vdRoadCellX = (col: number): number =>
+  7.80 - col * (7.35 / (VD_ROAD_CELLS - 1));
 export const vdRoadLane = (gateLane: number) => 10 + gateLane;
 export const vdIsRoadLane = (lane: number) => lane >= 10 && lane <= 12;
 export const vdGateOfLane = (lane: number): GateId => LANE_GATES[lane % 10];
@@ -308,7 +315,7 @@ export const vdEnemyPos = (lane: number, x: number): VdPt =>
   vdPathPoint(LANE_GATES[lane], vdProgressOf(x)).pt;
 /** defense ground point: fence/trap stand ON the road, others on their deck */
 export const vdDefensePos = (type: DefenseType, lane: number, col: number): VdPt =>
-  isOnRoadType(type) ? vdPathPoint(vdGateOfLane(lane), vdProgressOf(col + 0.55)).pt : VD_SLOT_POS[lane][col];
+  isOnRoadType(type) ? vdPathPoint(vdGateOfLane(lane), vdProgressOf(vdRoadCellX(col))).pt : VD_SLOT_POS[lane][col];
 /** ground distance in map-width fractions, matching the displayed ellipse ring */
 export function vdGroundDist(a: VdPt, b: VdPt): number {
   const dy = ((a.y - b.y) / VD_MAP_ASPECT) / VD_RANGE_ELLIPSE;
@@ -357,7 +364,8 @@ export interface VdEvents {
 
 /** Move a placed defense to an empty slot (build phase, free). */
 export function moveDefense(state: VdState, fromLane: number, fromCol: number, toLane: number, toCol: number): boolean {
-  if (!((toLane >= 0 && toLane < VD_LANES) || vdIsRoadLane(toLane)) || toCol < 0 || toCol >= VD_COLS) return false;
+  const colMax = vdIsRoadLane(toLane) ? VD_ROAD_CELLS : VD_COLS;
+  if (!((toLane >= 0 && toLane < VD_LANES) || vdIsRoadLane(toLane)) || toCol < 0 || toCol >= colMax) return false;
   const d = state.defenses.find((x) => x.lane === fromLane && x.col === fromCol);
   if (!d || state.defenses.some((x) => x.lane === toLane && x.col === toCol)) return false;
   d.lane = toLane; d.col = toCol; d.cooldown = 0;
@@ -455,7 +463,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       continue;
     }
     const trap = state.defenses.find((d) => d.type === 'trap' && vdGateOfLane(d.lane) === LANE_GATES[e.lane]
-      && (d.charges ?? 0) > 0 && Math.abs(e.x - (d.col + 0.55)) <= 0.25 && vdInRange(d, e));
+      && (d.charges ?? 0) > 0 && Math.abs(e.x - vdRoadCellX(d.col)) <= 0.20 && vdInRange(d, e));
     if (trap && (e.trapCd || 0) <= 0 && !e.elite) {
       const dmg = Math.round(DEFENSES.trap.damage * placedMultiplier(trap));
       e.hp -= dmg; e.flash = 0.2; e.rooted = TRAP_ROOT_SECONDS; e.trapCd = 2;
@@ -474,8 +482,9 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     e.slowed = slow > 0;
     /* vd13: ONLY fences block (deck defenses never block the road) */
     const blocker = state.defenses
-      .filter((d) => d.type === 'fence' && vdGateOfLane(d.lane) === LANE_GATES[e.lane] && e.x > d.col + 0.58 && e.x <= d.col + 0.98)
-      .sort((a, b) => b.col - a.col)[0];
+      .filter((d) => d.type === 'fence' && vdGateOfLane(d.lane) === LANE_GATES[e.lane]
+        && e.x > vdRoadCellX(d.col) + 0.04 && e.x <= vdRoadCellX(d.col) + 0.52)
+      .sort((a, b) => vdRoadCellX(b.col) - vdRoadCellX(a.col))[0];
     e.blocked = Boolean(blocker);
     if (blocker) {
       blocker.hp -= ENEMIES[e.type].attackDps * (e.elite ? 1.6 : 1) * dt;
@@ -489,7 +498,8 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     let step = effSpeed * (1 - effSlow) * dt;
     // separation: queue behind the enemy ahead in this lane, never stack
     const ahead = state.enemies
-      .filter((o) => o !== e && LANE_GATES[o.lane] === LANE_GATES[e.lane] && o.x < e.x)
+      .filter((o) => o !== e && o.x < e.x
+        && (LANE_GATES[o.lane] === LANE_GATES[e.lane] || e.x < 2.2)) /* vd15: queues merge near tree, no stacking */
       .sort((a, b) => b.x - a.x)[0];
     if (ahead) step = Math.min(step, Math.max(0, e.x - ahead.x - 0.62));
     e.x -= step;

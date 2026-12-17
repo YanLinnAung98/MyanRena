@@ -15,25 +15,25 @@ import {
   DEFENSES, ENEMIES, LANE_GATES, TRAP_CHARGES, VD_COLS, VD_DECK_POLY, VD_LANES, VD_RANGE_ELLIPSE,
   VD_SLOT_POS, battleOver, freshVdState, gatesForNight,
   isOnRoadType, moveDefense, nightReward, placeDefense, placedMultiplier, placedRangeBonus, placedUpgradeCost,
-  removeDefense, stepVd, upgradePlacedDefense, vdDefenseRadius, vdPathLength, vdPathPoint, vdProgressOf,
+  removeDefense, stepVd, upgradePlacedDefense, vdDefenseRadius, vdPathLength, vdPathPoint, vdProgressOf, VD_ROAD_CELLS, vdRoadCellX,
   type DefenseType, type EnemyType, type GateId, type VdState,
 } from '../../games/villageDefense.ts';
 import { MotionCharacter, PlayerCharacter } from '../CharacterSprites.tsx';
 import bgImg from '../../assets/characters/vd8-map.svg';
-import boarSheet from '../../assets/characters/vd10-boar-walk.svg';
-import monkeySheet from '../../assets/characters/vd10-monkey-walk.svg';
-import thiefSheet from '../../assets/characters/vd10-thief-walk.svg';
-import tigerSheet from '../../assets/characters/vd10-tiger-walk.svg';
-import boarBack from '../../assets/characters/vd10-boar-back.svg';
-import monkeyBack from '../../assets/characters/vd10-monkey-back.svg';
-import thiefBack from '../../assets/characters/vd10-thief-back.svg';
-import tigerBack from '../../assets/characters/vd10-tiger-back.svg';
-import boarFront from '../../assets/characters/vd10-boar-front.svg';
-import monkeyFront from '../../assets/characters/vd10-monkey-front.svg';
-import thiefFront from '../../assets/characters/vd10-thief-front.svg';
-import tigerFront from '../../assets/characters/vd10-tiger-front.svg';
+import boarSheet from '../../assets/characters/vd15-boar-walk.svg';
+import monkeySheet from '../../assets/characters/vd15-monkey-walk.svg';
+import thiefSheet from '../../assets/characters/vd15-thief-walk.svg';
+import tigerSheet from '../../assets/characters/vd15-tiger-walk.svg';
+import boarBack from '../../assets/characters/vd15-boar-back.svg';
+import monkeyBack from '../../assets/characters/vd15-monkey-back.svg';
+import thiefBack from '../../assets/characters/vd15-thief-back.svg';
+import tigerBack from '../../assets/characters/vd15-tiger-back.svg';
+import boarFront from '../../assets/characters/vd15-boar-front.svg';
+import monkeyFront from '../../assets/characters/vd15-monkey-front.svg';
+import thiefFront from '../../assets/characters/vd15-thief-front.svg';
+import tigerFront from '../../assets/characters/vd15-tiger-front.svg';
 import buildingsSheet from '../../assets/characters/vd2-buildings.svg';
-import guardSheet from '../../assets/characters/vd2-guard.svg';
+import guardSheet from '../../assets/characters/vd15-guard.svg';
 
 const ENEMY_SHEET: Record<EnemyType, string> = {
   boar: boarSheet, monkey: monkeySheet, thief: thiefSheet, tiger: tigerSheet,
@@ -46,7 +46,7 @@ const ENEMY_BACK: Record<EnemyType, string> = {
 const ENEMY_FRONT: Record<EnemyType, string> = {
   boar: boarFront, monkey: monkeyFront, thief: thiefFront, tiger: tigerFront,
 };
-const ENEMY_FRAMES = 16; /* vd10: 16-frame interpolated walk cycles, smoother stride */
+const ENEMY_FRAMES = 24; /* vd15: 24-frame walk cycles (side/back/front), stride-matched */
 /* frame canvas aspect (w/h) + display width as fraction of painted-bg width */
 /* night-graded painted sprites (vd9), sized against road width / house doors */
 const ENEMY_ART: Record<EnemyType, { aspect: number; frontAspect: number; w: number }> = {
@@ -283,7 +283,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   };
   /* fences stand ON the path they block; other defenses beside it */
   const defPos = (type: DefenseType, lane: number, col: number) =>
-    type === 'fence' || type === 'trap' ? lanePos(lane % 10, col + 0.55, 0, true) : slotPos(lane, col);
+    type === 'fence' || type === 'trap' ? lanePos(lane % 10, vdRoadCellX(col), 0, true) : slotPos(lane, col);
   const pxPerCell = (lane: number) => vdPathLength(LANE_GATES[lane]) * geom().bgW / 8.05;
   const sheetStyle = (sheet: string, frame: number, frames: number): React.CSSProperties => ({
     backgroundImage: `url(${sheet})`,
@@ -554,7 +554,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const clock = clockRef.current;
 
   return (
-    <section className="vd2-screen vd11-screen vd12-screen vd13-screen vd14-screen" data-vd-version="vd14" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
+    <section className="vd2-screen vd11-screen vd12-screen vd13-screen vd14-screen vd15-screen" data-vd-version="vd15" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
       <h1 className="vd2-sr">{isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}</h1>
       <div className="vd2-backdrop" aria-hidden="true" />
       <div className="vd2-stage" ref={stageRef} data-vd-board data-vd-zoom={cam.s.toFixed(2)}
@@ -646,7 +646,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           </svg>
         )}
 
-        {/* vd14 cell glow layer: deck polygons use each deck's measured
+        {/* vd15 cell glow layer: whole-road diamond cells;: deck polygons use each deck's measured
             top corners (same corner angle as the deck); road cells are
             small diamonds aligned to the road, fully inside road width */}
         {(() => {
@@ -656,7 +656,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           if (bt === null || (phase !== 'build' && phase !== 'battle')) return null;
           const onRoad = isOnRoadType(bt);
           const cells: { lane: number; col: number }[] = onRoad
-            ? [0, 1, 2].flatMap((gl) => (gl === 2 ? [1, 2, 3, 4, 5, 6] : [2, 3, 4, 5, 6]).map((col) => ({ lane: 10 + gl, col })))
+            ? [0, 1, 2].flatMap((gl) => Array.from({ length: VD_ROAD_CELLS }, (_, col) => ({ lane: 10 + gl, col })))
             : Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => cols.map((col) => ({ lane: Number(laneS), col })));
           return (
             <svg className="vd14-polys" width={geom().w} height={geom().h} aria-hidden="true" data-vd-polys>
@@ -666,8 +666,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 const cantAfford = !d && st.wood < DEFENSES[bt].cost;
                 let points: string;
                 if (onRoad) {
-                  const c = lanePos(lane % 10, col + 0.55, 0, true);
-                  const hl = 0.028 * bgW; const hw = 0.017 * bgW;
+                  const c = lanePos(lane % 10, vdRoadCellX(col), 0, true);
+                  const hl = 0.021 * bgW; const hw = 0.0145 * bgW; /* vd15 dense cells stay inside road */
                   const px = -c.dirY; const py = c.dirX;
                   points = [
                     [c.x + c.dirX * hl, c.y + c.dirY * hl],
@@ -711,7 +711,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             /* vd14: fence/trap -> small road-aligned diamond cells on the road;
                lantern/hut/tower -> deck-corner polygon glow (SVG layer) */
             const cells: { lane: number; col: number }[] = onRoad
-              ? [0, 1, 2].flatMap((gl) => (gl === 2 ? [1, 2, 3, 4, 5, 6] : [2, 3, 4, 5, 6]).map((col) => ({ lane: 10 + gl, col })))
+              ? [0, 1, 2].flatMap((gl) => Array.from({ length: VD_ROAD_CELLS }, (_, col) => ({ lane: 10 + gl, col })))
               : Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => cols.map((col) => ({ lane: Number(laneS), col })));
             return cells.map(({ lane, col }) => {
               const d = st.defenses.find((x) => x.lane === lane && x.col === col);
@@ -720,7 +720,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 ? Math.max(34, 0.052 * bgW * depthScale(pos.bgY))
                 : Math.max(58, 0.108 * bgW * depthScale(pos.bgY));
               const isPreview = preview?.lane === lane && preview?.col === col;
-              const roadAngle = onRoad ? Math.atan2(lanePos(lane % 10, col + 0.55, 0, true).dirY, lanePos(lane % 10, col + 0.55, 0, true).dirX) * 180 / Math.PI : 0;
+              const roadAngle = onRoad ? Math.atan2(lanePos(lane % 10, vdRoadCellX(col), 0, true).dirY, lanePos(lane % 10, vdRoadCellX(col), 0, true).dirX) * 180 / Math.PI : 0;
               const cantAfford = !d && st.wood < DEFENSES[bt].cost;
               return (
                 <button key={`${lane}-${col}`} type="button"
@@ -795,7 +795,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const atkStart = guardAtk.current.get(d.id);
           const atkT = atkStart !== undefined ? clock - atkStart : 99;
           const attacking = d.type === 'hut' && atkT < 0.48;
-          const atkFrame = [4, 5, 6, 7][Math.min(3, Math.floor(atkT / 0.12))];
+          const atkFrame = 8 + Math.min(7, Math.floor(atkT / 0.06)); /* vd15 guard 16-frame: 8 walk + 8 attack */
           const target = st.enemies.filter((e) => LANE_GATES[e.lane] === LANE_GATES[d.lane % 10]).sort((a, b) => a.x - b.x)[0];
           const patrol = Math.sin(clock * 0.55 + d.id * 1.7) * 9;
           const patrolDir = Math.cos(clock * 0.55 + d.id * 1.7);
@@ -803,7 +803,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             ? (target ? lanePos(target.lane, target.x, 0).x >= pos.x : patrolDir >= 0)
             : patrolDir >= 0;
           const guardFrame = attacking ? atkFrame
-            : phase === 'battle' ? Math.floor(clock * 6.4 + d.id) % 4 : 0;
+            : phase === 'battle' ? Math.floor(clock * 9.6 + d.id) % 8 : 0;
           const guardBob = attacking || phase !== 'battle' ? 0 : Math.abs(Math.sin(clock * 5.2 * Math.PI / 2 + d.id)) * 1.6;
           const shakeT = defenseShake.current.get(d.id);
           const shaking = shakeT !== undefined && clock - shakeT < 0.22;
@@ -830,7 +830,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                   style={{
                     width: 0.058 * bgW * ds, height: 0.058 * bgW * ds * (294 / 230),
                     transform: `translate(calc(-50% + ${attacking ? patrol * 0.2 : patrol}px), calc(-100% - ${guardBob}px)) scaleX(${guardFacingRight ? 1 : -1})`,
-                    ...sheetStyle(guardSheet, guardFrame, 8),
+                    ...sheetStyle(guardSheet, guardFrame, 16),
                   }} />
               )}
               {d.hp < d.maxHp && (
@@ -886,7 +886,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const attackCycle = (clock * 1.15 + e.id * 0.37) % 1;
           /* attack = 4 distinct strike poses from the cycle, no transform fake */
           const frame = e.blocked
-            ? [2, 6, 10, 14][Math.floor(attackCycle * 4) % 4]
+            ? [3, 9, 15, 21][Math.floor(attackCycle * 4) % 4]
             : Math.floor(stridePhase) % ENEMY_FRAMES;
           /* directional facing along the curved road: back up-screen,
              front down-screen, side across */
