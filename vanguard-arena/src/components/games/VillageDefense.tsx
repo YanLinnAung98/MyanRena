@@ -12,9 +12,10 @@ import { soundEngine } from '../../utils/sound.ts';
 import { grantItem, loadBag } from '../../utils/bag.ts';
 import { recordMission } from '../../utils/daily.ts';
 import {
-  DEFENSES, ENEMIES, TRAP_CHARGES, VD_COLS, VD_LANES, battleOver, freshVdState, gatesForNight,
+  DEFENSES, ENEMIES, LANE_GATES, TRAP_CHARGES, VD_COLS, VD_LANES, VD_RANGE_ELLIPSE,
+  VD_SLOT_POS, battleOver, freshVdState, gatesForNight,
   isOnRoadType, moveDefense, nightReward, placeDefense, placedMultiplier, placedRangeBonus, placedUpgradeCost,
-  removeDefense, stepVd, upgradePlacedDefense,
+  removeDefense, stepVd, upgradePlacedDefense, vdDefenseRadius, vdPathLength, vdPathPoint, vdProgressOf,
   type DefenseType, type EnemyType, type GateId, type VdState,
 } from '../../games/villageDefense.ts';
 import { MotionCharacter, PlayerCharacter } from '../CharacterSprites.tsx';
@@ -79,113 +80,18 @@ const BG_ASPECT = 1152 / 2016; /* v8 painted map (Yan design asset) */
 /* v7: village world is larger than the phone screen; camera pans/zooms over it */
 const WORLD_SCALE = 1.65;
 const GATE_POS: Record<GateId, { x: number; y: number; w: number; labelMy: string; labelEn: string }> = {
-  bottom: { x: 0.420, y: 0.962, w: 0.160, labelMy: 'တောင်ဂိတ်', labelEn: 'South Gate' },
-  tl: { x: 0.130, y: 0.072, w: 0.140, labelMy: 'အနောက်မြောက်ဂိတ်', labelEn: 'NW Gate' },
-  tr: { x: 0.885, y: 0.072, w: 0.140, labelMy: 'အရှေ့မြောက်ဂိတ်', labelEn: 'NE Gate' },
+  bottom: { x: 0.475, y: 0.965, w: 0.160, labelMy: 'တောင်ဂိတ်', labelEn: 'South Gate' },
+  tl: { x: 0.125, y: 0.085, w: 0.140, labelMy: 'အနောက်မြောက်ဂိတ်', labelEn: 'NW Gate' },
+  tr: { x: 0.885, y: 0.085, w: 0.140, labelMy: 'အရှေ့မြောက်ဂိတ်', labelEn: 'NE Gate' },
 };
 
-/* Painted paths in bg fractions (x right, y down), spawn → village center. */
+/* vd12: roads/slots/range geometry lives in games/villageDefense.ts —
+   one source of truth shared by logic and rendering. */
 type Pt = { x: number; y: number };
-const PATHS: Record<string, Pt[]> = {
-  /* vd10: centerlines re-traced on the painted map (grid-verified) */
-  tl: [
-    { x: 0.130, y: 0.085 }, { x: 0.115, y: 0.130 }, { x: 0.140, y: 0.170 },
-    { x: 0.120, y: 0.210 }, { x: 0.155, y: 0.250 }, { x: 0.135, y: 0.290 },
-    { x: 0.175, y: 0.330 }, { x: 0.250, y: 0.358 }, { x: 0.350, y: 0.360 },
-    { x: 0.440, y: 0.350 }, { x: 0.500, y: 0.335 },
-  ],
-  tr: [
-    { x: 0.885, y: 0.085 }, { x: 0.850, y: 0.130 }, { x: 0.880, y: 0.170 },
-    { x: 0.830, y: 0.210 }, { x: 0.790, y: 0.250 }, { x: 0.760, y: 0.290 },
-    { x: 0.700, y: 0.330 }, { x: 0.620, y: 0.348 }, { x: 0.550, y: 0.340 },
-  ],
-  bottom: [
-    { x: 0.420, y: 0.995 }, { x: 0.420, y: 0.955 }, { x: 0.395, y: 0.920 },
-    { x: 0.330, y: 0.885 }, { x: 0.245, y: 0.855 }, { x: 0.185, y: 0.815 },
-    { x: 0.160, y: 0.765 }, { x: 0.165, y: 0.710 }, { x: 0.205, y: 0.665 },
-    { x: 0.280, y: 0.628 }, { x: 0.380, y: 0.612 }, { x: 0.520, y: 0.605 },
-    { x: 0.660, y: 0.608 }, { x: 0.775, y: 0.590 }, { x: 0.835, y: 0.560 },
-    { x: 0.825, y: 0.525 }, { x: 0.745, y: 0.495 }, { x: 0.645, y: 0.465 },
-    { x: 0.555, y: 0.435 }, { x: 0.475, y: 0.405 }, { x: 0.435, y: 0.370 },
-    { x: 0.455, y: 0.345 }, { x: 0.500, y: 0.335 },
-  ],
-};
-/* lane → path + lateral side (-1/+1); two lanes share TL and bottom paths */
-const LANES: { path: string; side: number }[] = [
-  { path: 'tl', side: -1 },
-  { path: 'tr', side: -1 },
-  { path: 'bottom', side: -1 },
-  { path: 'tl', side: 1 },
-  { path: 'bottom', side: 1 },
-];
-
-/* Build slots [lane][col] in bg fractions (col 0 = village center, col 6 =
-   spawn side). Every ring is hand-placed on painted ground — dirt path,
-   stone plaza or grass clearing — never on a hut roof, the banyan canopy
-   or the painted lantern post. Coordinates stay inside the phone crop
-   (x 0.16–0.82) and above the dock (y ≤ 0.76) so all 35 stay tappable
-   on phone, small and PC viewports without clamping. */
-const SLOT_POS: Pt[][] = [
-  /* lane 0 (NW road): col1 deck D, col3 deck B, col5 deck A */
-  [{ x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.265, y: 0.205 }, { x: 0.265, y: 0.205 }, { x: 0.115, y: 0.150 }, { x: 0.115, y: 0.150 }, { x: 0.115, y: 0.150 }],
-  /* lane 1 (NE road): col1 deck E, col3 deck C */
-  [{ x: 0.705, y: 0.345 }, { x: 0.705, y: 0.345 }, { x: 0.810, y: 0.200 }, { x: 0.810, y: 0.200 }, { x: 0.810, y: 0.200 }, { x: 0.810, y: 0.200 }, { x: 0.810, y: 0.200 }],
-  /* lane 2 (south road): col2 F, col3 H, col4 G, col5 I, col6 J */
-  [{ x: 0.385, y: 0.565 }, { x: 0.155, y: 0.460 }, { x: 0.155, y: 0.460 }, { x: 0.695, y: 0.575 }, { x: 0.385, y: 0.565 }, { x: 0.155, y: 0.640 }, { x: 0.135, y: 0.755 }],
-  [{ x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }, { x: 0.275, y: 0.335 }],
-  /* lane 4 (south road, other decks): col2 N, col4 M, col5 K, col6 L */
-  [{ x: 0.645, y: 0.920 }, { x: 0.645, y: 0.920 }, { x: 0.645, y: 0.920 }, { x: 0.845, y: 0.815 }, { x: 0.845, y: 0.815 }, { x: 0.375, y: 0.760 }, { x: 0.275, y: 0.875 }],
-];
-/* only these pads exist on screen — every one hand-checked on painted
-   ground (never roof / canopy / water / under the dock) */
 const EXPOSED_SLOTS: Record<number, number[]> = {
-  0: [1, 3, 5], 1: [1, 3], 2: [2, 3, 4, 5, 6], 3: [], 4: [2, 4, 5, 6],
+  0: [1, 3, 5], 1: [1, 3], 2: [2, 3, 4, 5, 6], 3: [], 4: [2, 5, 6],
 };
 
-/* Catmull-Rom spline through the painted-path waypoints, arclength
-   sampled once — enemies follow smooth curves, no corner snapping. */
-const splineCache = new Map<string, { pts: Pt[]; cum: number[]; total: number }>();
-function splineOf(key: string) {
-  const hit = splineCache.get(key);
-  if (hit) return hit;
-  const path = PATHS[key];
-  const ext = [path[0], ...path, path[path.length - 1]];
-  const pts: Pt[] = [];
-  for (let i = 1; i < ext.length - 2; i++) {
-    const [p0, p1, p2, p3] = [ext[i - 1], ext[i], ext[i + 1], ext[i + 2]];
-    for (let j = 0; j < 24; j++) {
-      const t = j / 24; const t2 = t * t; const t3 = t2 * t;
-      pts.push({
-        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
-        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
-      });
-    }
-  }
-  pts.push(path[path.length - 1]);
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) {
-    cum.push(cum[i - 1] + Math.hypot((pts[i].x - pts[i - 1].x) * BG_ASPECT, pts[i].y - pts[i - 1].y));
-  }
-  const entry = { pts, cum, total: cum[cum.length - 1] };
-  splineCache.set(key, entry);
-  return entry;
-}
-function pathPoint(key: string, p: number): { pt: Pt; dir: Pt } {
-  const { pts, cum, total } = splineOf(key);
-  const d = Math.min(1, Math.max(0, p)) * total;
-  let lo = 0; let hi = cum.length - 1;
-  while (lo < hi - 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= d) lo = mid; else hi = mid; }
-  const seg = cum[hi] - cum[lo] || 1;
-  const t = (d - cum[lo]) / seg;
-  const a = pts[lo]; const b = pts[hi];
-  const dir = { x: b.x - a.x, y: b.y - a.y };
-  const dl = Math.hypot(dir.x, dir.y) || 1;
-  return { pt: { x: a.x + dir.x * t, y: a.y + dir.y * t }, dir: { x: dir.x / dl, y: dir.y / dl } };
-}
-const pathLenFrac = (key: string) => splineOf(key).total;
-
-/* enemy cell x (8.2 spawn → 0.15 leak) → path progress */
-const progressOf = (x: number) => Math.min(1, Math.max(0, (8.2 - x) / 8.05));
 const depthScale = (y: number) => 0.60 + 0.52 * Math.min(1, Math.max(0, y));
 
 type Phase = 'build' | 'battle' | 'won' | 'lost';
@@ -208,6 +114,12 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const stateRef = React.useRef<VdState>(freshVdState(1, levels));
   const [phase, setPhase] = React.useState<Phase>('build');
   const [selected, setSelected] = React.useState<DefenseType | null>(null);
+  const [noti, setNoti] = React.useState<DefenseType | null>(null); /* vd12 compact item tooltip, auto-hides */
+  React.useEffect(() => {
+    if (!noti) return undefined;
+    const t = window.setTimeout(() => setNoti(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [noti]);
   const [speed, setSpeed] = React.useState(1);
   const [paused, setPaused] = React.useState(false);
   const [showHelp, setShowHelp] = React.useState(false);
@@ -349,13 +261,12 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const toPx = (pt: Pt) => { const g = geom(); return { x: g.offX + pt.x * g.bgW, y: g.offY + pt.y * g.bgH }; };
   const lanePos = (lane: number, x: number, lateral: number, exact = false) => {
     const g = geom();
-    const def = LANES[lane];
-    const { pt, dir } = pathPoint(def.path, progressOf(x));
-    const dpx = { x: dir.x * g.bgW, y: dir.y * g.bgH };
+    const { pt, dir } = vdPathPoint(LANE_GATES[lane], vdProgressOf(x));
+    const dpx = { x: dir.x * g.bgW, y: dir.y * BG_ASPECT * g.bgH };
     const dl = Math.hypot(dpx.x, dpx.y) || 1;
     const perp = { x: -dpx.y / dl, y: dpx.x / dl };
     const base = toPx(pt);
-    const off = (exact ? 0 : lateral) * g.bgW; /* vd10: feet on road centerline */
+    const off = (exact ? 0 : lateral) * g.bgW; /* feet on road centerline */
     return {
       x: base.x + perp.x * off, y: base.y + perp.y * off,
       dirX: dpx.x / dl, dirY: dpx.y / dl, bgY: pt.y,
@@ -363,8 +274,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   };
   const slotPos = (lane: number, col: number) => {
     const g = geom();
-    const raw = SLOT_POS[lane][col];
-    const pt = { x: raw.x, y: raw.y + 0.022 }; /* vd11: glow sits on deck surface, not floating above */
+    const raw = VD_SLOT_POS[lane][col];
+    const pt = { x: raw.x, y: raw.y + 0.04 }; /* vd11: glow sits on deck surface, not floating above */
     const pos = { ...toPx(pt), bgY: pt.y };
     pos.x = Math.min(g.w - 26, Math.max(26, pos.x));
     pos.y = Math.min(g.h - 40, Math.max(62, pos.y));
@@ -373,7 +284,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   /* fences stand ON the path they block; other defenses beside it */
   const defPos = (type: DefenseType, lane: number, col: number) =>
     type === 'fence' || type === 'trap' ? lanePos(lane, col + 0.55, 0, true) : slotPos(lane, col);
-  const pxPerCell = (lane: number) => (pathLenFrac(LANES[lane].path) / BG_ASPECT) * geom().bgW / 8.05;
+  const pxPerCell = (lane: number) => vdPathLength(LANE_GATES[lane]) * geom().bgW / 8.05;
   const sheetStyle = (sheet: string, frame: number, frames: number): React.CSSProperties => ({
     backgroundImage: `url(${sheet})`,
     backgroundSize: `${frames * 100}% 100%`,
@@ -477,7 +388,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         window.setTimeout(() => setBanner(null), 2400);
       }
       for (const leak of events.leaks) {
-        const pos = toPx({ x: 0.520, y: 0.305 });
+        const pos = toPx({ x: 0.500, y: 0.298 });
         spawnParticles(pos.x, pos.y - 60, 16, ['#4ade80', '#22c55e', '#a3e635', '#f6b73c'], 70, 4.2);
         addFloater(pos.x, pos.y - 52, `-${leak.damage} ❤️`, 'hp');
         spawnParticles(pos.x, pos.y - 16, 12, ['#fb7185', '#f43f5e', '#ffe9a8'], 66, 4.4);
@@ -643,7 +554,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const clock = clockRef.current;
 
   return (
-    <section className="vd2-screen vd11-screen" data-vd-version="vd11" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
+    <section className="vd2-screen vd11-screen vd12-screen" data-vd-version="vd12" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
       <h1 className="vd2-sr">{isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}</h1>
       <div className="vd2-backdrop" aria-hidden="true" />
       <div className="vd2-stage" ref={stageRef} data-vd-board data-vd-zoom={cam.s.toFixed(2)}
@@ -695,7 +606,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         ))}
 
         {/* central tree = core: enemies attack it, HP visible on the tree */}
-        {(() => { const tp = toPx({ x: 0.520, y: 0.305 }); return (
+        {(() => { const tp = toPx({ x: 0.500, y: 0.298 }); return (
           <span key={leakPulse} className={`vd8-tree-core ${leakPulse ? 'is-hit' : ''}`} data-vd-tree-core
             data-vd-tree-hp={st.villageHp} aria-hidden="true"
             style={{ left: tp.x, top: tp.y, zIndex: 300 }}>
@@ -721,7 +632,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           <svg className="vd10-routes" width={geom().w} height={geom().h} aria-hidden="true" data-vd-routes>
             {gatesForNight(st.night).map((g) => {
               const pts = Array.from({ length: 49 }, (_, i) => {
-                const { pt } = pathPoint(g, i / 48);
+                const { pt } = vdPathPoint(g, i / 48);
                 const px = toPx(pt);
                 return `${px.x.toFixed(1)},${px.y.toFixed(1)}`;
               }).join(' ');
@@ -799,14 +710,15 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           if (!focus) return null;
           const pos = defPos(focus.type, focus.lane, focus.col);
           const ds = depthScale(pos.bgY);
-          const range = DEFENSES[focus.type].range + (focus.ghost ? 0 : placedRangeBonus(st.defenses.find((x) => x.id === selDefense) ?? { level: 1 } as never));
-          const ringW = range > 0 ? range * bgW * 0.054 * ds : 0; /* vd10 fixed ring, sane radius */
+          const focusDef = st.defenses.find((x) => x.id === selDefense);
+          const range = DEFENSES[focus.type].range + (focus.ghost || !focusDef ? 0 : placedRangeBonus(focusDef));
+          const ringW = range > 0 ? range * 2 * bgW : 0; /* vd12: ring edge = damage edge, exact */
           const w = BUILDING_W[focus.type] * bgW * ds;
           return (
             <span key="focus" className="vd2-focus" aria-hidden="true"
               style={{ left: pos.x, top: pos.y, zIndex: 315 + Math.round(pos.y / 10) }}>
               {ringW > 0 && (
-                <span className="vd2-range-ring vd10-range-ring" data-vd-range-ring style={{ width: ringW, height: ringW * 0.44 }} />
+                <span className="vd2-range-ring vd10-range-ring" data-vd-range-ring style={{ width: ringW, height: ringW * VD_RANGE_ELLIPSE }} />
               )}
               <span className="vd2-focus-pad" style={{ width: w * 0.92, height: w * 0.4 }} />
               {focus.ghost && (focus.type === 'trap' ? (
@@ -847,7 +759,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             <span key={d.id} className={`vd2-defense ${shaking ? 'is-shaking' : ''}`} aria-hidden="true"
               style={{ left: pos.x, top: pos.y, width: w, height: h, zIndex: 10 + Math.round(pos.y / 4) }}>
               <span className="vd2-shadow" />
-              {auraOn && <span className="vd2-aura" style={{ width: DEFENSES[d.type].range * pxPerCell(d.lane) * 0.95, height: DEFENSES[d.type].range * pxPerCell(d.lane) * 0.42 }} />}
+              {auraOn && <span className="vd2-aura" style={{ width: vdDefenseRadius(d) * 2 * bgW, height: vdDefenseRadius(d) * 2 * bgW * VD_RANGE_ELLIPSE }} />}
               {(d.type === 'lantern' || d.type === 'shrine') && <span className="vd2-glow" />}
               {d.type === 'trap' ? (
                 <TrapArt className={`vd2-sprite vd4-trap ${d.id === justPlaced ? 'vd-place-drop' : ''}`} />
@@ -1054,61 +966,76 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           );
         })()}
 
-        {/* selected defense actions: sell / move */}
+        {/* vd12 selected-defense sheet: compact professional bottom sheet */}
         {selDefense !== null && !preview && (() => {
           const d = st.defenses.find((x) => x.id === selDefense);
           if (!d) return null;
-          const pos = defPos(d.type, d.lane, d.col);
-          const x = Math.min(stage.w - 164, Math.max(164, pos.x));
-          const y = Math.max(86, pos.y - BUILDING_W[d.type] * bgW * depthScale(pos.bgY) * 1.3);
-          const refund = Math.floor((d.invested ?? DEFENSES[d.type].cost) / 2);
+          const def = DEFENSES[d.type];
+          const refund = Math.floor((d.invested ?? def.cost) / 2);
           const upCost = placedUpgradeCost(d);
+          const lvl = d.level || 1;
+          const dmg = Math.round(def.damage * placedMultiplier(d));
+          const rng = (vdDefenseRadius(d) * 10).toFixed(1);
           return (
-            <div className="vd9-confirm" style={{ left: '50%', top: 'auto', bottom: 'calc(8.9rem + env(safe-area-inset-bottom, 0px))' }} role="group"
-              aria-label={isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}>
-              <span className="vd9-confirm-label">
-                {isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}
-                <b>{Math.ceil(d.hp)}/{d.maxHp} ❤️</b>
-              </span>
-              <span className="vd5-statline">
-                {DEFENSES[d.type].damage > 0
-                  ? `${isMy ? 'ထိခိုက်မှု' : 'DMG'} ${Math.round(DEFENSES[d.type].damage * placedMultiplier(d))} · ${isMy ? 'အကွာအဝေး' : 'RNG'} ${(DEFENSES[d.type].range + placedRangeBonus(d)).toFixed(1)}${d.branch ? ` · ${d.branch === 'power' ? '⚡' : '🎯'}` : ''}`
-                  : (isMy ? `အသက် ${Math.ceil(d.hp)}/${d.maxHp}` : `HP ${Math.ceil(d.hp)}/${d.maxHp}`)}
-              </span>
-              {upCost !== null && (d.level || 1) < 2 && (
-                <button type="button" className="vd9-confirm-yes vd4-upgrade" data-vd-upgrade
-                  onPointerDown={(e) => { e.preventDefault(); upgradeSelected(); }}>
-                  <ArrowUpCircle className="h-4 w-4" aria-hidden="true" />
-                  {isMy ? `Lv.2 မြှင့် ${upCost}` : `Upgrade Lv.2 · ${upCost}`}
+            <div className="vd12-sheet" data-vd-sheet role="group"
+              aria-label={isMy ? def.nameMy : def.nameEn}>
+              <div className="vd12-sheet-head">
+                {d.type === 'trap' ? <TrapArt className="vd12-sheet-img" /> : (
+                  <span className="vd12-sheet-img" aria-hidden="true" style={sheetStyle(buildingsSheet, BUILDING_IDX[d.type], 4)} />
+                )}
+                <span className="vd12-sheet-title">
+                  <b>{isMy ? def.nameMy : def.nameEn}</b>
+                  <small aria-label={`Lv.${lvl}`}>{'★'.repeat(lvl)}{'☆'.repeat(3 - lvl)} Lv.{lvl}{d.branch ? (d.branch === 'power' ? ' ⚡' : ' 🎯') : ''}</small>
+                </span>
+                <span className="vd12-sheet-hp">
+                  <i style={{ width: `${Math.max(0, (d.hp / d.maxHp) * 100)}%` }} />
+                  <small>{Math.ceil(d.hp)}/{d.maxHp} ❤️</small>
+                </span>
+                <button type="button" className="vd12-sheet-close" aria-label={isMy ? 'ပိတ်မည်' : 'Close'}
+                  onPointerDown={(e) => { e.preventDefault(); press(); setSelDefense(null); setMoveFrom(null); }}>
+                  <X className="h-4 w-4" />
                 </button>
-              )}
-              {upCost !== null && (d.level || 1) >= 2 && (
-                <>
-                  <button type="button" className="vd9-confirm-yes vd4-upgrade" data-vd-upgrade-power
-                    onPointerDown={(e) => { e.preventDefault(); upgradeSelected('power'); }}>
-                    <Zap className="h-4 w-4" aria-hidden="true" />
-                    {isMy ? `Lv.3 အားပြင်း ${upCost}` : `Lv.3 Power ${upCost}`}
+              </div>
+              <div className="vd12-sheet-stats">
+                {def.damage > 0 && <span>⚔️ {isMy ? 'ထိခိုက်မှု' : 'DMG'} <b>{dmg}</b></span>}
+                {def.range > 0 && <span>◎ {isMy ? 'အကွာအဝေး' : 'RNG'} <b>{rng}</b></span>}
+                {def.rate > 0 && <span>⏱ {(1 / def.rate).toFixed(1)}/s</span>}
+                {d.type === 'trap' && <span>🪤 {isMy ? 'ကျန်အကြိမ်' : 'Charges'} <b>{d.charges ?? 0}</b></span>}
+                {d.type === 'fence' && <span>🧱 {isMy ? 'ပိတ်ဆို့မှု' : 'Blocker'}</span>}
+              </div>
+              <div className="vd12-sheet-actions">
+                {upCost !== null && lvl < 2 && (
+                  <button type="button" className="vd12-btn vd12-btn-up" data-vd-upgrade
+                    onPointerDown={(e) => { e.preventDefault(); upgradeSelected(); }}>
+                    <ArrowUpCircle className="h-4 w-4" aria-hidden="true" />
+                    {isMy ? `Lv.2 မြှင့်` : 'Upgrade Lv.2'} <b><TreePine className="h-3.5 w-3.5" aria-hidden="true" />{upCost}</b>
                   </button>
-                  <button type="button" className="vd9-confirm-yes vd4-upgrade" data-vd-upgrade-range
-                    onPointerDown={(e) => { e.preventDefault(); upgradeSelected('range'); }}>
-                    <Crosshair className="h-4 w-4" aria-hidden="true" />
-                    {isMy ? `Lv.3 အဝေးပစ် ${upCost}` : `Lv.3 Range ${upCost}`}
+                )}
+                {upCost !== null && lvl >= 2 && (
+                  <>
+                    <button type="button" className="vd12-btn vd12-btn-up" data-vd-upgrade-power
+                      onPointerDown={(e) => { e.preventDefault(); upgradeSelected('power'); }}>
+                      <Zap className="h-4 w-4" aria-hidden="true" />
+                      {isMy ? 'Lv.3 အားပြင်း' : 'Lv.3 Power'} <b><TreePine className="h-3.5 w-3.5" aria-hidden="true" />{upCost}</b>
+                    </button>
+                    <button type="button" className="vd12-btn vd12-btn-up" data-vd-upgrade-range
+                      onPointerDown={(e) => { e.preventDefault(); upgradeSelected('range'); }}>
+                      <Crosshair className="h-4 w-4" aria-hidden="true" />
+                      {isMy ? 'Lv.3 အဝေးပစ်' : 'Lv.3 Range'} <b><TreePine className="h-3.5 w-3.5" aria-hidden="true" />{upCost}</b>
+                    </button>
+                  </>
+                )}
+                {phase === 'build' && (
+                  <button type="button" className="vd12-btn" data-vd-move aria-label={isMy ? 'ရွှေ့မည်' : 'Move'}
+                    onPointerDown={(e) => { e.preventDefault(); press(); setMoveFrom(moveFrom === d.id ? null : d.id); }}>
+                    <Move className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ရွှေ့' : 'Move'}
                   </button>
-                </>
-              )}
-              {phase === 'build' && (
-                <button type="button" className="vd9-confirm-yes" data-vd-move
-                  onPointerDown={(e) => { e.preventDefault(); press(); setMoveFrom(moveFrom === d.id ? null : d.id); }}>
-                  <Move className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ရွှေ့မည်' : 'Move'}
+                )}
+                <button type="button" className="vd12-btn vd12-btn-sell" data-vd-sell
+                  onPointerDown={(e) => { e.preventDefault(); sellSelected(); }}>
+                  <Coins className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ရောင်း' : 'Sell'} +{refund}
                 </button>
-              )}
-              <button type="button" className="vd9-sell" data-vd-sell onPointerDown={(e) => { e.preventDefault(); sellSelected(); }}>
-                <Coins className="h-4 w-4" aria-hidden="true" /> {isMy ? `ရောင်းမည် +${refund}` : `Sell +${refund}`}
-              </button>
-              <button type="button" className="vd9-confirm-no" aria-label={isMy ? 'ပိတ်မည်' : 'Close'}
-                onPointerDown={(e) => { e.preventDefault(); press(); setSelDefense(null); setMoveFrom(null); }}>
-                <X className="h-4 w-4" />
-              </button>
+              </div>
             </div>
           );
         })()}
@@ -1195,17 +1122,20 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         {/* bottom dock: hint/controls row + build cards */}
         <div className="vd2-dock">
           <div className="vd2-dock-row">
-            <p className="vd2-hint">
-              {phase === 'build'
-                ? selected
-                  ? (isMy
-                    ? `${DEFENSES[selected].nameMy} — ${isOnRoadType(selected) ? 'လင်းနေတဲ့ လမ်းပေါ်နေရာကို နှိပ်ပါ' : 'လင်းနေတဲ့ ပလက်ဖောင်းကို နှိပ်ပါ'}`
-                    : `${DEFENSES[selected].nameEn} — tap a glowing ${isOnRoadType(selected) ? 'road spot' : 'platform'}`)
-                  : (isMy ? 'ကတ်ရွေးပါ · မြေပုံ ချဲ့ကြည့်နိုင်သည်' : 'Pick a card · pinch to zoom')
-                : phase === 'battle'
-                  ? (isMy ? 'သစ်သားရလျှင် ထပ်တည်ဆောက်နိုင်သည်' : 'Build more as wood comes in')
-                  : best > 0 ? (isMy ? `အကောင်းဆုံး ည ${best}` : `Best night ${best}`) : ''}
-            </p>
+            {noti && (
+              <div className="vd12-noti" data-vd-noti role="status">
+                {noti === 'trap' ? <TrapArt className="vd12-noti-img" /> : (
+                  <span className="vd12-noti-img" aria-hidden="true" style={sheetStyle(buildingsSheet, BUILDING_IDX[noti], 4)} />
+                )}
+                <span className="vd12-noti-text">
+                  <b>{isMy ? DEFENSES[noti].nameMy : DEFENSES[noti].nameEn}</b>
+                  <small>{isMy
+                    ? (isOnRoadType(noti) ? 'လင်းနေတဲ့ လမ်းပေါ်နေရာကို နှိပ်ပါ' : 'လင်းနေတဲ့ ပလက်ဖောင်းကို နှိပ်ပါ')
+                    : (isOnRoadType(noti) ? 'Tap a glowing road spot' : 'Tap a glowing platform')}</small>
+                </span>
+                <span className="vd12-noti-cost"><TreePine className="h-3.5 w-3.5" aria-hidden="true" /> {DEFENSES[noti].cost}</span>
+              </div>
+            )}
             {phase === 'build' && (
               <button type="button" className="aaa-btn-gold vd2-start" data-vd-start onClick={startBattle}>
                 <Play className="h-5 w-5 fill-current" aria-hidden="true" />
@@ -1235,7 +1165,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 <button key={type} type="button" data-vd-card={type}
                   className={`vd2-card ${selected === type ? 'is-selected' : ''} ${afford ? '' : 'cant-afford'}`}
                   aria-pressed={selected === type}
-                  onPointerDown={(e) => { e.preventDefault(); press(); setSelected(selected === type ? null : type); setPreview(null); setSelDefense(null); setMoveFrom(null); }}>
+                  onPointerDown={(e) => { e.preventDefault(); press(); setSelected(selected === type ? null : type); setNoti(selected === type ? null : type); setPreview(null); setSelDefense(null); setMoveFrom(null); }}>
                   {type === 'trap' ? (
                     <TrapArt className="vd2-card-img vd4-trap-card" />
                   ) : (

@@ -27,7 +27,7 @@ export interface DefenseDef {
   cost: number;       // wood
   damage: number;     // per shot (0 = blocker)
   rate: number;       // seconds between shots
-  range: number;      // cells
+  range: number;      // vd12: ground radius, map-width fractions (ring = logic)
   hp: number;
   slowPct: number;    // lantern/watchtower light scares enemies in range
 }
@@ -36,7 +36,7 @@ export const DEFENSES: Record<DefenseType, DefenseDef> = {
   lantern: {
     type: 'lantern', nameMy: 'မီးပုံးတိုင်', nameEn: 'Lantern Post',
     descMy: 'အလင်းဖြင့် ပစ်ခတ်ပြီး ရန်သူကို နှေးစေသည်', descEn: 'Shoots light bolts and slows enemies',
-    cost: 40, damage: 10, rate: 0.85, range: 3.4, hp: 90, slowPct: 0.25,
+    cost: 40, damage: 10, rate: 0.85, range: 0.185, hp: 90, slowPct: 0.25,
   },
   fence: {
     type: 'fence', nameMy: 'ဝါးခြံစည်းရိုး', nameEn: 'Bamboo Fence',
@@ -46,17 +46,17 @@ export const DEFENSES: Record<DefenseType, DefenseDef> = {
   hut: {
     type: 'hut', nameMy: 'ကင်းတဲ', nameEn: 'Guard Hut',
     descMy: 'အစောင့်က အားပြင်းစွာ ပစ်ခတ်သည်', descEn: 'Guard fires heavy shots',
-    cost: 90, damage: 30, rate: 1.55, range: 4.0, hp: 150, slowPct: 0,
+    cost: 90, damage: 30, rate: 1.55, range: 0.225, hp: 150, slowPct: 0,
   },
   shrine: {
     type: 'shrine', nameMy: 'မျှော်စင်', nameEn: 'Watchtower',
     descMy: 'မျှော်စင်မီးဖြင့် ပတ်ဝန်းကျင် ရန်သူအားလုံးကို ထိခိုက်စေပြီး နှေးစေသည်', descEn: 'Tower light pulses hurt and slow all nearby enemies',
-    cost: 140, damage: 16, rate: 1.9, range: 2.6, hp: 200, slowPct: 0.4,
+    cost: 140, damage: 16, rate: 1.9, range: 0.165, hp: 200, slowPct: 0.4,
   },
   trap: {
     type: 'trap', nameMy: 'ထောင်ချောက်', nameEn: 'Bamboo Snare',
     descMy: 'လမ်းပေါ်မှာ ထောင်ထားပါ — ရန်သူ နင်းမိရင် ထိခိုက်ပြီး ခဏ ရပ်တန့်မည် (၃ ကြိမ်)', descEn: 'Snare on the path: heavy damage and roots the enemy (3 charges)',
-    cost: 30, damage: 55, rate: 0, range: 0.55, hp: 9999, slowPct: 0,
+    cost: 30, damage: 55, rate: 0, range: 0.095, hp: 9999, slowPct: 0,
   },
 };
 export const TRAP_CHARGES = 3;
@@ -196,7 +196,96 @@ export function placedMultiplier(d: Defense): number {
   return (1 + 0.6 * ((d.level || 1) - 1)) * (d.branch === 'power' ? 1.5 : 1);
 }
 export function placedRangeBonus(d: Defense): number {
-  return d.branch === 'range' ? 1.2 : 0;
+  return d.branch === 'range' ? 0.05 : 0;
+}
+
+/* ===== vd12 shared map geometry: ONE source of truth for roads, slots
+   and range. Coordinates are painted-map fractions (x right, y down),
+   dense waypoints measured on the map asset with a grid overlay so the
+   polyline stays on the dirt-road center (no spline corner-cutting).
+   The component renders enemies/defenses/rings from these exact points
+   and stepVd targets with these exact distances, so what Yan sees is
+   what the logic does: damage only inside the displayed ring. ===== */
+export interface VdPt { x: number; y: number }
+const P = (x: number, y: number): VdPt => ({ x: x / 100, y: y / 100 });
+export const VD_PATHS: Record<GateId, VdPt[]> = {
+  bottom: [
+    P(47, 99), P(48, 95), P(47, 91), P(43, 87.5), P(36, 85), P(28, 83),
+    P(20, 81), P(16.5, 77.5), P(16, 73), P(18, 68.5), P(20.5, 64), P(24, 59.5),
+    P(30, 56.8), P(40, 55.8), P(50, 56.8), P(60, 59.3), P(70, 61.3), P(79, 61.8),
+    P(84.5, 58.8), P(86.5, 54.5), P(85, 51), P(80, 49.5), P(72, 47.3), P(62, 45.3),
+    P(52, 43.3), P(45, 41), P(42, 37.5), P(43, 34), P(46, 30.5), P(50, 28),
+  ],
+  tl: [
+    P(12, 9.5), P(16, 11), P(20, 13), P(21.5, 15.5), P(18, 18), P(12.5, 19.5),
+    P(12.5, 22.5), P(16, 24.8), P(20.5, 27), P(19, 30.5), P(16, 32.8), P(20, 34.8),
+    P(28, 35.3), P(37, 35.2), P(42, 35), P(44, 32), P(47, 29.5), P(50, 28),
+  ],
+  tr: [
+    P(88, 10.5), P(84.5, 12.5), P(82.5, 15), P(81, 18.5), P(85, 21), P(90, 23.5),
+    P(89.5, 26.5), P(84, 29.5), P(78, 32), P(75.5, 34.8), P(77, 37.8), P(82, 40.5),
+    P(86.5, 43.5), P(88, 47), P(85.5, 51.5), P(80, 49.8), P(72, 47.5), P(62, 45.5),
+    P(52, 43.3), P(45, 41), P(42, 37.5), P(43, 34), P(46, 30.5), P(50, 28),
+  ],
+};
+/* build decks [lane][col] on painted platforms beside the roads */
+export const VD_SLOT_POS: VdPt[][] = [
+  [P(27.5, 31.2), P(27.5, 31.2), P(26, 20.2), P(26, 20.2), P(11.5, 14.8), P(11.5, 14.8), P(11.5, 14.8)],
+  [P(68, 33.8), P(68, 33.8), P(70, 21.8), P(70, 21.8), P(70, 21.8), P(70, 21.8), P(70, 21.8)],
+  [P(88, 47.3), P(88, 47.3), P(88, 47.3), P(68, 54.8), P(35, 59.8), P(12.5, 67.8), P(32, 87.8)],
+  [P(27.5, 31.2), P(27.5, 31.2), P(27.5, 31.2), P(27.5, 31.2), P(27.5, 31.2), P(27.5, 31.2), P(27.5, 31.2)],
+  [P(88, 28.8), P(88, 28.8), P(88, 28.8), P(88, 28.8), P(88, 28.8), P(50, 80.3), P(32, 87.8)],
+];
+export const VD_MAP_ASPECT = 1152 / 2016; // width / height of painted map
+/* range ring is a ground ellipse: height = VD_RANGE_ELLIPSE × width.
+   Logic distance uses the same ellipse, so ring edge = damage edge. */
+export const VD_RANGE_ELLIPSE = 0.8;
+const pathCache = new Map<GateId, { pts: VdPt[]; cum: number[]; total: number }>();
+function pathGeom(gate: GateId) {
+  const hit = pathCache.get(gate);
+  if (hit) return hit;
+  const pts = VD_PATHS[gate];
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) {
+    cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, (pts[i].y - pts[i - 1].y) / VD_MAP_ASPECT));
+  }
+  const entry = { pts, cum, total: cum[cum.length - 1] };
+  pathCache.set(gate, entry);
+  return entry;
+}
+/** Point + direction at arclength progress 0 (gate) → 1 (tree), on the road polyline. */
+export function vdPathPoint(gate: GateId, progress: number): { pt: VdPt; dir: VdPt } {
+  const { pts, cum, total } = pathGeom(gate);
+  const d = Math.min(1, Math.max(0, progress)) * total;
+  let lo = 0; let hi = cum.length - 1;
+  while (lo < hi - 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= d) lo = mid; else hi = mid; }
+  const seg = cum[hi] - cum[lo] || 1;
+  const t = (d - cum[lo]) / seg;
+  const a = pts[lo]; const b = pts[hi];
+  const dir = { x: b.x - a.x, y: (b.y - a.y) / VD_MAP_ASPECT };
+  const dl = Math.hypot(dir.x, dir.y) || 1;
+  return { pt: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, dir: { x: dir.x / dl, y: dir.y / dl } };
+}
+export const vdPathLength = (gate: GateId) => pathGeom(gate).total;
+/** enemy cell x (8.2 spawn → 0.15 tree) → road progress */
+export const vdProgressOf = (x: number) => Math.min(1, Math.max(0, (8.2 - x) / 8.05));
+export const vdEnemyPos = (lane: number, x: number): VdPt =>
+  vdPathPoint(LANE_GATES[lane], vdProgressOf(x)).pt;
+/** defense ground point: fence/trap stand ON the road, others on their deck */
+export const vdDefensePos = (type: DefenseType, lane: number, col: number): VdPt =>
+  isOnRoadType(type) ? vdEnemyPos(lane, col + 0.55) : VD_SLOT_POS[lane][col];
+/** ground distance in map-width fractions, matching the displayed ellipse ring */
+export function vdGroundDist(a: VdPt, b: VdPt): number {
+  const dy = ((a.y - b.y) / VD_MAP_ASPECT) / VD_RANGE_ELLIPSE;
+  return Math.hypot(a.x - b.x, dy);
+}
+export const vdDefenseRadius = (d: Defense): number =>
+  DEFENSES[d.type].range + placedRangeBonus(d);
+/** TRUE only when the enemy is inside the defense's displayed range ring */
+export function vdInRange(d: Defense, e: Enemy): boolean {
+  const r = vdDefenseRadius(d);
+  if (r <= 0) return false;
+  return vdGroundDist(vdDefensePos(d.type, d.lane, d.col), vdEnemyPos(e.lane, e.x)) <= r;
 }
 export type PlacedUpgradeResult = 'ok' | 'max' | 'no-wood' | 'missing';
 export function upgradePlacedDefense(state: VdState, id: number, branch?: 'power' | 'range'): PlacedUpgradeResult {
@@ -277,8 +366,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     if (d.cooldown > 0) continue;
     const mult = upgradeMultiplier(state.levels[d.type] || 1) * placedMultiplier(d);
     if (d.type === 'shrine') {
-      const targets = state.enemies.filter((e) =>
-        Math.abs(e.lane - d.lane) <= 1 && Math.abs(e.x - (d.col + 0.5)) <= def.range + placedRangeBonus(d));
+      const targets = state.enemies.filter((e) => vdInRange(d, e)); /* vd12: ring-only AoE */
       if (targets.length === 0) continue;
       d.cooldown = def.rate;
       for (const e of targets) {
@@ -288,9 +376,12 @@ export function stepVd(state: VdState, dt: number): VdEvents {
         events.shots += 1;
       }
     } else {
+      /* vd12: fire ONLY at enemies inside the displayed range ring,
+         nearest the tree first. Damage is dealt at fire time while the
+         target is in range; the visual projectile cannot hit outside. */
       const target = state.enemies
-        .filter((e) => e.lane === d.lane && e.x >= d.col - 0.4 && e.x - (d.col + 0.5) <= def.range + placedRangeBonus(d))
-        .sort((a, b) => a.x - b.x)[0];
+        .filter((e) => vdInRange(d, e))
+        .sort((a, b) => vdProgressOf(b.x) - vdProgressOf(a.x))[0];
       if (!target) continue;
       d.cooldown = def.rate;
       target.hp -= def.damage * mult;
@@ -329,7 +420,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       continue;
     }
     const trap = state.defenses.find((d) => d.type === 'trap' && LANE_GATES[d.lane] === LANE_GATES[e.lane]
-      && (d.charges ?? 0) > 0 && e.x > d.col + 0.05 && e.x <= d.col + 1.05);
+      && (d.charges ?? 0) > 0 && Math.abs(e.x - (d.col + 0.55)) <= 0.25 && vdInRange(d, e));
     if (trap && (e.trapCd || 0) <= 0 && !e.elite) {
       const dmg = Math.round(DEFENSES.trap.damage * placedMultiplier(trap));
       e.hp -= dmg; e.flash = 0.2; e.rooted = TRAP_ROOT_SECONDS; e.trapCd = 2;
@@ -341,14 +432,13 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     let slow = 0;
     for (const d of state.defenses) {
       const def = DEFENSES[d.type];
-      if (def.slowPct > 0 && Math.abs(e.lane - d.lane) <= (d.type === 'shrine' ? 1 : 0)
-        && Math.abs(e.x - (d.col + 0.5)) <= def.range + placedRangeBonus(d)) {
+      if (def.slowPct > 0 && vdInRange(d, e)) { /* vd12: slow only inside ring */
         slow = Math.max(slow, def.slowPct);
       }
     }
     e.slowed = slow > 0;
     const blocker = state.defenses
-      .filter((d) => d.type !== 'trap' && (d.type === 'fence' ? LANE_GATES[d.lane] === LANE_GATES[e.lane] : d.lane === e.lane) && e.x > d.col + 0.55 && e.x <= d.col + 1.15)
+      .filter((d) => d.type !== 'trap' && (d.type === 'fence' ? LANE_GATES[d.lane] === LANE_GATES[e.lane] : d.lane === e.lane) && e.x > d.col + 0.58 && e.x <= d.col + 0.98)
       .sort((a, b) => b.col - a.col)[0];
     e.blocked = Boolean(blocker);
     if (blocker) {

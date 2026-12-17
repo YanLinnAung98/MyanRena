@@ -100,7 +100,7 @@ test('hits and leaks report damage; moveDefense relocates free', () => {
   assert.equal(moveDefense(s, 2, 3, 2, 4), true);
   assert.equal(s.wood, wood);
   assert.equal(moveDefense(s, 2, 4, 2, 4), false);
-  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 6, hp: 9999, maxHp: 9999, speed: 0.01, flash: 0 });
+  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 4.4, hp: 9999, maxHp: 9999, speed: 0.01, flash: 0 });
   let hitDamage = 0;
   for (let i = 0; i < 60 && !hitDamage; i++) hitDamage = stepVd(s, 0.05).hits[0]?.damage ?? 0;
   assert.equal(hitDamage, 10);
@@ -116,7 +116,7 @@ test('snare trap damages, roots and spends charges', () => {
   s.spawnQueue = [];
   s.wood = 500;
   assert.equal(placeDefense(s, 'trap', 2, 3), 'ok');
-  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 3.9, hp: 500, maxHp: 500, speed: 0.52, flash: 0 });
+  s.enemies.push({ id: 9, type: 'boar', lane: 2, x: 3.75, hp: 500, maxHp: 500, speed: 0.52, flash: 0 });
   const ev = stepVd(s, 0.05);
   assert.equal(ev.trapHits.length, 1);
   assert.equal(ev.trapHits[0].damage, 55);
@@ -219,4 +219,38 @@ test('enemy reaching central tree damages tree HP; road fence stops it first', (
   for (let i = 0; i < 40; i++) stepVd(s2, 0.05);
   assert.equal(s2.villageHp, 20, 'tree untouched behind road obstacle');
   assert.ok(s2.enemies[0].blocked, 'enemy attacking blocking fence');
+});
+
+import { vdDefensePos, vdEnemyPos, vdGroundDist, vdInRange, DEFENSES } from './villageDefense.ts';
+test('vd12: defense damages ONLY inside displayed range ring', () => {
+  const s = freshVdState(1, LEVELS); s.spawnQueue = []; s.wood = 500;
+  placeDefense(s, 'lantern', 2, 4); // deck beside south road switchback
+  const d = s.defenses[0];
+  // enemy far outside ring (at spawn end of road): zero damage, no slow
+  const far = { id: 1, type: 'boar' as const, lane: 2, x: 8.1, hp: 500, maxHp: 500, speed: 0, flash: 0, slowed: false };
+  assert.equal(vdInRange(d, far), false);
+  s.enemies.push(far);
+  for (let i = 0; i < 60; i++) stepVd(s, 0.05);
+  assert.equal(far.hp, 500, 'outside ring: no damage');
+  assert.equal(far.slowed, false, 'outside ring: no slow');
+  // enemy inside ring: takes damage
+  let bestX = 0; let best = 1e9;
+  for (let x = 0.2; x < 8.2; x += 0.02) {
+    const dist = vdGroundDist(vdDefensePos('lantern', 2, 4), vdEnemyPos(2, x));
+    if (dist < best) { best = dist; bestX = x; }
+  }
+  assert.ok(best <= DEFENSES.lantern.range, `road passes through ring (min ${best.toFixed(3)})`);
+  const near = { id: 2, type: 'boar' as const, lane: 2, x: bestX, hp: 500, maxHp: 500, speed: 0, flash: 0 };
+  assert.equal(vdInRange(d, near), true);
+  s.enemies.push(near);
+  for (let i = 0; i < 60; i++) stepVd(s, 0.05);
+  assert.ok(near.hp < 500, 'inside ring: damage dealt');
+});
+test('vd12: watchtower AoE also ring-only', () => {
+  const s = freshVdState(1, LEVELS); s.spawnQueue = []; s.wood = 500;
+  placeDefense(s, 'shrine', 2, 4);
+  const far = { id: 1, type: 'monkey' as const, lane: 2, x: 8.1, hp: 500, maxHp: 500, speed: 0, flash: 0 };
+  s.enemies.push(far);
+  for (let i = 0; i < 80; i++) stepVd(s, 0.05);
+  assert.equal(far.hp, 500, 'AoE does not reach outside ring');
 });

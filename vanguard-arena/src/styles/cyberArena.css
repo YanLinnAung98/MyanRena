@@ -4904,3 +4904,80 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 .vd2-card-name{min-height:2.1em;font-size:.72rem}
 .vd10-pad.is-road-seg i{width:64%!important;height:30%!important}
 .vd2-hint{-webkit-line-clamp:2}
+
+/* ===== v12: exact road paths, ring-only range, compact noti + defense sheet ===== */
+/* item noti: small pill above cards, auto-hides, never blocks map */
+.vd2-dock-row{justify-content:flex-end;min-height:2.6rem}
+.vd12-noti{position:absolute;left:0;bottom:0;display:flex;align-items:center;gap:.45rem;
+  max-width:min(72vw,17.5rem);padding:.32rem .6rem .32rem .4rem;border-radius:999px;
+  background:rgba(8,16,38,.88);border:1px solid rgba(242,200,120,.55);
+  box-shadow:0 8px 22px rgba(0,0,0,.5);backdrop-filter:blur(5px);color:#ffe9b8;
+  animation:vd12NotiIn .18s ease-out;pointer-events:none}
+@keyframes vd12NotiIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.vd12-noti-img{width:1.7rem;height:1.82rem;flex-shrink:0;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+.vd12-noti-text{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.vd12-noti-text b{font-size:.8rem;font-weight:900;white-space:nowrap}
+.vd12-noti-text small{font-size:.68rem;color:#d8e2f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd12-noti-cost{display:inline-flex;align-items:center;gap:.15rem;font-size:.8rem;font-weight:900;color:#a7f3d0;flex-shrink:0}
+/* defense sheet: polished compact bottom sheet, <=22% height, map visible */
+.vd12-sheet{position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(8.6rem + env(safe-area-inset-bottom,0px));z-index:515;
+  width:min(94vw,24rem);max-height:22dvh;overflow:hidden;
+  display:flex;flex-direction:column;gap:.4rem;padding:.55rem .7rem .6rem;
+  border-radius:1.1rem;color:#ffe9b8;
+  background:linear-gradient(180deg,rgba(18,32,68,.92),rgba(7,13,32,.94));
+  border:1.5px solid rgba(242,200,120,.6);
+  box-shadow:0 16px 38px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,233,168,.25);
+  backdrop-filter:blur(7px);animation:vd12SheetIn .2s ease-out}
+@keyframes vd12SheetIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.vd12-sheet-head{display:flex;align-items:center;gap:.55rem}
+.vd12-sheet-img{width:2.5rem;height:2.68rem;flex-shrink:0;border-radius:.6rem;
+  background-color:rgba(255,233,168,.08);border:1px solid rgba(242,200,120,.35);
+  filter:drop-shadow(0 4px 5px rgba(0,0,0,.55))}
+.vd12-sheet-title{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.vd12-sheet-title b{font-size:.95rem;font-weight:950;white-space:nowrap}
+.vd12-sheet-title small{font-size:.72rem;color:#f6c453;font-weight:800;letter-spacing:.04em}
+.vd12-sheet-hp{position:relative;flex:1;min-width:3.2rem;height:1.05rem;border-radius:999px;overflow:hidden;
+  background:rgba(2,6,20,.75);border:1px solid rgba(242,200,120,.4)}
+.vd12-sheet-hp i{position:absolute;inset:0;right:auto;display:block;
+  background:linear-gradient(90deg,#059669,#34d399);transition:width .25s}
+.vd12-sheet-hp small{position:absolute;inset:0;display:grid;place-items:center;
+  font-size:.66rem;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.vd12-sheet-close{display:grid;place-items:center;width:2rem;height:2rem;flex-shrink:0;border-radius:50%;
+  cursor:pointer;color:#fda4af;background:rgba(30,41,82,.9);border:1px solid rgba(242,200,120,.45)}
+.vd12-sheet-close:active{transform:scale(.93)}
+.vd12-sheet-stats{display:flex;flex-wrap:wrap;gap:.35rem}
+.vd12-sheet-stats span{display:inline-flex;align-items:center;gap:.25rem;padding:.16rem .55rem;
+  border-radius:999px;background:rgba(255,233,168,.09);border:1px solid rgba(242,200,120,.32);
+  font-size:.74rem;font-weight:700;color:#e8eef7}
+.vd12-sheet-stats b{color:#ffe9a8;font-weight:950}
+.vd12-sheet-actions{display:flex;gap:.4rem}
+.vd12-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.32rem;
+  min-height:2.55rem;padding:.45rem .5rem;border-radius:.8rem;cursor:pointer;
+  font-size:.82rem;font-weight:900;color:#ffe9b8;
+  background:rgba(30,41,82,.92);border:1.5px solid rgba(242,200,120,.5)}
+.vd12-btn b{display:inline-flex;align-items:center;gap:.12rem;color:#a7f3d0}
+.vd12-btn:active{transform:scale(.97)}
+.vd12-btn-up{background:linear-gradient(180deg,#f6c453,#d97706);color:#2a1a05;border-color:#ffe9a8;
+  box-shadow:0 8px 20px rgba(246,183,60,.35)}
+.vd12-btn-up b{color:#14532d}
+.vd12-btn-sell{flex:0 1 auto}
+/* confirm bar matches sheet language, compact */
+.vd9-confirm{border-radius:999px!important;padding:.35rem .45rem .35rem .8rem!important;
+  background:linear-gradient(180deg,rgba(18,32,68,.92),rgba(7,13,32,.94))!important;
+  border:1.5px solid rgba(242,200,120,.6)!important;backdrop-filter:blur(7px)}
+/* range ring: exact ellipse, crisp edge */
+.vd10-range-ring{border:2.5px solid rgba(255,233,168,.98)!important;
+  background:radial-gradient(ellipse at center,rgba(255,220,140,.06),rgba(246,183,60,.13) 82%,rgba(246,183,60,.22) 97%,transparent 100%)!important}
+@media (prefers-reduced-motion:reduce){.vd12-noti,.vd12-sheet{animation:none}}
+/* v12b: noti never under start button; sheet buttons one line */
+.vd12-noti{max-width:min(53vw,13.2rem);padding:.26rem .5rem .26rem .35rem;gap:.35rem}
+.vd12-noti-img{width:1.45rem;height:1.55rem}
+.vd12-noti-text b{font-size:.76rem}
+.vd12-noti-text small{font-size:.63rem}
+.vd12-noti-cost{font-size:.74rem}
+.vd12-sheet{gap:.34rem;padding:.48rem .6rem .52rem}
+.vd12-sheet-img{width:2.2rem;height:2.36rem}
+.vd12-btn{min-height:2.35rem;font-size:.78rem;white-space:nowrap;padding:.4rem .35rem}
+.vd12-btn-up{flex:1.45}
+.vd12-sheet-stats span{font-size:.7rem;padding:.13rem .48rem}
