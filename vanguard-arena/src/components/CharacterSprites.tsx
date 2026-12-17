@@ -2,9 +2,9 @@
    Bot characters are sliced pose frames from generated pose sheets (arms,
    legs, body and face genuinely change). MotionCharacter keeps its original
    API (character + motion) so every game/hall call site inherits pose
-   switching: crossfade with anticipation squash, subtle idle breathing,
+   switching: 12-frame cinematic cycles (idle/signature/win/think-lose),
    periodic wave/teach greet, thinking pose on bot turn, placing pose synced
-   to the move, celebrate jump on win, sad on lose. Transform/opacity only,
+   to the move, celebrate on win, droop on lose. Frames only, no transform/ghosting,
    ground shadow scales with height, prefers-reduced-motion = static pose.
    Honest limit: pose-frame animation, not rigged 3D. */
 import React from 'react';
@@ -52,8 +52,11 @@ import {
 } from '../utils/poses.ts';
 import { BAG_EVENT, DEFAULT_CHARACTER_ID, loadBag, type BagState } from '../utils/bag.ts';
 import {
-  TICK_MS, cycleTicks, frameAt, type PlayerCycle,
+  cycleTicks, frameAt, tickMsForCycle, type PlayerCycle,
 } from '../utils/playerMotion.ts';
+import {
+  cinematicFrame, cycleForMotion, tickMsFor, type CinematicCycle,
+} from '../utils/cinematicMotion.ts';
 
 export const HALL_BG_IMAGE = hallBgImg;
 export const MATCH_BG_IMAGES = { hut: hutBgImg, square: squareBgImg } as const;
@@ -281,25 +284,69 @@ const CONFETTI = [
   [34, '#38bdf8', .28], [46, '#f0446a', .1], [-28, '#ffe9a8', .44], [28, '#f472b6', .5],
 ] as const;
 
-/** Crossfading pose frames inside the breathing/motion stage. */
-const PoseStage: React.FC<{ character: string; pose: PoseName }> = ({ character, pose }) => {
-  const [prev, setPrev] = React.useState<PoseName | null>(null);
-  const last = React.useRef(pose);
+/** Cinematic frame sheets (12 cols x 4 rows) for hall/match/owl/RPS beings.
+    Frames only: no PNG transform, no crossfade ghosting. Pose images remain
+    as loading fallback and for held RPS hand reveals. */
+const CINEMATIC_SHEET_LOADERS: Record<string, () => Promise<{ default: string }>> = {
+  phothar: () => import('../assets/characters/phothar-motion.svg'),
+  maputu: () => import('../assets/characters/maputu-motion.svg'),
+  owl: () => import('../assets/characters/owl-motion.svg'),
+  'rps-boy': () => import('../assets/characters/rps-boy-motion.svg'),
+  'rps-girl': () => import('../assets/characters/rps-girl-motion.svg'),
+};
+CINEMATIC_SHEET_LOADERS['memory-girl'] = CINEMATIC_SHEET_LOADERS['rps-girl'];
+const cinematicCache = new Map<string, string>();
+
+const PoseStage: React.FC<{
+  character: string; pose: PoseName; cycle?: CinematicCycle; tickOffset?: number;
+}> = ({ character, pose, cycle = 'idle', tickOffset = 0 }) => {
+  const reduced = usePrefersReducedMotion();
+  const [sheet, setSheet] = React.useState<string | null>(() => cinematicCache.get(character) || null);
+  const [tick, setTick] = React.useState(tickOffset);
   React.useEffect(() => {
-    if (last.current === pose) return undefined;
-    setPrev(last.current);
-    last.current = pose;
-    const t = window.setTimeout(() => setPrev(null), 260);
-    return () => window.clearTimeout(t);
-  }, [pose]);
-  const src = (p: PoseName) => POSE_IMAGES[character]?.[p] || POSE_IMAGES[character]?.idle || '';
+    let alive = true;
+    const cached = cinematicCache.get(character);
+    if (cached) { setSheet(cached); return undefined; }
+    const loader = CINEMATIC_SHEET_LOADERS[character];
+    if (!loader) return undefined;
+    loader().then((m) => { cinematicCache.set(character, m.default); if (alive) setSheet(m.default); })
+      .catch(() => { /* pose fallback stays */ });
+    return () => { alive = false; };
+  }, [character]);
+  React.useEffect(() => { setTick(tickOffset); }, [cycle, tickOffset]);
+  React.useEffect(() => {
+    if (reduced || !sheet) return undefined;
+    let raf = 0; let last = performance.now(); let acc = 0;
+    const step = (now: number) => {
+      raf = requestAnimationFrame(step);
+      if (document.hidden) { last = now; return; }
+      acc += now - last; last = now;
+      const ms = tickMsFor(cycle);
+      if (acc >= ms) {
+        const advance = Math.floor(acc / ms);
+        acc -= advance * ms;
+        setTick((t) => t + advance);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced, sheet, cycle]);
+  const src = POSE_IMAGES[character]?.[pose] || POSE_IMAGES[character]?.idle || '';
+  if (!sheet) {
+    return (
+      <span className="pose-stage" aria-hidden="true">
+        <img src={src} alt="" draggable={false} className="char-sprite motion-img pose-img pose-img-current" />
+      </span>
+    );
+  }
+  const frame = cinematicFrame(cycle, reduced ? 0 : tick);
   return (
-    <span className="pose-stage" aria-hidden="true">
-      {prev && prev !== pose && (
-        <img src={src(prev)} alt="" draggable={false} className="char-sprite motion-img pose-img pose-img-prev" />
-      )}
-      <img key={pose} src={src(pose)} alt="" draggable={false}
-        className="char-sprite motion-img pose-img pose-img-current" />
+    <span className="pose-stage" aria-hidden="true"
+      data-cinematic-cycle={cycle} data-cinematic-frame={`${frame.row}-${frame.col}`}>
+      <span className="cinematic-sheet" style={{
+        backgroundImage: `url(${sheet})`,
+        backgroundPosition: `${(frame.col / 11) * 100}% ${(frame.row / 3) * 100}%`,
+      }} />
     </span>
   );
 };
@@ -349,10 +396,10 @@ export const MotionCharacter: React.FC<{
         data-pose={happy ? 'celebrate' : 'pump-up'} role="img" aria-label={label}>
         <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
         <span className="pose-pair-kid">
-          <PoseStage character="rps-boy" pose={happy ? 'celebrate' : 'pump-up'} />
+          <PoseStage character="rps-boy" pose={happy ? 'celebrate' : 'pump-up'} cycle={happy ? 'win' : 'idle'} />
         </span>
         <span className="pose-pair-kid">
-          <PoseStage character="rps-girl" pose={happy ? 'celebrate' : 'pump-down'} />
+          <PoseStage character="rps-girl" pose={happy ? 'celebrate' : 'pump-down'} cycle={happy ? 'win' : 'idle'} tickOffset={7} />
         </span>
         {happy && <span className="char-sparkles motion-sparkles" aria-hidden="true">✦ ✧ ✦</span>}
       </div>
@@ -361,6 +408,10 @@ export const MotionCharacter: React.FC<{
 
   const pose: PoseName = poseOverride
     || (greeting && idle ? idleGreetPose(character) : poseForMotion(character, motion));
+  const handHeld = poseOverride === 'rock' || poseOverride === 'paper' || poseOverride === 'scissors';
+  const cycle: CinematicCycle = greeting && idle ? 'signature'
+    : motion === 'owl-teach' ? 'signature'
+    : cycleForMotion(motion);
 
   return (
     <div
@@ -376,7 +427,14 @@ export const MotionCharacter: React.FC<{
       }}
     >
       <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
-      <PoseStage character={character} pose={pose} />
+      {handHeld ? (
+        <span className="pose-stage" aria-hidden="true">
+          <img src={POSE_IMAGES[character]?.[pose] || ''} alt="" draggable={false}
+            className="char-sprite motion-img pose-img pose-img-current" />
+        </span>
+      ) : (
+        <PoseStage character={character} pose={pose} cycle={cycle} tickOffset={Math.abs(delay || 0) * 5 + [...character].reduce((a, c) => a + c.charCodeAt(0), 0) % 9} />
+      )}
       {motion === 'ttt-placing' && (
         <span className="motion-stamp" aria-hidden="true">{stampSymbol || 'O'}</span>
       )}
@@ -472,15 +530,16 @@ export const PlayerCharacter: React.FC<{
       if (document.hidden) { last = now; return; }
       acc += now - last;
       last = now;
-      if (acc >= TICK_MS) {
-        const advance = Math.floor(acc / TICK_MS);
-        acc -= advance * TICK_MS;
+      const tickMs = tickMsForCycle(cycle);
+      if (acc >= tickMs) {
+        const advance = Math.floor(acc / tickMs);
+        acc -= advance * tickMs;
         setTick((t) => t + advance);
       }
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [reduced, sheet, visible]);
+  }, [reduced, sheet, visible, cycle]);
 
   // Wave is one-shot: return to the reaction cycle after one chart.
   React.useEffect(() => {

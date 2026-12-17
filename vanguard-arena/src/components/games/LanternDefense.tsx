@@ -252,12 +252,26 @@ export const LanternDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
       const baseY = LF_GROUND_Y - 16 - row * 25;
       for (let i = 0; i < 17; i++) {
         const cx = 14 + i * 31 + crowdRand() * 12;
-        const bob = Math.sin(t * 1.6 + i * 1.31 + row * 2) * 1.8;
+        /* cinematic crowd: stepped 12fps frame sway (on twos), feet planted,
+           some raise arms to launch lanterns in alternating frames */
+        const frame12 = Math.floor(t * 12);
+        const sway = Math.sin((frame12 / 12) * 1.6 + i * 1.31 + row * 2);
+        const bob = Math.round(sway * 1.8);
         const hr = 8.5 - row * 1.4;
-        ctx.beginPath(); ctx.arc(cx, baseY - 26 + bob, hr, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + Math.round(sway), baseY - 26 + bob, hr, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath();
-        ctx.ellipse(cx, baseY + 6 + bob, hr + 5.5, 17, 0, Math.PI, Math.PI * 2);
+        ctx.ellipse(cx, baseY + 6, hr + 5.5, 17, 0, Math.PI, Math.PI * 2);
         ctx.fill();
+        if ((i + row) % 3 === 0) {
+          const armUp = Math.floor(frame12 / 6 + i) % 2 === 0;
+          ctx.strokeStyle = '#070d20'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - hr - 2, baseY - 8);
+          ctx.lineTo(cx - hr - 8, baseY - (armUp ? 30 : 16));
+          ctx.moveTo(cx + hr + 2, baseY - 8);
+          ctx.lineTo(cx + hr + 8, baseY - (armUp ? 16 : 30));
+          ctx.stroke();
+        }
       }
     }
 

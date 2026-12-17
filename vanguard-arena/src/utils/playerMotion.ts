@@ -10,7 +10,12 @@ export type PlayerCycle = 'idle' | 'wave' | 'win' | 'think';
 
 export const SHEET_COLS = 8;
 export const SHEET_ROWS = 4;
-export const TICK_MS = 1000 / 12; // cinematic 12fps chart
+export const TICK_MS = 1000 / 12; // cinematic 12fps chart (on twos)
+
+/** Fast action on ones: celebrate plays at 24fps, others on twos. */
+export function tickMsForCycle(cycle: PlayerCycle): number {
+  return cycle === 'win' ? 1000 / 24 : TICK_MS;
+}
 
 export const CYCLE_ROW: Record<PlayerCycle, number> = {
   idle: 0, wave: 1, win: 2, think: 3,

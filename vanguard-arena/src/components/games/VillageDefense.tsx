@@ -34,6 +34,11 @@ import thiefFront from '../../assets/characters/vd15-thief-front.svg';
 import tigerFront from '../../assets/characters/vd15-tiger-front.svg';
 import buildingsSheet from '../../assets/characters/vd2-buildings.svg';
 import guardSheet from '../../assets/characters/vd15-guard.svg';
+import boarAtkDeath from '../../assets/characters/vd17-boar-attackdeath.svg';
+import monkeyAtkDeath from '../../assets/characters/vd17-monkey-attackdeath.svg';
+import thiefAtkDeath from '../../assets/characters/vd17-thief-attackdeath.svg';
+import tigerAtkDeath from '../../assets/characters/vd17-tiger-attackdeath.svg';
+import { cinematicFrame } from '../../utils/cinematicMotion.ts';
 
 const ENEMY_SHEET: Record<EnemyType, string> = {
   boar: boarSheet, monkey: monkeySheet, thief: thiefSheet, tiger: tigerSheet,
@@ -45,6 +50,10 @@ const ENEMY_BACK: Record<EnemyType, string> = {
 /* front-view cycles for enemies walking down-screen toward camera */
 const ENEMY_FRONT: Record<EnemyType, string> = {
   boar: boarFront, monkey: monkeyFront, thief: thiefFront, tiger: tigerFront,
+};
+/* vd17 cinematic attack/death sheets: 12 cols x 2 rows (attack, death) */
+const ENEMY_ATKDEATH: Record<EnemyType, string> = {
+  boar: boarAtkDeath, monkey: monkeyAtkDeath, thief: thiefAtkDeath, tiger: tigerAtkDeath,
 };
 const ENEMY_FRAMES = 24; /* vd15: 24-frame walk cycles (side/back/front), stride-matched */
 /* frame canvas aspect (w/h) + display width as fraction of painted-bg width */
@@ -285,10 +294,10 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const defPos = (type: DefenseType, lane: number, col: number) =>
     type === 'fence' || type === 'trap' ? lanePos(lane % 10, vdRoadCellX(col, lane), 0, true) : slotPos(lane, col);
   const pxPerCell = (lane: number) => vdPathLength(LANE_GATES[lane]) * geom().bgW / 8.05;
-  const sheetStyle = (sheet: string, frame: number, frames: number): React.CSSProperties => ({
+  const sheetStyle = (sheet: string, frame: number, frames: number, row = 0, rows = 1): React.CSSProperties => ({
     backgroundImage: `url(${sheet})`,
-    backgroundSize: `${frames * 100}% 100%`,
-    backgroundPosition: `${(frame * 100) / (frames - 1)}% 0`,
+    backgroundSize: `${frames * 100}% ${rows * 100}%`,
+    backgroundPosition: `${(frame * 100) / (frames - 1)}% ${rows > 1 ? (row * 100) / (rows - 1) : 0}%`,
     backgroundRepeat: 'no-repeat',
   });
 
@@ -361,7 +370,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         deathsRef.current.push({
           id: Math.random(), type: k.type, lane: k.lane, x: k.x,
           frame: dead ? Math.floor(((enemyVis.current.get(dead.id)?.dist || 0) * pxPerCell(k.lane)) / 5) % ENEMY_FRAMES : 0,
-          ttl: 0.7,
+          ttl: 1.0, /* 24-tick death chart @24fps */
         });
         spawnParticles(pos.x, pos.y - 10, 10, ['#d8b98a', '#8a6f4d', '#ffe9a8'], 52, 4);
         addFloater(pos.x, pos.y - 44, `+${k.reward} 🪵`, 'wood');
@@ -554,7 +563,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const clock = clockRef.current;
 
   return (
-    <section className="vd2-screen vd11-screen vd12-screen vd13-screen vd14-screen vd15-screen vd16-screen" data-vd-version="vd16" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
+    <section className="vd2-screen vd11-screen vd12-screen vd13-screen vd14-screen vd15-screen vd16-screen" data-vd-version="vd17" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
       <h1 className="vd2-sr">{isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}</h1>
       <div className="vd2-backdrop" aria-hidden="true" />
       <div className="vd2-stage" ref={stageRef} data-vd-board data-vd-zoom={cam.s.toFixed(2)}
@@ -794,8 +803,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const h = w * (262 / 283);
           const atkStart = guardAtk.current.get(d.id);
           const atkT = atkStart !== undefined ? clock - atkStart : 99;
-          const attacking = d.type === 'hut' && atkT < 0.48;
-          const atkFrame = 8 + Math.min(7, Math.floor(atkT / 0.06)); /* vd15 guard 16-frame: 8 walk + 8 attack */
+          const attacking = d.type === 'hut' && atkT < 0.67;
+          const atkFrame = 8 + Math.min(7, Math.floor((atkT / 0.67) * 8)); /* guard attack: anticipation/strike/recover over 0.67s */
           const target = st.enemies.filter((e) => LANE_GATES[e.lane] === LANE_GATES[d.lane % 10]).sort((a, b) => a.x - b.x)[0];
           const patrol = Math.sin(clock * 0.55 + d.id * 1.7) * 9;
           const patrolDir = Math.cos(clock * 0.55 + d.id * 1.7);
@@ -803,8 +812,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             ? (target ? lanePos(target.lane, target.x, 0).x >= pos.x : patrolDir >= 0)
             : patrolDir >= 0;
           const guardFrame = attacking ? atkFrame
-            : phase === 'battle' ? Math.floor(clock * 9.6 + d.id) % 8 : 0;
-          const guardBob = attacking || phase !== 'battle' ? 0 : Math.abs(Math.sin(clock * 5.2 * Math.PI / 2 + d.id)) * 1.6;
+            : phase === 'battle' ? Math.floor(clock * 12 + d.id) % 8 : 0; /* 12fps base */
           const shakeT = defenseShake.current.get(d.id);
           const shaking = shakeT !== undefined && clock - shakeT < 0.22;
           const auraOn = false; /* vd10: no roaming range ring; range shows fixed on select/preview only */
@@ -829,7 +837,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 <span className="vd2-guard"
                   style={{
                     width: 0.058 * bgW * ds, height: 0.058 * bgW * ds * (294 / 230),
-                    transform: `translate(calc(-50% + ${attacking ? patrol * 0.2 : patrol}px), calc(-100% - ${guardBob}px)) scaleX(${guardFacingRight ? 1 : -1})`,
+                    transform: `translate(calc(-50% + ${attacking ? patrol * 0.2 : patrol}px), -100%) scaleX(${guardFacingRight ? 1 : -1})`,
                     ...sheetStyle(guardSheet, guardFrame, 16),
                   }} />
               )}
@@ -883,27 +891,25 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const distPx = (vis?.dist || 0) * pxPerCell(e.lane);
           /* 8-frame cycle tied to ground covered: feet plant, no skating */
           const stridePhase = distPx / Math.max(3, (w * 1.15) / ENEMY_FRAMES) + (e.id % ENEMY_FRAMES);
-          const attackCycle = (clock * 1.15 + e.id * 0.37) % 1;
-          /* attack = 4 distinct strike poses from the cycle, no transform fake */
-          const frame = e.blocked
-            ? [3, 9, 15, 21][Math.floor(attackCycle * 4) % 4]
-            : Math.floor(stridePhase) % ENEMY_FRAMES;
+          /* cinematic attack: 12 drawn frames, 16-tick chart on ones
+             (anticipation/strike/follow/recover), no lunge transform */
+          const atkFrame = cinematicFrame('attack', Math.floor(clock * 24) + e.id * 5).col;
+          const frame = e.blocked ? atkFrame : Math.floor(stridePhase) % ENEMY_FRAMES;
           /* directional facing along the curved road: back up-screen,
              front down-screen, side across */
           const view = pos.dirY < -0.42 ? 'back' : pos.dirY > 0.42 ? 'front' : 'side';
-          const sheet = view === 'back' ? ENEMY_BACK[e.type] : view === 'front' ? ENEMY_FRONT[e.type] : ENEMY_SHEET[e.type];
-          const h = view === 'front' ? (w * 0.62) / art.frontAspect : w / art.aspect;
-          const dispW = view === 'front' ? w * 0.62 : w;
-          const flip = view === 'side' && pos.dirX > 0.06 ? -1 : 1; /* side sprites face left */
-          const knock = e.flash > 0 ? -pos.dirX * 3.5 : 0;
-          const lunge = e.blocked ? Math.sin(attackCycle * Math.PI * 2) * 4.5 : 0;
+          const sheet = e.blocked ? ENEMY_ATKDEATH[e.type]
+            : view === 'back' ? ENEMY_BACK[e.type] : view === 'front' ? ENEMY_FRONT[e.type] : ENEMY_SHEET[e.type];
+          const h = e.blocked ? w / (288 / 216) : view === 'front' ? (w * 0.62) / art.frontAspect : w / art.aspect;
+          const dispW = !e.blocked && view === 'front' ? w * 0.62 : w;
+          const flip = (e.blocked || view === 'side') && pos.dirX > 0.06 ? -1 : 1; /* side sprites face left */
           const spawnFade = Math.min(1, (vis?.age || 0) / 0.85);
           return (
             <span key={e.id} className={`vd2-enemy ${e.flash > 0 ? 'is-hit' : ''} ${e.slowed ? 'is-slowed' : ''} ${e.elite ? 'is-elite' : ''}`}
               data-vd-enemy={e.type} data-vd-frame={frame} data-vd-view={view}
               data-vd-elite={e.elite ? '1' : undefined} aria-hidden="true"
               style={{
-                left: pos.x + knock + pos.dirX * lunge, top: pos.y,
+                left: pos.x, top: pos.y,
                 width: dispW, height: h, zIndex: 10 + Math.round(pos.y / 4),
                 opacity: 0.25 + 0.75 * spawnFade,
               }}>
@@ -913,7 +919,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               {e.elite && <span className="vd4-boss-chip">{isMy ? 'ကျားကြီး ဘုရင်' : 'TIGER KING'}</span>}
               <span className="vd2-sprite"
                 style={{
-                  ...sheetStyle(sheet, frame, ENEMY_FRAMES),
+                  ...(e.blocked ? sheetStyle(sheet, frame, 12, 0, 2) : sheetStyle(sheet, frame, ENEMY_FRAMES)),
                   transform: `scaleX(${flip})`,
                 }} />
               {e.hp < e.maxHp && (
@@ -933,18 +939,18 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const art = ENEMY_ART[d.type];
           const pos = lanePos(d.lane, d.x, 0);
           const w = art.w * bgW * depthScale(pos.bgY);
-          const t = 1 - d.ttl / 0.7;
+          const t = 1 - d.ttl / 1.0;
+          const deathFrame = cinematicFrame('death', Math.floor(t * 24)).col;
           return (
             <span key={d.id} className="vd2-enemy vd2-death" aria-hidden="true"
               style={{
-                left: pos.x, top: pos.y, width: w, height: w / art.aspect,
-                zIndex: 10 + Math.round(pos.y / 4), opacity: 1 - t,
+                left: pos.x, top: pos.y, width: w, height: w / (288 / 216),
+                zIndex: 10 + Math.round(pos.y / 4),
               }}>
               <span className="vd2-sprite"
                 style={{
-                  ...sheetStyle(ENEMY_SHEET[d.type], d.frame, ENEMY_FRAMES),
-                  transform: `rotate(${(pos.dirX > 0.06 ? 1 : -1) * t * 62}deg) translateY(${t * 5}px) scaleX(${pos.dirX > 0.06 ? -1 : 1})`,
-                  transformOrigin: '50% 100%',
+                  ...sheetStyle(ENEMY_ATKDEATH[d.type], deathFrame, 12, 1, 2),
+                  transform: `scaleX(${pos.dirX > 0.06 ? -1 : 1})`,
                 }} />
             </span>
           );
