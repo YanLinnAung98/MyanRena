@@ -9,6 +9,15 @@ export const VD_START_WOOD = 170;
 export const VD_VILLAGE_HP = 20;
 
 export type DefenseType = 'lantern' | 'fence' | 'hut' | 'shrine' | 'trap';
+/* village gates: enemies enter through open gates only, more open by night */
+export type GateId = 'bottom' | 'tl' | 'tr';
+export const LANE_GATES: GateId[] = ['tl', 'tr', 'bottom', 'tl', 'bottom'];
+export function gatesForNight(night: number): GateId[] {
+  if (night <= 2) return ['bottom'];
+  if (night <= 4) return ['bottom', 'tl'];
+  return ['bottom', 'tl', 'tr'];
+}
+export const isOnRoadType = (t: DefenseType) => t === 'fence' || t === 'trap';
 export type EnemyType = 'boar' | 'monkey' | 'thief' | 'tiger';
 
 export interface DefenseDef {
@@ -81,6 +90,7 @@ export interface Defense {
   level?: number;     // placed-defense upgrade level 1..3 (wood, in-game)
   invested?: number;  // total wood spent (build + upgrades) for sell refund
   charges?: number;   // trap only: remaining triggers
+  branch?: 'power' | 'range'; // Lv.3 branch choice
 }
 export interface Enemy {
   id: number; type: EnemyType; lane: number; x: number; // cell units, village at 0
@@ -91,6 +101,7 @@ export interface Enemy {
   elite?: boolean;   // boss enemy (every 5th night): bigger, tougher, richer
   rooted?: number;   // seconds left rooted by a snare trap
   trapCd?: number;   // seconds before another trap can trigger on this enemy
+  gate?: GateId;
 }
 export interface Tracer { x1: number; y1: number; x2: number; y2: number; ttl: number; kind: DefenseType }
 
@@ -182,10 +193,13 @@ export function placedUpgradeCost(d: Defense): number | null {
   return Math.round(DEFENSES[d.type].cost * 0.8 * level);
 }
 export function placedMultiplier(d: Defense): number {
-  return 1 + 0.6 * ((d.level || 1) - 1);
+  return (1 + 0.6 * ((d.level || 1) - 1)) * (d.branch === 'power' ? 1.5 : 1);
+}
+export function placedRangeBonus(d: Defense): number {
+  return d.branch === 'range' ? 1.2 : 0;
 }
 export type PlacedUpgradeResult = 'ok' | 'max' | 'no-wood' | 'missing';
-export function upgradePlacedDefense(state: VdState, id: number): PlacedUpgradeResult {
+export function upgradePlacedDefense(state: VdState, id: number, branch?: 'power' | 'range'): PlacedUpgradeResult {
   const d = state.defenses.find((x) => x.id === id);
   if (!d) return 'missing';
   const cost = placedUpgradeCost(d);
@@ -193,6 +207,7 @@ export function upgradePlacedDefense(state: VdState, id: number): PlacedUpgradeR
   if (state.wood < cost) return 'no-wood';
   state.wood -= cost;
   d.level = (d.level || 1) + 1;
+  if (d.level >= 3 && branch) d.branch = branch;
   d.invested = (d.invested ?? DEFENSES[d.type].cost) + cost;
   if (d.type === 'trap') {
     d.charges = (d.charges ?? 0) + 2;
@@ -239,8 +254,11 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       const elite = state.night % 5 === 0 && state.spawnQueue.length === 0 && type === 'tiger';
       const hp = enemyHpForNight(type, state.night) * (elite ? 4 : 1);
       if (elite) events.bossSpawned = true;
+      const open = gatesForNight(state.night);
+      const openLanes = LANE_GATES.map((g, i) => (open.includes(g) ? i : -1)).filter((i) => i >= 0);
+      const lane = openLanes[Math.floor(rand() * openLanes.length)];
       state.enemies.push({
-        id: state.nextId++, type, lane: Math.floor(rand() * VD_LANES),
+        id: state.nextId++, type, lane, gate: LANE_GATES[lane],
         x: VD_COLS + 1.2 + rand() * 0.35, hp, maxHp: hp,
         speed: ENEMIES[type].speed * (0.92 + rand() * 0.16) * (elite ? 0.85 : 1), flash: 0,
         offset: rand() * 2 - 1, slowed: false, blocked: false, elite,
@@ -260,7 +278,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     const mult = upgradeMultiplier(state.levels[d.type] || 1) * placedMultiplier(d);
     if (d.type === 'shrine') {
       const targets = state.enemies.filter((e) =>
-        Math.abs(e.lane - d.lane) <= 1 && Math.abs(e.x - (d.col + 0.5)) <= def.range);
+        Math.abs(e.lane - d.lane) <= 1 && Math.abs(e.x - (d.col + 0.5)) <= def.range + placedRangeBonus(d));
       if (targets.length === 0) continue;
       d.cooldown = def.rate;
       for (const e of targets) {
@@ -271,7 +289,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       }
     } else {
       const target = state.enemies
-        .filter((e) => e.lane === d.lane && e.x >= d.col - 0.4 && e.x - (d.col + 0.5) <= def.range)
+        .filter((e) => e.lane === d.lane && e.x >= d.col - 0.4 && e.x - (d.col + 0.5) <= def.range + placedRangeBonus(d))
         .sort((a, b) => a.x - b.x)[0];
       if (!target) continue;
       d.cooldown = def.rate;
@@ -310,7 +328,7 @@ export function stepVd(state: VdState, dt: number): VdEvents {
       e.blocked = false;
       continue;
     }
-    const trap = state.defenses.find((d) => d.type === 'trap' && d.lane === e.lane
+    const trap = state.defenses.find((d) => d.type === 'trap' && LANE_GATES[d.lane] === LANE_GATES[e.lane]
       && (d.charges ?? 0) > 0 && e.x > d.col + 0.05 && e.x <= d.col + 1.05);
     if (trap && (e.trapCd || 0) <= 0 && !e.elite) {
       const dmg = Math.round(DEFENSES.trap.damage * placedMultiplier(trap));
@@ -324,13 +342,13 @@ export function stepVd(state: VdState, dt: number): VdEvents {
     for (const d of state.defenses) {
       const def = DEFENSES[d.type];
       if (def.slowPct > 0 && Math.abs(e.lane - d.lane) <= (d.type === 'shrine' ? 1 : 0)
-        && Math.abs(e.x - (d.col + 0.5)) <= def.range) {
+        && Math.abs(e.x - (d.col + 0.5)) <= def.range + placedRangeBonus(d)) {
         slow = Math.max(slow, def.slowPct);
       }
     }
     e.slowed = slow > 0;
     const blocker = state.defenses
-      .filter((d) => d.type !== 'trap' && d.lane === e.lane && e.x > d.col + 0.55 && e.x <= d.col + 1.15)
+      .filter((d) => d.type !== 'trap' && (d.type === 'fence' ? LANE_GATES[d.lane] === LANE_GATES[e.lane] : d.lane === e.lane) && e.x > d.col + 0.55 && e.x <= d.col + 1.15)
       .sort((a, b) => b.col - a.col)[0];
     e.blocked = Boolean(blocker);
     if (blocker) {

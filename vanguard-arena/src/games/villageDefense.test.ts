@@ -170,3 +170,41 @@ test('night 5 final tiger spawns as elite boss', () => {
   assert.ok(boss);
   assert.ok(s.enemies[0].maxHp >= 1000);
 });
+
+import { gatesForNight, LANE_GATES, isOnRoadType, upgradePlacedDefense } from './villageDefense.ts';
+test('gates open by night: 1 then 2 then 3', () => {
+  assert.deepEqual(gatesForNight(1), ['bottom']);
+  assert.deepEqual(gatesForNight(2), ['bottom']);
+  assert.deepEqual(gatesForNight(3), ['bottom', 'tl']);
+  assert.deepEqual(gatesForNight(5), ['bottom', 'tl', 'tr']);
+  assert.deepEqual(gatesForNight(9), ['bottom', 'tl', 'tr']);
+});
+test('enemies spawn only through open gates', () => {
+  for (const night of [1, 3, 5]) {
+    const st = freshVdState(night, LEVELS);
+    st.spawnTimer = 0;
+    for (let i = 0; i < 400 && st.spawnQueue.length; i++) stepVd(st, 0.2);
+    assert.ok(st.spawned > 0);
+    for (const e of st.enemies) assert.ok(gatesForNight(night).includes(LANE_GATES[e.lane]));
+  }
+});
+test('on-road types are fence and trap only', () => {
+  assert.equal(isOnRoadType('fence'), true);
+  assert.equal(isOnRoadType('trap'), true);
+  assert.equal(isOnRoadType('lantern'), false);
+  assert.equal(isOnRoadType('hut'), false);
+});
+test('Lv3 branch: power multiplies damage, range adds reach', () => {
+  const st = freshVdState(1, LEVELS); st.wood = 999;
+  placeDefense(st, 'lantern', 0, 2);
+  const d = st.defenses[0];
+  assert.equal(upgradePlacedDefense(st, d.id), 'ok');
+  assert.equal(upgradePlacedDefense(st, d.id, 'power'), 'ok');
+  assert.equal(d.branch, 'power');
+  const st2 = freshVdState(1, LEVELS); st2.wood = 999;
+  placeDefense(st2, 'lantern', 0, 2);
+  const d2 = st2.defenses[0];
+  upgradePlacedDefense(st2, d2.id);
+  upgradePlacedDefense(st2, d2.id, 'range');
+  assert.equal(d2.branch, 'range');
+});

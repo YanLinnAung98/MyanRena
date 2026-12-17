@@ -4681,3 +4681,40 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
   width:max-content;max-width:min(96vw,34rem);row-gap:.3rem}
 .vd2-card-name{white-space:normal;font-size:.6rem;line-height:1.15;min-height:1.4em;
   display:flex;align-items:center;justify-content:center;text-align:center}
+
+/* VD v5 map redesign: gates, subtle slots, camera zoom, wave preview */
+.vd5-world{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+.vd2-stage{touch-action:none}
+.vd5-gate{position:absolute;transform:translate(-50%,-92%);pointer-events:none;text-align:center}
+.vd5-gate-art{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+.vd5-gate.is-open .vd5-gate-art{filter:drop-shadow(0 0 14px rgba(255,201,102,.55)) drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+.vd5-gate.is-closed{opacity:.82;filter:saturate(.55)}
+.vd5-gate-label{display:inline-flex;align-items:center;gap:.2rem;margin-top:-.35rem;padding:.08rem .45rem;border-radius:999px;
+  background:rgba(8,16,38,.82);border:1px solid rgba(246,183,60,.55);color:#ffe9a8;font-size:.62rem;font-weight:700;white-space:nowrap}
+.vd5-gate.is-closed .vd5-gate-label{color:#b8c2d9;border-color:rgba(148,163,184,.5)}
+.vd5-slot{background:transparent;border:none;box-shadow:none;animation:none}
+.vd5-pad{border:none!important;background:none!important;box-shadow:none!important;animation:none!important}
+.vd5-pad i{position:absolute;left:50%;top:50%;width:78%;height:52%;transform:translate(-50%,-50%);
+  border-radius:50%;border:1.5px dashed rgba(255,233,168,.75);
+  background:radial-gradient(ellipse at center,rgba(255,220,140,.28),rgba(246,183,60,.08) 65%,transparent 78%);
+  box-shadow:0 0 12px rgba(246,183,60,.35);animation:vd5SlotIn .35s ease both}
+.vd5-slot.is-onroad .vd5-pad i{border-color:rgba(163,230,53,.85);border-style:solid;
+  background:radial-gradient(ellipse at center,rgba(163,230,53,.26),rgba(101,163,13,.08) 65%,transparent 78%);
+  box-shadow:0 0 12px rgba(163,230,53,.4)}
+.vd5-slot.is-preview .vd5-pad i{border-style:solid;border-color:#ffe9a8;background:radial-gradient(ellipse at center,rgba(255,233,168,.5),transparent 75%)}
+@keyframes vd5SlotIn{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.vd5-occ{position:absolute;transform:translate(-50%,-50%);background:transparent;border:none;padding:0;cursor:pointer}
+.vd5-zoom{position:absolute;left:.55rem;top:38%;z-index:470;display:flex;flex-direction:column;gap:.35rem}
+.vd5-zoom button{width:2.35rem;height:2.35rem;border-radius:999px;display:grid;place-items:center;cursor:pointer;
+  background:rgba(8,16,38,.86);border:1px solid rgba(246,183,60,.6);color:#ffe9a8;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.vd5-zoom button:active{transform:scale(.93)}
+.vd5-preview{position:absolute;left:50%;transform:translateX(-50%);top:calc(6.9rem + env(safe-area-inset-top,0px));
+  z-index:465;display:flex;flex-direction:column;align-items:center;gap:.15rem;max-width:96vw;pointer-events:none}
+.vd5-preview-gates,.vd5-preview-enemies{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem}
+.vd5-preview span span{padding:.1rem .5rem;border-radius:999px;background:rgba(8,16,38,.8);
+  border:1px solid rgba(246,183,60,.45);color:#ffe9a8;font-size:.64rem;font-weight:700;white-space:nowrap}
+.vd5-preview .is-closed{color:#94a3b8;border-color:rgba(148,163,184,.4)}
+.vd5-preview .is-boss{color:#fda4af;border-color:rgba(244,63,94,.6)}
+.vd5-statline{width:100%;text-align:center;font-size:.68rem;color:#cfe3ff;font-weight:600}
+.vd3-tutorial{top:12.2rem!important}
+.vd5-gate-label{font-size:.55rem}
