@@ -4329,9 +4329,9 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 .vd2-slot.is-battle.has-defense{opacity:1}
 .vd2-defense,.vd2-enemy{position:absolute;transform:translate(-50%,-96%);pointer-events:none}
 .vd2-sprite{position:absolute;inset:0;display:block;
-  filter:drop-shadow(0 6px 7px rgba(0,0,0,.45)) saturate(1.04) brightness(.97)}
+  filter:drop-shadow(0 5px 6px rgba(2,6,20,.55)) saturate(.96) brightness(.94) contrast(1.03)}
 .vd2-shadow{position:absolute;left:8%;right:8%;bottom:-3%;height:11%;border-radius:50%;
-  background:radial-gradient(ellipse at center,rgba(0,0,0,.52),transparent 70%)}
+  background:radial-gradient(ellipse at center,rgba(2,6,18,.62),rgba(2,6,18,.28) 55%,transparent 72%);filter:blur(1.5px)}
 .vd2-enemy.is-hit .vd2-sprite{filter:brightness(1.85) drop-shadow(0 0 10px rgba(255,220,130,.9))}
 .vd2-glow{position:absolute;left:50%;top:26%;width:170%;aspect-ratio:1;transform:translate(-50%,-50%);
   border-radius:50%;pointer-events:none;mix-blend-mode:screen;

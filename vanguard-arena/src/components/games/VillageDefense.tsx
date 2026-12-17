@@ -19,14 +19,18 @@ import {
 } from '../../games/villageDefense.ts';
 import { MotionCharacter, PlayerCharacter } from '../CharacterSprites.tsx';
 import bgImg from '../../assets/characters/vd8-map.svg';
-import boarSheet from '../../assets/characters/vd3-boar-walk.svg';
-import monkeySheet from '../../assets/characters/vd3-monkey-walk.svg';
-import thiefSheet from '../../assets/characters/vd3-thief-walk.svg';
-import tigerSheet from '../../assets/characters/vd3-tiger-walk.svg';
-import boarBack from '../../assets/characters/vd3-boar-back.svg';
-import monkeyBack from '../../assets/characters/vd3-monkey-back.svg';
-import thiefBack from '../../assets/characters/vd3-thief-back.svg';
-import tigerBack from '../../assets/characters/vd3-tiger-back.svg';
+import boarSheet from '../../assets/characters/vd9-boar-walk.svg';
+import monkeySheet from '../../assets/characters/vd9-monkey-walk.svg';
+import thiefSheet from '../../assets/characters/vd9-thief-walk.svg';
+import tigerSheet from '../../assets/characters/vd9-tiger-walk.svg';
+import boarBack from '../../assets/characters/vd9-boar-back.svg';
+import monkeyBack from '../../assets/characters/vd9-monkey-back.svg';
+import thiefBack from '../../assets/characters/vd9-thief-back.svg';
+import tigerBack from '../../assets/characters/vd9-tiger-back.svg';
+import boarFront from '../../assets/characters/vd9-boar-front.svg';
+import monkeyFront from '../../assets/characters/vd9-monkey-front.svg';
+import thiefFront from '../../assets/characters/vd9-thief-front.svg';
+import tigerFront from '../../assets/characters/vd9-tiger-front.svg';
 import buildingsSheet from '../../assets/characters/vd2-buildings.svg';
 import guardSheet from '../../assets/characters/vd2-guard.svg';
 
@@ -37,13 +41,18 @@ const ENEMY_SHEET: Record<EnemyType, string> = {
 const ENEMY_BACK: Record<EnemyType, string> = {
   boar: boarBack, monkey: monkeyBack, thief: thiefBack, tiger: tigerBack,
 };
+/* front-view cycles for enemies walking down-screen toward camera */
+const ENEMY_FRONT: Record<EnemyType, string> = {
+  boar: boarFront, monkey: monkeyFront, thief: thiefFront, tiger: tigerFront,
+};
 const ENEMY_FRAMES = 8;
 /* frame canvas aspect (w/h) + display width as fraction of painted-bg width */
-const ENEMY_ART: Record<EnemyType, { aspect: number; w: number }> = {
-  boar: { aspect: 322 / 214, w: 0.132 },
-  monkey: { aspect: 186 / 214, w: 0.094 },
-  thief: { aspect: 169 / 214, w: 0.089 },
-  tiger: { aspect: 404 / 214, w: 0.162 },
+/* night-graded painted sprites (vd9), sized against road width / house doors */
+const ENEMY_ART: Record<EnemyType, { aspect: number; frontAspect: number; w: number }> = {
+  boar: { aspect: 322 / 214, frontAspect: 124 / 214, w: 0.116 },
+  monkey: { aspect: 186 / 214, frontAspect: 153 / 214, w: 0.082 },
+  thief: { aspect: 169 / 214, frontAspect: 105 / 214, w: 0.078 },
+  tiger: { aspect: 404 / 214, frontAspect: 148 / 214, w: 0.142 },
 };
 const BUILDING_IDX: Record<DefenseType, number> = { lantern: 0, fence: 1, hut: 2, shrine: 3, trap: 0 };
 const BUILDING_W: Record<DefenseType, number> = { lantern: 0.102, fence: 0.158, hut: 0.172, shrine: 0.146, trap: 0.118 };
@@ -383,6 +392,10 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         vis.lastX = e.x;
         vis.age += dt;
         enemyVis.current.set(e.id, vis);
+        if (!e.blocked && Math.random() < dt * 1.6) {
+          const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.014);
+          spawnParticles(pos.x, pos.y - 2, 1, ['#c9a877', '#a98a5f'], 12, 2.4, 6);
+        }
         if (e.blocked && Math.random() < dt * 2.2) {
           const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.014);
           spawnParticles(pos.x + pos.dirX * 16, pos.y - 8, 3, ['#d8b98a', '#a98a5f', '#ffe9a8'], 34, 3);
@@ -873,52 +886,42 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const pos = lanePos(e.lane, e.x, (e.offset || 0) * 0.014);
           const ds = depthScale(pos.bgY);
           const w = art.w * bgW * ds * (e.elite ? 1.38 : 1);
-          const h = w / art.aspect;
           const vis = enemyVis.current.get(e.id);
           const distPx = (vis?.dist || 0) * pxPerCell(e.lane);
           /* 8-frame cycle tied to ground covered: feet plant, no skating */
-          const stridePhase = distPx / Math.max(4, w * 0.078) + (e.id % ENEMY_FRAMES);
+          const stridePhase = distPx / Math.max(4, w * 0.062) + (e.id % ENEMY_FRAMES);
           const attackCycle = (clock * 1.15 + e.id * 0.37) % 1;
+          /* attack = 4 distinct strike poses from the cycle, no transform fake */
           const frame = e.blocked
-            ? (attackCycle < 0.55 ? 2 : 5)
+            ? [1, 3, 5, 7][Math.floor(attackCycle * 4) % 4]
             : Math.floor(stridePhase) % ENEMY_FRAMES;
-          const frameFrac = stridePhase - Math.floor(stridePhase);
-          const prevFrame = (frame + ENEMY_FRAMES - 1) % ENEMY_FRAMES;
-          /* walking up-screen = back view; otherwise side view */
-          const backView = pos.dirY < -0.42;
-          const sheet = backView ? ENEMY_BACK[e.type] : ENEMY_SHEET[e.type];
-          const bob = e.blocked ? 0 : Math.abs(Math.sin(stridePhase * Math.PI / 4)) * h * 0.035;
-          const flip = backView ? 1 : pos.dirX > 0.06 ? -1 : 1; /* side sprites face left */
-          const tilt = Math.max(-5, Math.min(5, pos.dirY * 5)) * flip;
+          /* directional facing along the curved road: back up-screen,
+             front down-screen, side across */
+          const view = pos.dirY < -0.42 ? 'back' : pos.dirY > 0.42 ? 'front' : 'side';
+          const sheet = view === 'back' ? ENEMY_BACK[e.type] : view === 'front' ? ENEMY_FRONT[e.type] : ENEMY_SHEET[e.type];
+          const h = view === 'front' ? (w * 0.62) / art.frontAspect : w / art.aspect;
+          const dispW = view === 'front' ? w * 0.62 : w;
+          const flip = view === 'side' && pos.dirX > 0.06 ? -1 : 1; /* side sprites face left */
           const knock = e.flash > 0 ? -pos.dirX * 3.5 : 0;
           const lunge = e.blocked ? Math.sin(attackCycle * Math.PI * 2) * 4.5 : 0;
           const spawnFade = Math.min(1, (vis?.age || 0) / 0.85);
           return (
             <span key={e.id} className={`vd2-enemy ${e.flash > 0 ? 'is-hit' : ''} ${e.slowed ? 'is-slowed' : ''} ${e.elite ? 'is-elite' : ''}`}
-              data-vd-enemy={e.type} data-vd-frame={frame} data-vd-view={backView ? 'back' : 'side'}
+              data-vd-enemy={e.type} data-vd-frame={frame} data-vd-view={view}
               data-vd-elite={e.elite ? '1' : undefined} aria-hidden="true"
               style={{
                 left: pos.x + knock + pos.dirX * lunge, top: pos.y,
-                width: w, height: h, zIndex: 10 + Math.round(pos.y / 4),
+                width: dispW, height: h, zIndex: 10 + Math.round(pos.y / 4),
                 opacity: 0.25 + 0.75 * spawnFade,
               }}>
-              <span className="vd2-shadow" style={{ transform: `scaleX(${1 - bob / Math.max(1, h) * 0.7})`, opacity: 0.75 }} />
+              <span className="vd2-shadow" style={{ opacity: 0.85 }} />
               {e.slowed && <span className="vd2-slow-ring" />}
               {(e.rooted || 0) > 0 && <span className="vd4-root-ring" />}
               {e.elite && <span className="vd4-boss-chip">{isMy ? 'ကျားကြီး ဘုရင်' : 'TIGER KING'}</span>}
-              {!e.blocked && (
-                <span className="vd2-sprite" aria-hidden="true"
-                  style={{
-                    ...sheetStyle(sheet, prevFrame, ENEMY_FRAMES),
-                    transform: `translateY(${-bob}px) rotate(${backView ? 0 : tilt}deg) scaleX(${flip})`,
-                    opacity: 1 - Math.min(1, frameFrac * 1.7),
-                  }} />
-              )}
               <span className="vd2-sprite"
                 style={{
                   ...sheetStyle(sheet, frame, ENEMY_FRAMES),
-                  transform: `translateY(${-bob}px) rotate(${backView ? 0 : tilt}deg) scaleX(${flip})`,
-                  opacity: e.blocked ? 1 : Math.min(1, 0.25 + frameFrac * 1.4),
+                  transform: `scaleX(${flip})`,
                 }} />
               {e.hp < e.maxHp && (
                 <span className="vd2-hpbar vd2-enemy-hp">
@@ -955,10 +958,10 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         })}
 
         {floaters.map((f) => (
-          <span key={f.id} className={`vd-floater vd3-floater is-${f.kind}`} aria-hidden="true"
+          <span key={f.id} className={`vd-floater vd9-floater is-${f.kind}`} aria-hidden="true"
             style={{ left: f.x, top: f.y }}>{f.text}</span>
         ))}
-        {leakPulse > 0 && <span key={leakPulse} className="vd3-leak-pulse" aria-hidden="true" />}
+        {leakPulse > 0 && <span key={leakPulse} className="vd9-leak-pulse" aria-hidden="true" />}
         </div>{/* /vd5-world camera */}
 
         {/* zoom controls — fixed, never zoomed */}
@@ -1005,16 +1008,16 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const x = Math.min(stage.w - 164, Math.max(164, pos.x));
           const y = Math.max(86, pos.y - BUILDING_W[selected] * bgW * depthScale(pos.bgY) * 1.25);
           return (
-            <div className="vd3-confirm" style={{ left: '50%', top: 'calc(60px + env(safe-area-inset-top, 0px))', bottom: 'auto' }} role="group"
+            <div className="vd9-confirm" style={{ left: '50%', top: 'calc(60px + env(safe-area-inset-top, 0px))', bottom: 'auto' }} role="group"
               aria-label={isMy ? 'တည်ဆောက်မှု အတည်ပြုရန်' : 'Confirm build'}>
-              <span className="vd3-confirm-label">
+              <span className="vd9-confirm-label">
                 {isMy ? DEFENSES[selected].nameMy : DEFENSES[selected].nameEn}
                 <b><TreePine className="h-3.5 w-3.5" aria-hidden="true" /> {DEFENSES[selected].cost}</b>
               </span>
-              <button type="button" className="vd3-confirm-yes" data-vd-confirm onPointerDown={(e) => { e.preventDefault(); confirmPlace(); }}>
+              <button type="button" className="vd9-confirm-yes" data-vd-confirm onPointerDown={(e) => { e.preventDefault(); confirmPlace(); }}>
                 <Check className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ဆောက်မည်' : 'Build'}
               </button>
-              <button type="button" className="vd3-confirm-no" data-vd-cancel
+              <button type="button" className="vd9-confirm-no" data-vd-cancel
                 aria-label={isMy ? 'မဆောက်တော့ပါ' : 'Cancel'}
                 onPointerDown={(e) => { e.preventDefault(); press(); setPreview(null); }}>
                 <X className="h-4 w-4" />
@@ -1033,9 +1036,9 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const refund = Math.floor((d.invested ?? DEFENSES[d.type].cost) / 2);
           const upCost = placedUpgradeCost(d);
           return (
-            <div className="vd3-confirm" style={{ left: '50%', top: 'calc(60px + env(safe-area-inset-top, 0px))', bottom: 'auto' }} role="group"
+            <div className="vd9-confirm" style={{ left: '50%', top: 'calc(60px + env(safe-area-inset-top, 0px))', bottom: 'auto' }} role="group"
               aria-label={isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}>
-              <span className="vd3-confirm-label">
+              <span className="vd9-confirm-label">
                 {isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}
                 <b>{Math.ceil(d.hp)}/{d.maxHp} ❤️</b>
               </span>
@@ -1045,7 +1048,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                   : (isMy ? `အသက် ${Math.ceil(d.hp)}/${d.maxHp}` : `HP ${Math.ceil(d.hp)}/${d.maxHp}`)}
               </span>
               {upCost !== null && (d.level || 1) < 2 && (
-                <button type="button" className="vd3-confirm-yes vd4-upgrade" data-vd-upgrade
+                <button type="button" className="vd9-confirm-yes vd4-upgrade" data-vd-upgrade
                   onPointerDown={(e) => { e.preventDefault(); upgradeSelected(); }}>
                   <ArrowUpCircle className="h-4 w-4" aria-hidden="true" />
                   {isMy ? `Lv.2 မြှင့် ${upCost}` : `Upgrade Lv.2 · ${upCost}`}
@@ -1053,12 +1056,12 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               )}
               {upCost !== null && (d.level || 1) >= 2 && (
                 <>
-                  <button type="button" className="vd3-confirm-yes vd4-upgrade" data-vd-upgrade-power
+                  <button type="button" className="vd9-confirm-yes vd4-upgrade" data-vd-upgrade-power
                     onPointerDown={(e) => { e.preventDefault(); upgradeSelected('power'); }}>
                     <Zap className="h-4 w-4" aria-hidden="true" />
                     {isMy ? `Lv.3 အားပြင်း ${upCost}` : `Lv.3 Power ${upCost}`}
                   </button>
-                  <button type="button" className="vd3-confirm-yes vd4-upgrade" data-vd-upgrade-range
+                  <button type="button" className="vd9-confirm-yes vd4-upgrade" data-vd-upgrade-range
                     onPointerDown={(e) => { e.preventDefault(); upgradeSelected('range'); }}>
                     <Crosshair className="h-4 w-4" aria-hidden="true" />
                     {isMy ? `Lv.3 အဝေးပစ် ${upCost}` : `Lv.3 Range ${upCost}`}
@@ -1066,15 +1069,15 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 </>
               )}
               {phase === 'build' && (
-                <button type="button" className="vd3-confirm-yes" data-vd-move
+                <button type="button" className="vd9-confirm-yes" data-vd-move
                   onPointerDown={(e) => { e.preventDefault(); press(); setMoveFrom(moveFrom === d.id ? null : d.id); }}>
                   <Move className="h-4 w-4" aria-hidden="true" /> {isMy ? 'ရွှေ့မည်' : 'Move'}
                 </button>
               )}
-              <button type="button" className="vd3-sell" data-vd-sell onPointerDown={(e) => { e.preventDefault(); sellSelected(); }}>
+              <button type="button" className="vd9-sell" data-vd-sell onPointerDown={(e) => { e.preventDefault(); sellSelected(); }}>
                 <Coins className="h-4 w-4" aria-hidden="true" /> {isMy ? `ရောင်းမည် +${refund}` : `Sell +${refund}`}
               </button>
-              <button type="button" className="vd3-confirm-no" aria-label={isMy ? 'ပိတ်မည်' : 'Close'}
+              <button type="button" className="vd9-confirm-no" aria-label={isMy ? 'ပိတ်မည်' : 'Close'}
                 onPointerDown={(e) => { e.preventDefault(); press(); setSelDefense(null); setMoveFrom(null); }}>
                 <X className="h-4 w-4" />
               </button>
@@ -1083,14 +1086,14 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         })()}
 
         {phase === 'build' && !tutorialDone && st.defenses.length === 0 && !preview && (
-          <div className="vd3-tutorial" role="status">
+          <div className="vd9-tutorial" role="status">
             {isMy
               ? 'ရန်သူတွေ အပင်ကြီးဆီ လာတိုက်မယ် — လမ်းပေါ် အတားအဆီး၊ လမ်းဘေး ကာကွယ်မှု ချပါ'
               : 'Enemies attack the Great Tree — block roads, build beside them'}
           </div>
         )}
         {moveFrom !== null && (
-          <div className="vd3-tutorial" role="status">
+          <div className="vd9-tutorial" role="status">
             {isMy ? 'ရွှေ့ချင်တဲ့ လေးထောင့်အကွက်ကို နှိပ်ပါ' : 'Tap an empty square cell to move it there'}
           </div>
         )}
@@ -1125,13 +1128,13 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             <Moon className="h-4 w-4 text-amber-200" aria-hidden="true" />
             <b className="tabular-nums">{st.night}</b>
             <span className="vd2-pill-sep" aria-hidden="true" />
-            <span key={leakPulse} className={`vd-hearts ${leakPulse ? 'vd3-hearts-shake' : ''}`} aria-hidden="true">
+            <span key={leakPulse} className={`vd-hearts ${leakPulse ? 'vd9-hearts-shake' : ''}`} aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
                 <Heart key={i} className={`h-4 w-4 ${st.villageHp > i * 4 ? 'text-rose-400 fill-rose-400' : 'text-slate-600'}`} />
               ))}
             </span>
           </span>
-          <span key={woodShake} className={`vd2-pill ${woodShake ? 'vd3-wood-shake' : ''}`} data-vd-wood aria-label={isMy ? `သစ်သား ${st.wood}` : `${st.wood} wood`}>
+          <span key={woodShake} className={`vd2-pill ${woodShake ? 'vd9-wood-shake' : ''}`} data-vd-wood aria-label={isMy ? `သစ်သား ${st.wood}` : `${st.wood} wood`}>
             <TreePine className="h-4 w-4 text-emerald-300" aria-hidden="true" />
             <b className="tabular-nums">{st.wood}</b>
           </span>
@@ -1164,7 +1167,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const total = st.killed + st.leaked + enemiesLeft;
           const done = total > 0 ? (st.killed + st.leaked) / total : 0;
           return (
-            <div className="vd3-wave-progress" data-vd-progress aria-hidden="true">
+            <div className="vd9-wave-progress" data-vd-progress aria-hidden="true">
               <i style={{ width: `${Math.round(done * 100)}%` }} />
             </div>
           );
@@ -1269,16 +1272,16 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
       {showHelp && (
         <div className="vd-overlay" role="dialog" aria-modal="true" data-vd-help-overlay
           aria-label={isMy ? 'ကစားနည်း' : 'How to play'}>
-          <div className="vd-overlay-card aaa-frame vd3-help-card">
+          <div className="vd-overlay-card aaa-frame vd9-help-card">
             <h2 className="aaa-gold-text vd-overlay-title">{isMy ? 'ကစားနည်း' : 'How to Play'}</h2>
-            <ol className="vd3-help-steps">
+            <ol className="vd9-help-steps">
               <li>{isMy ? 'အောက်က ကတ်တစ်ခုကို ရွေးပါ' : 'Pick a defense card below'}</li>
               <li>{isMy ? 'လေးထောင့်အကွက်တွေ ပေါ်လာမည် — အကွက်တစ်ခုကို နှိပ်ပါ၊ ပုံရိပ်နဲ့ ပစ်ခတ်နိုင်တဲ့ အကွာအဝေး ပေါ်လာမည်' : 'Square grid cells appear — tap a cell for a ghost preview and its range ring'}</li>
               <li>{isMy ? '“ဆောက်မည်” နှိပ်ပါ (နေရာကို ထပ်နှိပ်ရင်လည်း ဆောက်မည်)' : 'Tap Build (or tap the pad again)'}</li>
               <li>{isMy ? 'ဆောက်ထားတာကို နှိပ်ရင် ရောင်းလို့/ရွှေ့လို့ ရသည်' : 'Tap a built defense to sell or move it'}</li>
               <li>{isMy ? 'ရန်သူတွေ လမ်းအတိုင်း အလယ်အပင်ကြီးဆီ လာတိုက်မယ် — အပင်ဆီ မရောက်အောင် လမ်းပေါ် အတားအဆီးချပြီး ကာကွယ်ပါ။ အပင် အသက် ၀ ဖြစ်ရင် ရှုံးမည်' : 'Enemies follow roads to attack the Great Tree — block them before they reach it. Tree HP 0 = defeat'}</li>
             </ol>
-            <ol className="vd3-help-steps">
+            <ol className="vd9-help-steps">
               <li>{isMy ? 'ဆောက်ထားတာကို နှိပ်ပြီး သစ်သားနဲ့ အဆင့် ၃ အထိ မြှင့်နိုင်သည်' : 'Tap a built defense to upgrade it to Lv.3 with wood'}</li>
               <li>{isMy ? 'ရန်သူ ဆက်တိုက် သတ်ရင် 🔥 combo တက်ပြီး သစ်သား အပိုရသည်' : 'Chain kills for a 🔥 combo and bonus wood'}</li>
               <li>{isMy ? '၅ ညတိုင်းမှာ ကျားကြီး ဘုရင် ပေါ်လာမည် — ထောင်ချောက် မတိုးပါ' : 'Every 5th night the Tiger King comes — snares cannot root him'}</li>
@@ -1287,36 +1290,36 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               <li>{isMy ? 'လက်နှစ်ချောင်း ချဲ့/ချုံ့ သို့မဟုတ် +/− ခလုတ်နဲ့ မြေပုံကို အသေးစိတ် ကြည့်နိုင်သည်' : 'Pinch or use +/− to zoom the map for detailed planning'}</li>
               <li>{isMy ? 'Lv.3 မှာ အားပြင်း ⚡ သို့မဟုတ် အဝေးပစ် 🎯 ရွေးနိုင်သည်' : 'At Lv.3 choose Power ⚡ or Range 🎯 branch'}</li>
             </ol>
-            <div className="vd3-help-list">
+            <div className="vd9-help-list">
               {DEFENSE_ORDER.map((type) => (
-                <div key={type} className="vd3-help-row">
+                <div key={type} className="vd9-help-row">
                   {type === 'trap' ? (
-                    <TrapArt className="vd3-help-img" />
+                    <TrapArt className="vd9-help-img" />
                   ) : (
-                    <span className="vd3-help-img" aria-hidden="true"
+                    <span className="vd9-help-img" aria-hidden="true"
                       style={sheetStyle(buildingsSheet, BUILDING_IDX[type], 4)} />
                   )}
-                  <span className="vd3-help-text">
+                  <span className="vd9-help-text">
                     <b>{isMy ? DEFENSES[type].nameMy : DEFENSES[type].nameEn}</b>
                     <small>{isMy ? DEFENSES[type].descMy : DEFENSES[type].descEn}</small>
                   </span>
-                  <span className="vd3-help-cost"><TreePine className="h-3.5 w-3.5" aria-hidden="true" /> {DEFENSES[type].cost}</span>
+                  <span className="vd9-help-cost"><TreePine className="h-3.5 w-3.5" aria-hidden="true" /> {DEFENSES[type].cost}</span>
                 </div>
               ))}
               {(Object.keys(ENEMIES) as EnemyType[]).map((type) => (
-                <div key={type} className="vd3-help-row">
-                  <span className="vd3-help-img vd3-help-enemy" aria-hidden="true"
+                <div key={type} className="vd9-help-row">
+                  <span className="vd9-help-img vd9-help-enemy" aria-hidden="true"
                     style={{
                       ...sheetStyle(ENEMY_SHEET[type], 0, ENEMY_FRAMES),
                       width: '2.9rem', height: `${2.9 / ENEMY_ART[type].aspect}rem`,
                     }} />
-                  <span className="vd3-help-text">
+                  <span className="vd9-help-text">
                     <b>{isMy ? ENEMIES[type].nameMy : ENEMIES[type].nameEn}</b>
                     <small>{isMy
                       ? `အသက် ${ENEMIES[type].hp} · ဝင်လျှင် ရွာ -${ENEMIES[type].damage} ❤️`
                       : `HP ${ENEMIES[type].hp} · leak costs village -${ENEMIES[type].damage} ❤️`}</small>
                   </span>
-                  <span className="vd3-help-cost"><TreePine className="h-3.5 w-3.5" aria-hidden="true" /> +{ENEMIES[type].reward}</span>
+                  <span className="vd9-help-cost"><TreePine className="h-3.5 w-3.5" aria-hidden="true" /> +{ENEMIES[type].reward}</span>
                 </div>
               ))}
             </div>
