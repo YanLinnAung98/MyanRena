@@ -49,13 +49,13 @@ const ENEMY_FRAMES = 16; /* vd10: 16-frame interpolated walk cycles, smoother st
 /* frame canvas aspect (w/h) + display width as fraction of painted-bg width */
 /* night-graded painted sprites (vd9), sized against road width / house doors */
 const ENEMY_ART: Record<EnemyType, { aspect: number; frontAspect: number; w: number }> = {
-  boar: { aspect: 322 / 214, frontAspect: 124 / 214, w: 0.084 },
-  monkey: { aspect: 186 / 214, frontAspect: 153 / 214, w: 0.060 },
-  thief: { aspect: 169 / 214, frontAspect: 105 / 214, w: 0.057 },
-  tiger: { aspect: 404 / 214, frontAspect: 148 / 214, w: 0.103 },
+  boar: { aspect: 322 / 214, frontAspect: 124 / 214, w: 0.098 },
+  monkey: { aspect: 186 / 214, frontAspect: 153 / 214, w: 0.072 },
+  thief: { aspect: 169 / 214, frontAspect: 105 / 214, w: 0.068 },
+  tiger: { aspect: 404 / 214, frontAspect: 148 / 214, w: 0.118 },
 };
 const BUILDING_IDX: Record<DefenseType, number> = { lantern: 0, fence: 1, hut: 2, shrine: 3, trap: 0 };
-const BUILDING_W: Record<DefenseType, number> = { lantern: 0.090, fence: 0.140, hut: 0.155, shrine: 0.130, trap: 0.105 };
+const BUILDING_W: Record<DefenseType, number> = { lantern: 0.082, fence: 0.108, hut: 0.140, shrine: 0.118, trap: 0.090 };
 const DEFENSE_ORDER: DefenseType[] = ['lantern', 'fence', 'hut', 'shrine', 'trap'];
 const BEST_KEY = 'myanrena_vd_best_night';
 
@@ -364,7 +364,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const slotPos = (lane: number, col: number) => {
     const g = geom();
     const raw = SLOT_POS[lane][col];
-    const pt = { x: raw.x, y: raw.y + 0.013 }; /* deck top-surface center */
+    const pt = { x: raw.x, y: raw.y + 0.022 }; /* vd11: glow sits on deck surface, not floating above */
     const pos = { ...toPx(pt), bgY: pt.y };
     pos.x = Math.min(g.w - 26, Math.max(26, pos.x));
     pos.y = Math.min(g.h - 40, Math.max(62, pos.y));
@@ -531,7 +531,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
     if (moveFrom !== null) {
       const from = st.defenses.find((d) => d.id === moveFrom);
       if (from && !existing && moveDefense(st, from.lane, from.col, lane, col)) {
-        press(); setMoveFrom(null); setSelDefense(from.id);
+        press(); setMoveFrom(null); setSelDefense(null);
         const pos = defPos(from.type, lane, col);
         spawnParticles(pos.x, pos.y - 4, 8, ['#d8b98a', '#a98a5f'], 40, 3.6);
         setTick((t) => t + 1);
@@ -598,6 +598,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
       spawnParticles(pos.x, pos.y - 26, 18, ['#ffe9a8', '#f6b73c', '#fff7e0'], 70, 4.4);
       addFloater(pos.x, pos.y - 64, `Lv.${d.level} ⬆`, 'wood');
       soundEngine.playCoin?.(); soundEngine.vibrate(20);
+      setSelDefense(null); setMoveFrom(null); /* vd11: sheet auto-closes, map unobstructed */
       setTick((t) => t + 1);
     } else if (res === 'no-wood') {
       setWoodShake((n) => n + 1);
@@ -642,7 +643,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const clock = clockRef.current;
 
   return (
-    <section className="vd2-screen" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
+    <section className="vd2-screen vd11-screen" data-vd-version="vd11" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
       <h1 className="vd2-sr">{isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}</h1>
       <div className="vd2-backdrop" aria-hidden="true" />
       <div className="vd2-stage" ref={stageRef} data-vd-board data-vd-zoom={cam.s.toFixed(2)}
@@ -698,9 +699,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           <span key={leakPulse} className={`vd8-tree-core ${leakPulse ? 'is-hit' : ''}`} data-vd-tree-core
             data-vd-tree-hp={st.villageHp} aria-hidden="true"
             style={{ left: tp.x, top: tp.y, zIndex: 300 }}>
-            <span className="vd8-tree-label">{isMy ? 'အပင်ကြီး' : 'Great Tree'}</span>
-            <span className="vd8-tree-bar"><i style={{ width: `${Math.max(0, st.villageHp / 20) * 100}%` }} /></span>
-            <span className="vd8-tree-hearts">{'❤️'.repeat(Math.max(0, Math.ceil(st.villageHp / 4)))}</span>
+            <span className="vd8-tree-bar vd11-tree-bar"><i style={{ width: `${Math.max(0, st.villageHp / 20) * 100}%` }} /></span>
           </span> ); })()}
         {/* village gates: open by night level, closed gates locked */}
         {(Object.keys(GATE_POS) as GateId[]).map((g) => {
@@ -712,9 +711,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             <span key={g} className={`vd5-gate ${open ? 'is-open' : 'is-closed'}`} data-vd-gate={g}
               data-vd-gate-open={open ? '1' : '0'} aria-hidden="true"
               style={{ left: pos.x, top: pos.y, width: w, zIndex: 8 + Math.round(pos.y / 4) }}>
-              <span className="vd5-gate-label">
-                {open && phase === 'build' ? '⚠️ ' : ''}{open ? (isMy ? gp.labelMy : gp.labelEn) : <><Lock className="h-3 w-3" aria-hidden="true" /> {isMy ? gp.labelMy : gp.labelEn}</>}
-              </span>
+              {open && phase === 'build' && <span className="vd11-gate-dot" aria-hidden="true">!</span>}
             </span>
           );
         })}
@@ -757,7 +754,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 : selected ?? 'lantern';
               const onRoad = isOnRoadType(buildType);
               const pos = d ? defPos(d.type, lane, col) : defPos(buildType, lane, col);
-              const w = Math.max(72, 0.135 * bgW * depthScale(pos.bgY));
+              const w = Math.max(58, 0.108 * bgW * depthScale(pos.bgY));
               const isPreview = preview?.lane === lane && preview?.col === col;
               const roadAngle = onRoad && !d ? Math.atan2(lanePos(lane, col + 0.55, 0, true).dirY, lanePos(lane, col + 0.55, 0, true).dirX) * 180 / Math.PI : 0;
               const cantAfford = !d && buildType !== null && st.wood < DEFENSES[buildType].cost;
@@ -1012,7 +1009,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
         </div>
 
         {/* minimap: gates + camera viewport */}
-        <div className="vd7-minimap" aria-hidden="true" data-vd-minimap>
+        <div className="vd7-minimap vd11-minimap" aria-hidden="true" data-vd-minimap style={{ backgroundImage: `url(${bgImg})` }}>
           {(Object.keys(GATE_POS) as GateId[]).map((g) => (
             <span key={g} className={`vd7-mm-gate ${gatesForNight(st.night).includes(g) ? 'is-open' : 'is-closed'}`}
               style={{ left: `${GATE_POS[g].x * 100}%`, top: `${GATE_POS[g].y * 100}%` }} />
@@ -1039,7 +1036,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const x = Math.min(stage.w - 164, Math.max(164, pos.x));
           const y = Math.max(86, pos.y - BUILDING_W[selected] * bgW * depthScale(pos.bgY) * 1.25);
           return (
-            <div className="vd9-confirm" style={{ left: '50%', top: 'auto', bottom: 'calc(11.2rem + env(safe-area-inset-bottom, 0px))' }} role="group"
+            <div className="vd9-confirm" style={{ left: '50%', top: 'auto', bottom: 'calc(8.9rem + env(safe-area-inset-bottom, 0px))' }} role="group"
               aria-label={isMy ? 'တည်ဆောက်မှု အတည်ပြုရန်' : 'Confirm build'}>
               <span className="vd9-confirm-label">
                 {isMy ? DEFENSES[selected].nameMy : DEFENSES[selected].nameEn}
@@ -1067,7 +1064,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const refund = Math.floor((d.invested ?? DEFENSES[d.type].cost) / 2);
           const upCost = placedUpgradeCost(d);
           return (
-            <div className="vd9-confirm" style={{ left: '50%', top: 'auto', bottom: 'calc(11.2rem + env(safe-area-inset-bottom, 0px))' }} role="group"
+            <div className="vd9-confirm" style={{ left: '50%', top: 'auto', bottom: 'calc(8.9rem + env(safe-area-inset-bottom, 0px))' }} role="group"
               aria-label={isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}>
               <span className="vd9-confirm-label">
                 {isMy ? DEFENSES[d.type].nameMy : DEFENSES[d.type].nameEn}
@@ -1116,13 +1113,6 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           );
         })()}
 
-        {phase === 'build' && !tutorialDone && st.defenses.length === 0 && !preview && (
-          <div className="vd9-tutorial" role="status">
-            {isMy
-              ? 'ရန်သူတွေ အပင်ကြီးဆီ လာတိုက်မယ် — လမ်းပေါ် အတားအဆီး၊ လမ်းဘေး ကာကွယ်မှု ချပါ'
-              : 'Enemies attack the Great Tree — block roads, build beside them'}
-          </div>
-        )}
         {moveFrom !== null && (
           <div className="vd9-tutorial" role="status">
             {isMy ? 'ရွှေ့ချင်တဲ့ လင်းနေတဲ့နေရာကို နှိပ်ပါ' : 'Tap a glowing spot to move it there'}
@@ -1136,10 +1126,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           return (
             <div className="vd5-preview" data-vd-preview data-vd-open-gates={open.join(',')} role="status">
               <span className="vd5-preview-gates">
-                {(Object.keys(GATE_POS) as GateId[]).map((g) => (
-                  <span key={g} className={open.includes(g) ? 'is-open' : 'is-closed'}>
-                    {open.includes(g) ? '🚪' : '🔒'} {isMy ? GATE_POS[g].labelMy : GATE_POS[g].labelEn}
-                  </span>
+                {open.map((g) => (
+                  <span key={g} className="is-open">🚪 {isMy ? GATE_POS[g].labelMy : GATE_POS[g].labelEn}</span>
                 ))}
               </span>
               <span className="vd5-preview-enemies">
@@ -1211,8 +1199,8 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
               {phase === 'build'
                 ? selected
                   ? (isMy
-                    ? `${DEFENSES[selected].nameMy} — ${DEFENSES[selected].descMy} ${isOnRoadType(selected) ? '(လမ်းပေါ် ချပါ)' : '(လမ်းဘေး ချပါ)'}`
-                    : `${DEFENSES[selected].nameEn} — ${DEFENSES[selected].descEn} ${isOnRoadType(selected) ? '(place ON road)' : '(place beside road)'}`)
+                    ? `${DEFENSES[selected].nameMy} — ${isOnRoadType(selected) ? 'လင်းနေတဲ့ လမ်းပေါ်နေရာကို နှိပ်ပါ' : 'လင်းနေတဲ့ ပလက်ဖောင်းကို နှိပ်ပါ'}`
+                    : `${DEFENSES[selected].nameEn} — tap a glowing ${isOnRoadType(selected) ? 'road spot' : 'platform'}`)
                   : (isMy ? 'ကတ်ရွေးပါ · မြေပုံ ချဲ့ကြည့်နိုင်သည်' : 'Pick a card · pinch to zoom')
                 : phase === 'battle'
                   ? (isMy ? 'သစ်သားရလျှင် ထပ်တည်ဆောက်နိုင်သည်' : 'Build more as wood comes in')
