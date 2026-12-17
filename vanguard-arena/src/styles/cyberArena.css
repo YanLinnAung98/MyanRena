@@ -4981,3 +4981,12 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 .vd12-btn{min-height:2.35rem;font-size:.78rem;white-space:nowrap;padding:.4rem .35rem}
 .vd12-btn-up{flex:1.45}
 .vd12-sheet-stats span{font-size:.7rem;padding:.13rem .48rem}
+
+/* vd13: small square cells along the road (fence/trap) + square deck cells */
+.vd13-road-cell .vd10-pad.is-road-seg i{width:78%!important;height:78%!important;border-radius:18%!important;clip-path:none!important;
+  background:rgba(163,230,53,.30)!important;border:2px solid rgba(217,249,157,.95)!important;
+  box-shadow:0 0 10px rgba(163,230,53,.8),inset 0 0 8px rgba(217,249,157,.55)!important}
+.vd13-deck-cell .vd10-pad.is-deck i{width:72%!important;height:88%!important;border-radius:14%!important;clip-path:none!important;
+  background:rgba(246,183,60,.26)!important;border:2px solid rgba(255,233,168,.95)!important;
+  box-shadow:0 0 12px rgba(246,183,60,.8),inset 0 0 10px rgba(255,233,168,.5)!important}
+.vd13-cell.is-preview .vd10-pad i{background:rgba(255,247,224,.75)!important}

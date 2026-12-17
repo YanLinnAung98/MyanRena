@@ -89,7 +89,7 @@ const GATE_POS: Record<GateId, { x: number; y: number; w: number; labelMy: strin
    one source of truth shared by logic and rendering. */
 type Pt = { x: number; y: number };
 const EXPOSED_SLOTS: Record<number, number[]> = {
-  0: [1, 3, 5], 1: [1, 3], 2: [2, 3, 4, 5, 6], 3: [], 4: [2, 5, 6],
+  0: [1, 3, 5], 1: [1, 3], 2: [2, 3, 4, 5, 6], 3: [0, 2, 4], 4: [2, 5, 6],
 };
 
 const depthScale = (y: number) => 0.60 + 0.52 * Math.min(1, Math.max(0, y));
@@ -275,7 +275,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const slotPos = (lane: number, col: number) => {
     const g = geom();
     const raw = VD_SLOT_POS[lane][col];
-    const pt = { x: raw.x, y: raw.y + 0.04 }; /* vd11: glow sits on deck surface, not floating above */
+    const pt = { x: raw.x, y: raw.y }; /* vd13: exact deck center, no offset */
     const pos = { ...toPx(pt), bgY: pt.y };
     pos.x = Math.min(g.w - 26, Math.max(26, pos.x));
     pos.y = Math.min(g.h - 40, Math.max(62, pos.y));
@@ -283,7 +283,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   };
   /* fences stand ON the path they block; other defenses beside it */
   const defPos = (type: DefenseType, lane: number, col: number) =>
-    type === 'fence' || type === 'trap' ? lanePos(lane, col + 0.55, 0, true) : slotPos(lane, col);
+    type === 'fence' || type === 'trap' ? lanePos(lane % 10, col + 0.55, 0, true) : slotPos(lane, col);
   const pxPerCell = (lane: number) => vdPathLength(LANE_GATES[lane]) * geom().bgW / 8.05;
   const sheetStyle = (sheet: string, frame: number, frames: number): React.CSSProperties => ({
     backgroundImage: `url(${sheet})`,
@@ -554,7 +554,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const clock = clockRef.current;
 
   return (
-    <section className="vd2-screen vd11-screen vd12-screen" data-vd-version="vd12" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
+    <section className="vd2-screen vd11-screen vd12-screen vd13-screen" data-vd-version="vd13" aria-label={isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'} data-vd-phase={phase}>
       <h1 className="vd2-sr">{isMy ? 'ရွာကာကွယ်ရေး' : 'Village Defense'}</h1>
       <div className="vd2-backdrop" aria-hidden="true" />
       <div className="vd2-stage" ref={stageRef} data-vd-board data-vd-zoom={cam.s.toFixed(2)}
@@ -654,27 +654,31 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
             : selected;
           return (phase === 'build' || phase === 'battle') && buildType !== null;
         })() &&
-          Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => {
-            const lane = Number(laneS);
-            return cols.map((col) => {
+          (() => {
+            const bt = moveFrom !== null
+              ? st.defenses.find((x) => x.id === moveFrom)?.type ?? 'lantern'
+              : selected ?? 'lantern';
+            const onRoad = isOnRoadType(bt);
+            /* vd13: fence/trap -> small square cells along each road;
+               lantern/hut/tower -> square cells exactly on platform decks */
+            const cells: { lane: number; col: number }[] = onRoad
+              ? [0, 1, 2].flatMap((gl) => (gl === 2 ? [1, 2, 3, 4, 5, 6] : [2, 3, 4, 5, 6]).map((col) => ({ lane: 10 + gl, col })))
+              : Object.entries(EXPOSED_SLOTS).flatMap(([laneS, cols]) => cols.map((col) => ({ lane: Number(laneS), col })));
+            return cells.map(({ lane, col }) => {
               const d = st.defenses.find((x) => x.lane === lane && x.col === col);
-              const bt0 = moveFrom !== null ? st.defenses.find((x) => x.id === moveFrom)?.type : selected;
-              if (!d && bt0 && isOnRoadType(bt0) && lane > 2) return null;
-              const buildType = moveFrom !== null
-                ? st.defenses.find((x) => x.id === moveFrom)?.type ?? 'lantern'
-                : selected ?? 'lantern';
-              const onRoad = isOnRoadType(buildType);
-              const pos = d ? defPos(d.type, lane, col) : defPos(buildType, lane, col);
-              const w = Math.max(58, 0.108 * bgW * depthScale(pos.bgY));
+              const pos = d ? defPos(d.type, lane, col) : defPos(bt, lane, col);
+              const w = onRoad && !d
+                ? Math.max(34, 0.052 * bgW * depthScale(pos.bgY))
+                : Math.max(58, 0.108 * bgW * depthScale(pos.bgY));
               const isPreview = preview?.lane === lane && preview?.col === col;
-              const roadAngle = onRoad && !d ? Math.atan2(lanePos(lane, col + 0.55, 0, true).dirY, lanePos(lane, col + 0.55, 0, true).dirX) * 180 / Math.PI : 0;
-              const cantAfford = !d && buildType !== null && st.wood < DEFENSES[buildType].cost;
+              const roadAngle = onRoad ? Math.atan2(lanePos(lane % 10, col + 0.55, 0, true).dirY, lanePos(lane % 10, col + 0.55, 0, true).dirX) * 180 / Math.PI : 0;
+              const cantAfford = !d && st.wood < DEFENSES[bt].cost;
               return (
                 <button key={`${lane}-${col}`} type="button"
-                  className={`vd2-slot vd5-slot vd10-slot ${onRoad && !d ? 'is-onroad' : 'is-beside'} ${d ? 'has-defense is-occupied' : ''} ${cantAfford ? 'cant-afford' : ''} ${phase === 'battle' ? 'is-battle' : ''} ${isPreview ? 'is-preview' : ''} ${moveFrom !== null && !d ? 'is-move-target' : ''} ${shakeSlot === `${lane}-${col}` ? 'is-shake' : ''} ${selDefense !== null && d?.id === selDefense ? 'is-selected-def' : ''}`}
-                  data-vd-cell={`${lane}-${col}`} data-vd-glow={d ? 'occupied' : onRoad ? 'road' : 'deck'} data-vd-slot-kind={d ? (isOnRoadType(d.type) ? 'road' : 'beside') : onRoad ? 'road' : 'beside'}
+                  className={`vd2-slot vd5-slot vd10-slot vd13-cell ${onRoad && !d ? 'is-onroad vd13-road-cell' : 'is-beside vd13-deck-cell'} ${d ? 'has-defense is-occupied' : ''} ${cantAfford ? 'cant-afford' : ''} ${phase === 'battle' ? 'is-battle' : ''} ${isPreview ? 'is-preview' : ''} ${moveFrom !== null && !d ? 'is-move-target' : ''} ${shakeSlot === `${lane}-${col}` ? 'is-shake' : ''} ${selDefense !== null && d?.id === selDefense ? 'is-selected-def' : ''}`}
+                  data-vd-cell={`${lane}-${col}`} data-vd-glow={d ? 'occupied' : onRoad ? 'road' : 'deck'} data-vd-slot-kind={onRoad ? 'road' : 'beside'}
                   style={{
-                    left: pos.x, top: pos.y, width: w, height: Math.max(48, w * 0.58),
+                    left: pos.x, top: pos.y, width: w, height: onRoad && !d ? w : Math.max(48, w * 0.58),
                     zIndex: 320 + Math.round(pos.y / 10),
                   }}
                   aria-label={d
@@ -687,7 +691,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
                 </button>
               );
             });
-          })}
+          })()}
 
         {/* occupied defenses stay tappable even when slots are hidden */}
         {selected === null && moveFrom === null && st.defenses.map((d) => {
@@ -743,11 +747,11 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
           const atkT = atkStart !== undefined ? clock - atkStart : 99;
           const attacking = d.type === 'hut' && atkT < 0.48;
           const atkFrame = [4, 5, 6, 7][Math.min(3, Math.floor(atkT / 0.12))];
-          const target = st.enemies.filter((e) => e.lane === d.lane).sort((a, b) => a.x - b.x)[0];
+          const target = st.enemies.filter((e) => LANE_GATES[e.lane] === LANE_GATES[d.lane % 10]).sort((a, b) => a.x - b.x)[0];
           const patrol = Math.sin(clock * 0.55 + d.id * 1.7) * 9;
           const patrolDir = Math.cos(clock * 0.55 + d.id * 1.7);
           const guardFacingRight = attacking || target
-            ? (target ? lanePos(d.lane, target.x, 0).x >= pos.x : patrolDir >= 0)
+            ? (target ? lanePos(target.lane, target.x, 0).x >= pos.x : patrolDir >= 0)
             : patrolDir >= 0;
           const guardFrame = attacking ? atkFrame
             : phase === 'battle' ? Math.floor(clock * 6.4 + d.id) % 4 : 0;

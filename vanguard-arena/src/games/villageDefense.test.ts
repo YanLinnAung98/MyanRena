@@ -254,3 +254,52 @@ test('vd12: watchtower AoE also ring-only', () => {
   for (let i = 0; i < 80; i++) stepVd(s, 0.05);
   assert.equal(far.hp, 500, 'AoE does not reach outside ring');
 });
+
+import { VD_PATHS, VD_SLOT_POS, vdPathPoint } from './villageDefense.ts';
+test('vd13: paths stay on map, end at tree, decks unique', () => {
+  for (const g of ['bottom', 'tl', 'tr'] as const) {
+    const pts = VD_PATHS[g];
+    assert.ok(pts.length >= 16, `${g} dense waypoints`);
+    for (const p of pts) assert.ok(p.x > 0.05 && p.x < 0.95 && p.y > 0.05 && p.y <= 1, `${g} waypoint in map`);
+    const end = vdPathPoint(g, 1).pt;
+    assert.ok(Math.abs(end.x - 0.5) < 0.01 && Math.abs(end.y - 0.285) < 0.01, `${g} ends at tree`);
+    for (let i = 1; i < pts.length; i++) {
+      const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      assert.ok(seg < 0.14, `${g} segment ${i} short enough to follow road (${seg.toFixed(3)})`);
+    }
+  }
+  const exposed: [number, number][] = [[0,1],[0,3],[0,5],[1,1],[1,3],[2,2],[2,3],[2,4],[2,5],[2,6],[3,0],[3,2],[3,4],[4,2],[4,5],[4,6]];
+  const keys = new Set(exposed.map(([l, c]) => `${VD_SLOT_POS[l][c].x},${VD_SLOT_POS[l][c].y}`));
+  assert.equal(keys.size, 16, '16 unique platform decks');
+});
+test('vd13: road-cell fence blocks, deck defense never blocks, no lane stacking', () => {
+  const s = freshVdState(5, LEVELS); s.spawnQueue = []; s.wood = 999;
+  assert.equal(placeDefense(s, 'fence', 12, 3), 'ok', 'road cell lane 12 = bottom road');
+  assert.equal(placeDefense(s, 'lantern', 2, 3), 'ok', 'deck cell same col coexists with road cell');
+  s.enemies.push({ id: 1, type: 'boar', lane: 4, x: 3.9, hp: 9999, maxHp: 9999, speed: 0.52, flash: 0 });
+  for (let i = 0; i < 60; i++) stepVd(s, 0.05);
+  assert.ok(s.enemies[0].blocked, 'enemy attacks road-cell fence');
+  assert.ok(s.enemies[0].x > 3.58, 'enemy stopped at fence cell');
+  const s2 = freshVdState(1, LEVELS); s2.spawnQueue = []; s2.wood = 999;
+  placeDefense(s2, 'hut', 2, 3);
+  s2.enemies.push({ id: 2, type: 'boar', lane: 2, x: 3.9, hp: 99999, maxHp: 99999, speed: 0.52, flash: 0 });
+  for (let i = 0; i < 40; i++) stepVd(s2, 0.05);
+  assert.ok(!s2.enemies[0].blocked && s2.enemies[0].x < 3.58, 'deck hut does not block road');
+  const s3 = freshVdState(5, LEVELS); s3.spawnQueue = [];
+  s3.enemies.push({ id: 3, type: 'boar', lane: 2, x: 5, hp: 999, maxHp: 999, speed: 0.1, flash: 0 });
+  s3.enemies.push({ id: 4, type: 'boar', lane: 4, x: 5.8, hp: 999, maxHp: 999, speed: 0.9, flash: 0 });
+  for (let i = 0; i < 40; i++) stepVd(s3, 0.05);
+  const gap = s3.enemies[1].x - s3.enemies[0].x;
+  assert.ok(gap >= 0.6, `same-gate enemies queue, gap ${gap.toFixed(2)}`);
+});
+test('vd13: full nights resolve at multiple gates without stuck enemies', () => {
+  for (const night of [1, 3, 5]) {
+    const s = freshVdState(night, LEVELS); s.wood = 9999;
+    placeDefense(s, 'lantern', 2, 4); placeDefense(s, 'hut', 2, 3);
+    placeDefense(s, 'fence', 12, 4); placeDefense(s, 'trap', 12, 5);
+    let steps = 0;
+    while (!battleOver(s) && steps < 20000) { stepVd(s, 0.05); steps++; }
+    assert.ok(battleOver(s), `night ${night} resolves in ${steps} steps`);
+    assert.ok(steps < 20000, 'no stuck enemies');
+  }
+});
