@@ -9,28 +9,32 @@
 
 export type CinematicCycle = 'idle' | 'signature' | 'win' | 'thinklose' | 'pump' | 'attack' | 'death';
 
-export const SHEET_COLS_12 = 12;
+export const SHEET_COLS_12 = 24; /* vd19 cinematic24: 12 drawn + 12 flow inbetweens */
 
 /** Milliseconds per tick: base on twos = 12fps; fast action on ones = 24fps. */
 export function tickMsFor(cycle: CinematicCycle): number {
-  return cycle === 'win' || cycle === 'attack' || cycle === 'death' ? 1000 / 24 : 1000 / 12;
+  /* vd19: every cycle plays cinematic frames on ones — idle/think 16fps
+     (24 frames = 1.5s loop), signature/pump 20fps, action 24fps. */
+  if (cycle === 'idle' || cycle === 'thinklose') return 1000 / 16;
+  if (cycle === 'signature' || cycle === 'pump') return 1000 / 20;
+  return 1000 / 24;
 }
+const FWD24 = Array.from({ length: 24 }, (_, i) => i);
+const REV = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, i) => from - i);
 
 /** Timing charts: sheet column shown on each tick. Holds at extremes
     create ease-in/out; consecutive columns mid-action create snap. */
 export const CINEMATIC_CHARTS: Record<CinematicCycle, number[]> = {
-  // vd18 smoothness: a NEW drawing on (almost) every tick. The old charts
-  // held every frame for 2 ticks at 12fps = effective 6fps judder (Yan
-  // phone verdict). Idle/think ping-pong the 12 drawings so the loop is
-  // 1.5-2s while still changing frame every tick.
-  idle: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-  signature: [0, 1, 2, 3, 4, 5, 6, 5, 6, 7, 8, 7, 8, 9, 10, 11, 10, 9, 8, 7],
-  pump: [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1],
-  // On ones at 24fps: every tick a new drawing, brief peak hold only.
-  win: [0, 1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11, 11, 10, 9, 8, 7],
-  thinklose: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-  attack: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-  death: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 11, 11, 11],
+  /* vd19 cinematic24: sheets carry 24 frames/cycle (12 drawn + 12 optical-flow
+     inbetweens, alignment-normalized). Forward loops include the wrap
+     inbetween, so no ping-pong reversal and no loop pop. */
+  idle: FWD24,
+  signature: [...FWD24, ...REV(22, 12)],
+  pump: FWD24,
+  win: [...FWD24, ...REV(22, 8)],
+  thinklose: FWD24,
+  attack: FWD24,
+  death: [...FWD24, 23, 23, 23, 23],
 };
 
 export const CYCLE_ROW: Record<CinematicCycle, number> = {

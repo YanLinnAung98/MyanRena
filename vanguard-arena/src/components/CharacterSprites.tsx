@@ -289,11 +289,11 @@ const CONFETTI = [
     Frames only: no PNG transform, no crossfade ghosting. Pose images remain
     as loading fallback and for held RPS hand reveals. */
 const CINEMATIC_SHEET_LOADERS: Record<string, () => Promise<{ default: string }>> = {
-  phothar: () => import('../assets/characters/phothar-motion.svg'),
-  maputu: () => import('../assets/characters/maputu-motion.svg'),
-  owl: () => import('../assets/characters/owl-motion.svg'),
-  'rps-boy': () => import('../assets/characters/rps-boy-motion.svg'),
-  'rps-girl': () => import('../assets/characters/rps-girl-motion.svg'),
+  phothar: () => import('../assets/characters/phothar-motion24.svg'),
+  maputu: () => import('../assets/characters/maputu-motion24.svg'),
+  owl: () => import('../assets/characters/owl-motion24.svg'),
+  'rps-boy': () => import('../assets/characters/rps-boy-motion24.svg'),
+  'rps-girl': () => import('../assets/characters/rps-girl-motion24.svg'),
 };
 CINEMATIC_SHEET_LOADERS['memory-girl'] = CINEMATIC_SHEET_LOADERS['rps-girl'];
 const cinematicCache = new Map<string, string>();
@@ -339,7 +339,7 @@ const AnimatedSheet: React.FC<{
   }, [paused, cycleKey, cols, rows]);
   const f0 = frameAtTick(offsetTicks);
   return (
-    <span ref={wrapRef} className={className} aria-hidden="true" data-motion-engine="vd18-smooth" {...dataAttrs}
+    <span ref={wrapRef} className={className} aria-hidden="true" data-motion-engine="vd19-cinematic24" {...dataAttrs}
       data-cinematic-frame={dataAttrs?.['data-cinematic-cycle'] ? `${f0.row}-${f0.col}` : undefined}
       data-motion-frame={dataAttrs?.['data-motion-cycle'] ? `${f0.row}-${f0.col}` : undefined}>
       <img ref={imgRef} src={sheet} alt="" draggable={false} decoding="async"
@@ -400,7 +400,7 @@ const PoseStage: React.FC<{
   }
   return (
     <span ref={ref} className="pose-stage" aria-hidden="true">
-      <AnimatedSheet sheet={sheet} cols={12} rows={4} className="cinematic-sheet"
+      <AnimatedSheet sheet={sheet} cols={24} rows={4} className="cinematic-sheet"
         cycleKey={`${character}-${cycle}`} tickMs={tickMsFor(cycle)} offsetTicks={tickOffset}
         frameAtTick={(t) => cinematicFrame(cycle, t)} paused={reduced || !visible}
         dataAttrs={{ 'data-cinematic-cycle': cycle }} />
@@ -515,12 +515,12 @@ export const MotionCharacter: React.FC<{
 /* Cinematic motion sheets (8 cols x 4 rows: idle/wave/win/think),
    lazy-loaded per character so only shown characters download. */
 const MOTION_SHEET_LOADERS: Record<string, () => Promise<{ default: string }>> = {
-  'taikpon-boy': () => import('../assets/characters/player-taikpon-boy-motion.svg'),
-  'acheik-girl': () => import('../assets/characters/player-acheik-girl-motion.svg'),
-  'shan-girl': () => import('../assets/characters/player-shan-girl-motion.svg'),
-  'football-boy': () => import('../assets/characters/player-football-boy-motion.svg'),
-  'thingyan-girl': () => import('../assets/characters/player-thingyan-girl-motion.svg'),
-  'royal-prince': () => import('../assets/characters/player-royal-prince-motion.svg'),
+  'taikpon-boy': () => import('../assets/characters/player-taikpon-boy-motion24.svg'),
+  'acheik-girl': () => import('../assets/characters/player-acheik-girl-motion24.svg'),
+  'shan-girl': () => import('../assets/characters/player-shan-girl-motion24.svg'),
+  'football-boy': () => import('../assets/characters/player-football-boy-motion24.svg'),
+  'thingyan-girl': () => import('../assets/characters/player-thingyan-girl-motion24.svg'),
+  'royal-prince': () => import('../assets/characters/player-royal-prince-motion24.svg'),
 };
 const sheetCache = new Map<string, string>();
 
@@ -575,7 +575,7 @@ export const PlayerCharacter: React.FC<{
       <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
       <span className={`pose-stage player-pose-${reaction}`} aria-hidden="true">
         {sheet ? (
-          <AnimatedSheet sheet={sheet} cols={8} rows={4} className="player-motion-sheet"
+          <AnimatedSheet sheet={sheet} cols={24} rows={4} className="player-motion-sheet"
             cycleKey={`${id}-${cycle}-${waveNonce}`} tickMs={tickMsForCycle(cycle)}
             offsetTicks={waving ? 0 : offset}
             frameAtTick={(t) => frameAt(cycle, t)} paused={reduced || !visible}

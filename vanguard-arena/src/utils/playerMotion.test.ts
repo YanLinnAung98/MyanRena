@@ -4,13 +4,13 @@ import { TIMING_CHARTS, frameAt, cycleTicks, SHEET_COLS } from './playerMotion.t
 
 test('every cycle changes drawing almost every tick (no 6fps pair-holds)', () => {
   for (const [cycle, chart] of Object.entries(TIMING_CHARTS)) {
-    assert.ok(chart.length >= 12 && chart.length <= 18, `${cycle} ${chart.length}`);
+    assert.ok(chart.length >= 24 && chart.length <= 40, `${cycle} ${chart.length}`);
     assert.equal(cycleTicks(cycle as never), chart.length);
     const changes = chart.filter((c,i)=>i>0&&c!==chart[i-1]).length;
     assert.ok(changes/(chart.length-1) >= 0.85, `${cycle} changes ${changes}/${chart.length-1}`);
     for (const col of chart) assert.ok(col >= 0 && col < SHEET_COLS, `${cycle} col ${col}`);
     // uses at least 6 distinct drawn frames
-    assert.ok(new Set(chart).size >= 6, `${cycle} distinct frames`);
+    assert.ok(new Set(chart).size >= 24, `${cycle} distinct frames`);
   }
 });
 

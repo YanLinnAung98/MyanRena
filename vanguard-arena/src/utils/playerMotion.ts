@@ -8,14 +8,16 @@
 
 export type PlayerCycle = 'idle' | 'wave' | 'win' | 'think';
 
-export const SHEET_COLS = 8;
+export const SHEET_COLS = 24; /* vd19: 8 drawn + 16 flow inbetweens */
 export const SHEET_ROWS = 4;
-export const TICK_MS = 1000 / 12; // cinematic 12fps chart (on twos)
+export const TICK_MS = 1000 / 16; // vd19 cinematic24: idle/think 24 frames over 1.5s
 
 /** Fast action on ones: celebrate plays at 24fps, others on twos. */
 export function tickMsForCycle(cycle: PlayerCycle): number {
-  return cycle === 'win' ? 1000 / 24 : TICK_MS;
+  return cycle === 'win' ? 1000 / 24 : cycle === 'wave' ? 1000 / 20 : TICK_MS;
 }
+const FWD24 = Array.from({ length: 24 }, (_, i) => i);
+const REV = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, i) => from - i);
 
 export const CYCLE_ROW: Record<PlayerCycle, number> = {
   idle: 0, wave: 1, win: 2, think: 3,
@@ -24,12 +26,11 @@ export const CYCLE_ROW: Record<PlayerCycle, number> = {
 /** 24-tick timing charts: sheet column shown on each tick.
     Holds at extremes = ease in/out; quick spacing mid-action = snap. */
 export const TIMING_CHARTS: Record<PlayerCycle, number[]> = {
-  // vd18: new drawing every tick (old chart held pairs = 6fps judder).
-  // 8 drawn frames ping-ponged = smooth breathing, no loop pop.
-  idle: [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1],
-  wave: [0, 1, 2, 3, 4, 5, 4, 5, 4, 5, 3, 2, 1, 0, 7, 7],
-  win: [0, 1, 2, 3, 4, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1],
-  think: [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1],
+  /* vd19 cinematic24 forward loops (wrap inbetween included, no ping-pong). */
+  idle: FWD24,
+  wave: [...FWD24, ...REV(22, 12)],
+  win: [...FWD24, ...REV(22, 8)],
+  think: FWD24,
 };
 
 export function frameAt(cycle: PlayerCycle, tick: number): { row: number; col: number } {
