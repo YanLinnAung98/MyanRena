@@ -57,6 +57,7 @@ import {
 import {
   cinematicFrame, cycleForMotion, tickMsFor, type CinematicCycle,
 } from '../utils/cinematicMotion.ts';
+import { subscribeMotionClock } from '../utils/motionClock.ts';
 
 export const HALL_BG_IMAGE = hallBgImg;
 export const MATCH_BG_IMAGES = { hut: hutBgImg, square: squareBgImg } as const;
@@ -297,40 +298,98 @@ const CINEMATIC_SHEET_LOADERS: Record<string, () => Promise<{ default: string }>
 CINEMATIC_SHEET_LOADERS['memory-girl'] = CINEMATIC_SHEET_LOADERS['rps-girl'];
 const cinematicCache = new Map<string, string>();
 
+
+/** GPU-friendly sprite-sheet player (vd18): one shared rAF clock, frame
+    index from elapsed time (delta-based, no drift), direct DOM transform
+    updates — zero React re-renders per frame, no background-position
+    repaint of the huge sheet, sheet decoded before first show. */
+const AnimatedSheet: React.FC<{
+  sheet: string; cols: number; rows: number; className: string;
+  cycleKey: string; tickMs: number; offsetTicks?: number;
+  frameAtTick: (tick: number) => { row: number; col: number };
+  paused?: boolean; onElapsed?: (elapsedMs: number) => void;
+  dataAttrs?: Record<string, string>;
+}> = ({ sheet, cols, rows, className, cycleKey, tickMs, offsetTicks = 0, frameAtTick, paused, onElapsed, dataAttrs }) => {
+  const wrapRef = React.useRef<HTMLSpanElement>(null);
+  const imgRef = React.useRef<HTMLImageElement>(null);
+  const stateRef = React.useRef({ start: 0, lastKey: '', lastFrame: '' });
+  const cbRef = React.useRef({ frameAtTick, onElapsed, tickMs, offsetTicks });
+  cbRef.current = { frameAtTick, onElapsed, tickMs, offsetTicks };
+  React.useEffect(() => {
+    if (paused) return undefined;
+    const apply = (now: number) => {
+      const st = stateRef.current;
+      if (st.lastKey !== cycleKey) { st.lastKey = cycleKey; st.start = now; st.lastFrame = ''; }
+      const elapsed = now - st.start;
+      cbRef.current.onElapsed?.(elapsed);
+      const tick = Math.floor(elapsed / cbRef.current.tickMs) + cbRef.current.offsetTicks;
+      const f = cbRef.current.frameAtTick(tick);
+      const key = `${f.row}-${f.col}`;
+      if (key === st.lastFrame) return;
+      st.lastFrame = key;
+      const img = imgRef.current; const wrap = wrapRef.current;
+      if (img) img.style.transform = `translate3d(${(-f.col / cols) * 100}%, ${(-f.row / rows) * 100}%, 0)`;
+      if (wrap) {
+        if (wrap.dataset.cinematicFrame !== undefined) wrap.dataset.cinematicFrame = key;
+        if (wrap.dataset.motionFrame !== undefined) wrap.dataset.motionFrame = key;
+      }
+    };
+    apply(performance.now());
+    return subscribeMotionClock(apply);
+  }, [paused, cycleKey, cols, rows]);
+  const f0 = frameAtTick(offsetTicks);
+  return (
+    <span ref={wrapRef} className={className} aria-hidden="true" data-motion-engine="vd18-smooth" {...dataAttrs}
+      data-cinematic-frame={dataAttrs?.['data-cinematic-cycle'] ? `${f0.row}-${f0.col}` : undefined}
+      data-motion-frame={dataAttrs?.['data-motion-cycle'] ? `${f0.row}-${f0.col}` : undefined}>
+      <img ref={imgRef} src={sheet} alt="" draggable={false} decoding="async"
+        className="sheet-sprite-img"
+        style={{ width: `${cols * 100}%`, height: `${rows * 100}%`,
+          transform: `translate3d(${(-f0.col / cols) * 100}%, ${(-f0.row / rows) * 100}%, 0)` }} />
+    </span>
+  );
+};
+
+/** Load + decode a sheet before showing it (no first-frame decode jank). */
+function useDecodedSheet(loader: (() => Promise<{ default: string }>) | undefined,
+  cache: Map<string, string>, key: string): string | null {
+  const [sheet, setSheet] = React.useState<string | null>(() => cache.get(key) || null);
+  React.useEffect(() => {
+    let alive = true;
+    const cached = cache.get(key);
+    if (cached) { setSheet(cached); return undefined; }
+    setSheet(null);
+    loader?.().then(async (m) => {
+      const img = new Image(); img.src = m.default;
+      try { await img.decode(); } catch { /* show anyway */ }
+      cache.set(key, m.default);
+      if (alive) setSheet(m.default);
+    }).catch(() => { /* pose fallback stays */ });
+    return () => { alive = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return sheet;
+}
+
+function useVisible<T extends HTMLElement>() {
+  const ref = React.useRef<T>(null);
+  const [visible, setVisible] = React.useState(true);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      (entries) => setVisible(entries.some((e) => e.isIntersecting)), { rootMargin: '80px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return { ref, visible };
+}
+
 const PoseStage: React.FC<{
   character: string; pose: PoseName; cycle?: CinematicCycle; tickOffset?: number;
 }> = ({ character, pose, cycle = 'idle', tickOffset = 0 }) => {
   const reduced = usePrefersReducedMotion();
-  const [sheet, setSheet] = React.useState<string | null>(() => cinematicCache.get(character) || null);
-  const [tick, setTick] = React.useState(tickOffset);
-  React.useEffect(() => {
-    let alive = true;
-    const cached = cinematicCache.get(character);
-    if (cached) { setSheet(cached); return undefined; }
-    const loader = CINEMATIC_SHEET_LOADERS[character];
-    if (!loader) return undefined;
-    loader().then((m) => { cinematicCache.set(character, m.default); if (alive) setSheet(m.default); })
-      .catch(() => { /* pose fallback stays */ });
-    return () => { alive = false; };
-  }, [character]);
-  React.useEffect(() => { setTick(tickOffset); }, [cycle, tickOffset]);
-  React.useEffect(() => {
-    if (reduced || !sheet) return undefined;
-    let raf = 0; let last = performance.now(); let acc = 0;
-    const step = (now: number) => {
-      raf = requestAnimationFrame(step);
-      if (document.hidden) { last = now; return; }
-      acc += now - last; last = now;
-      const ms = tickMsFor(cycle);
-      if (acc >= ms) {
-        const advance = Math.floor(acc / ms);
-        acc -= advance * ms;
-        setTick((t) => t + advance);
-      }
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [reduced, sheet, cycle]);
+  const sheet = useDecodedSheet(CINEMATIC_SHEET_LOADERS[character], cinematicCache, character);
+  const { ref, visible } = useVisible<HTMLSpanElement>();
   const src = POSE_IMAGES[character]?.[pose] || POSE_IMAGES[character]?.idle || '';
   if (!sheet) {
     return (
@@ -339,14 +398,12 @@ const PoseStage: React.FC<{
       </span>
     );
   }
-  const frame = cinematicFrame(cycle, reduced ? 0 : tick);
   return (
-    <span className="pose-stage" aria-hidden="true"
-      data-cinematic-cycle={cycle} data-cinematic-frame={`${frame.row}-${frame.col}`}>
-      <span className="cinematic-sheet" style={{
-        backgroundImage: `url(${sheet})`,
-        backgroundPosition: `${(frame.col / 11) * 100}% ${(frame.row / 3) * 100}%`,
-      }} />
+    <span ref={ref} className="pose-stage" aria-hidden="true">
+      <AnimatedSheet sheet={sheet} cols={12} rows={4} className="cinematic-sheet"
+        cycleKey={`${character}-${cycle}`} tickMs={tickMsFor(cycle)} offsetTicks={tickOffset}
+        frameAtTick={(t) => cinematicFrame(cycle, t)} paused={reduced || !visible}
+        dataAttrs={{ 'data-cinematic-cycle': cycle }} />
     </span>
   );
 };
@@ -490,96 +547,40 @@ export const PlayerCharacter: React.FC<{
   const equipped = useEquippedCharacter();
   const id = characterId || equipped;
   const reduced = usePrefersReducedMotion();
-  const [sheet, setSheet] = React.useState<string | null>(() => sheetCache.get(id) || null);
-  const [waveTick, setWaveTick] = React.useState<number | null>(null);
-  const [tick, setTick] = React.useState(0);
-  const [visible, setVisible] = React.useState(true);
-  const rootRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    let alive = true;
-    const cached = sheetCache.get(id);
-    if (cached) { setSheet(cached); return undefined; }
-    setSheet(null);
-    (MOTION_SHEET_LOADERS[id] || MOTION_SHEET_LOADERS[DEFAULT_CHARACTER_ID])()
-      .then((m) => { sheetCache.set(id, m.default); if (alive) setSheet(m.default); })
-      .catch(() => { /* static frame fallback stays */ });
-    return () => { alive = false; };
-  }, [id]);
-
-  React.useEffect(() => {
-    const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(
-      (entries) => setVisible(entries.some((e) => e.isIntersecting)),
-      { rootMargin: '80px' },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  const cycle: PlayerCycle = waveTick !== null ? 'wave' : REACTION_CYCLE[reaction];
-
-  React.useEffect(() => {
-    if (reduced || !sheet || !visible) return undefined;
-    let raf = 0;
-    let last = performance.now();
-    let acc = 0;
-    const step = (now: number) => {
-      raf = requestAnimationFrame(step);
-      if (document.hidden) { last = now; return; }
-      acc += now - last;
-      last = now;
-      const tickMs = tickMsForCycle(cycle);
-      if (acc >= tickMs) {
-        const advance = Math.floor(acc / tickMs);
-        acc -= advance * tickMs;
-        setTick((t) => t + advance);
-      }
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [reduced, sheet, visible, cycle]);
-
-  // Wave is one-shot: return to the reaction cycle after one chart.
-  React.useEffect(() => {
-    if (waveTick === null) return undefined;
-    if (tick - waveTick >= cycleTicks('wave')) setWaveTick(null);
-    return undefined;
-  }, [tick, waveTick]);
+  const sheet = useDecodedSheet(MOTION_SHEET_LOADERS[id] || MOTION_SHEET_LOADERS[DEFAULT_CHARACTER_ID], sheetCache, id);
+  const [waving, setWaving] = React.useState(false);
+  const [waveNonce, setWaveNonce] = React.useState(0);
+  const { ref: rootRef, visible } = useVisible<HTMLDivElement>();
+  const cycle: PlayerCycle = waving ? 'wave' : REACTION_CYCLE[reaction];
+  const offset = [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 7;
 
   // Periodic greeting while idle, staggered per character.
   React.useEffect(() => {
     if (!greet || reduced || reaction !== 'idle' || !visible) return undefined;
-    const offset = [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
     let t2 = 0;
     const t1 = window.setTimeout(function cycleGreet() {
-      setWaveTick((w) => (w === null ? tickRef.current : w));
+      setWaving((w) => { if (!w) setWaveNonce((n) => n + 1); return true; });
       t2 = window.setTimeout(cycleGreet, 9000 + offset * 900);
     }, 5200 + offset * 1100);
     return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [greet, reduced, reaction, visible, id]);
+  }, [greet, reduced, reaction, visible, id, offset]);
 
-  const tickRef = React.useRef(0);
-  tickRef.current = tick;
-
-  const frame = frameAt(cycle, cycle === 'wave' && waveTick !== null ? tick - waveTick : tick);
-
+  const waveMs = cycleTicks('wave') * tickMsForCycle('wave');
   return (
     <div ref={rootRef}
       className={`char-sprite-wrap motion-wrap player-char ${tappable ? 'player-char-tappable' : ''} ${className}`}
       data-player-character={id} data-pose={reaction}
-      data-motion-cycle={cycle} data-motion-frame={`${frame.row}-${frame.col}`}
       role="img" aria-label={label}
-      onClick={() => { if (tappable && !reduced && reaction === 'idle') setWaveTick(tickRef.current); }}>
+      onClick={() => { if (tappable && !reduced && reaction === 'idle') { setWaveNonce((n) => n + 1); setWaving(true); } }}>
       <span className="char-sprite-shadow motion-shadow" aria-hidden="true" />
       <span className={`pose-stage player-pose-${reaction}`} aria-hidden="true">
         {sheet ? (
-          <span className="player-motion-sheet" style={{
-            backgroundImage: `url(${sheet})`,
-            backgroundPosition: `${(frame.col / 7) * 100}% ${(frame.row / 3) * 100}%`,
-          }} />
+          <AnimatedSheet sheet={sheet} cols={8} rows={4} className="player-motion-sheet"
+            cycleKey={`${id}-${cycle}-${waveNonce}`} tickMs={tickMsForCycle(cycle)}
+            offsetTicks={waving ? 0 : offset}
+            frameAtTick={(t) => frameAt(cycle, t)} paused={reduced || !visible}
+            onElapsed={waving ? (ms) => { if (ms >= waveMs) setWaving(false); } : undefined}
+            dataAttrs={{ 'data-motion-cycle': cycle }} />
         ) : (
           <img key={id} src={playerCharacterImage(id)} alt="" draggable={false}
             className="char-sprite motion-img pose-img pose-img-current" />

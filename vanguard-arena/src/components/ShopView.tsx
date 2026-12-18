@@ -108,7 +108,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ lang, coins, onWallet, onClo
   const tabs: { id: ShopTab; my: string; en: string }[] = [
     { id: 'characters', my: 'ဇာတ်ကောင်များ', en: 'Characters' },
     { id: 'items', my: 'ပစ္စည်းများ', en: 'Items' },
-    { id: 'skins', my: 'Skin များ', en: 'Skins' },
+    { id: 'skins', my: 'အလှဆင်များ', en: 'Skins' },
     { id: 'defense', my: 'ကာကွယ်ရေး', en: 'Defense' },
   ];
 
@@ -120,7 +120,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ lang, coins, onWallet, onClo
           <div className="min-w-0 flex-1">
             <h1 className="aaa-gold-text bag-title">{isMy ? 'ဆိုင်' : 'Shop'}</h1>
             <p className="bag-sub">
-              {isMy ? 'ဇာတ်ကောင်၊ ပစ္စည်းနှင့် Skin များ ဒင်္ဂါးဖြင့် ဝယ်ပါ' : 'Buy characters, items & skins with coins'}
+              {isMy ? 'ဇာတ်ကောင်၊ ပစ္စည်းနှင့် အလှဆင်များ ဒင်္ဂါးဖြင့် ဝယ်ပါ' : 'Buy characters, items & skins with coins'}
             </p>
           </div>
           <span className="s3-hud-coins" data-shop-coins aria-label={isMy ? `ဒင်္ဂါး ${coins}` : `${coins} coins`}>

@@ -19,21 +19,18 @@ export function tickMsFor(cycle: CinematicCycle): number {
 /** Timing charts: sheet column shown on each tick. Holds at extremes
     create ease-in/out; consecutive columns mid-action create snap. */
 export const CINEMATIC_CHARTS: Record<CinematicCycle, number[]> = {
-  // 24 ticks @12fps = 2s loop, 12 unique, ping-pong settle, blink held.
-  idle: [0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 0],
-  // 20 ticks @12fps ≈ 1.67s: anticipation hold, rise, swings, settle.
-  signature: [0, 0, 1, 2, 3, 4, 5, 6, 5, 6, 7, 8, 7, 8, 9, 9, 10, 10, 11, 11],
-  // Fist pump: 12 ticks @12fps = 1s, down-up x3 with eased spacing.
-  pump: [0, 1, 2, 3, 2, 1, 4, 5, 6, 5, 4, 0],
-  // 24 ticks @24fps = 1s on ones: crouch hold, launch, peak held, squash.
-  win: [0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 11],
-  // 24 ticks @12fps = 2s: tilt in, hold with blink, sway, droop settle.
-  thinklose: [0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 11, 11],
-  // 16 ticks @24fps ≈ 0.67s: anticipation 0-2 held, strike 3-5 on ones,
-  // follow-through 6-8, recover 9-11 held.
-  attack: [0, 0, 1, 2, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 11],
-  // 24 ticks @24fps = 1s: recoil, stagger, fall, settle still.
-  death: [0, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 11, 11],
+  // vd18 smoothness: a NEW drawing on (almost) every tick. The old charts
+  // held every frame for 2 ticks at 12fps = effective 6fps judder (Yan
+  // phone verdict). Idle/think ping-pong the 12 drawings so the loop is
+  // 1.5-2s while still changing frame every tick.
+  idle: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+  signature: [0, 1, 2, 3, 4, 5, 6, 5, 6, 7, 8, 7, 8, 9, 10, 11, 10, 9, 8, 7],
+  pump: [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1],
+  // On ones at 24fps: every tick a new drawing, brief peak hold only.
+  win: [0, 1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11, 11, 10, 9, 8, 7],
+  thinklose: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+  attack: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  death: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 11, 11, 11],
 };
 
 export const CYCLE_ROW: Record<CinematicCycle, number> = {

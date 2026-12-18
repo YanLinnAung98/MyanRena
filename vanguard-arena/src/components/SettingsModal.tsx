@@ -214,7 +214,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       cfg.musicEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                     }`}
                   >
-                    {cfg.musicEnabled ? 'ON' : 'OFF'}
+                    {cfg.musicEnabled ? (lang === 'my' ? 'ဖွင့်' : 'ON') : (lang === 'my' ? 'ပိတ်' : 'OFF')}
                   </button>
                 </div>
                 <div className="flex items-center gap-2">
@@ -246,7 +246,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={() => soundEngine.playNotify()}
                       className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-amber-300 cursor-pointer"
                     >
-                      Test
+                      {lang === 'my' ? 'စမ်းမည်' : 'Test'}
                     </button>
                     <button
                       type="button"
@@ -255,7 +255,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         cfg.sfxEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                       }`}
                     >
-                      {cfg.sfxEnabled ? 'ON' : 'OFF'}
+                      {cfg.sfxEnabled ? (lang === 'my' ? 'ဖွင့်' : 'ON') : (lang === 'my' ? 'ပိတ်' : 'OFF')}
                     </button>
                   </div>
                 </div>
@@ -350,7 +350,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     cfg.haptics ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                   }`}
                 >
-                  {cfg.haptics ? 'ON' : 'OFF'}
+                  {cfg.haptics ? (lang === 'my' ? 'ဖွင့်' : 'ON') : (lang === 'my' ? 'ပိတ်' : 'OFF')}
                 </button>
               </div>
 
@@ -366,7 +366,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     cfg.showNotifications ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                   }`}
                 >
-                  {cfg.showNotifications ? 'ON' : 'OFF'}
+                  {cfg.showNotifications ? (lang === 'my' ? 'ဖွင့်' : 'ON') : (lang === 'my' ? 'ပိတ်' : 'OFF')}
                 </button>
               </div>
 
@@ -383,7 +383,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     cfg.reducedMotion ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                   }`}
                 >
-                  {cfg.reducedMotion ? 'ON' : 'OFF'}
+                  {cfg.reducedMotion ? (lang === 'my' ? 'ဖွင့်' : 'ON') : (lang === 'my' ? 'ပိတ်' : 'OFF')}
                 </button>
               </div>
             </div>

@@ -33,7 +33,8 @@ function stage4PwaPlugin(): Plugin {
       emit('screenshots/hall-wide.jpg', b64(SCREENSHOT_WIDE_B64));
       emit('screenshots/hall-narrow.jpg', b64(SCREENSHOT_NARROW_B64));
       emit('offline.html', OFFLINE_HTML);
-      const bundleFiles = Object.keys(bundle).filter((f) => /\.(js|css|svg|woff2?)$/.test(f));
+      const bundleFiles = Object.keys(bundle).filter((f) => /\.(js|css|woff2?)$/.test(f)
+        || (/\.svg$/.test(f) && !/motion|vd8-map|vd15-|vd17-|-walk|attackdeath|hall-village|match-bg/.test(f)));
       const precache = [
         './', './index.html', './manifest.json', './offline.html', './icon.svg',
         './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',

@@ -23,7 +23,7 @@ test('attack has anticipation, strike on ones, follow-through, recover', () => {
   assert.equal(Math.max(...cols), 11);
   assert.equal(cols[0], 0);
   assert.equal(cols[cols.length - 1], 11);
-  assert.deepEqual(cols.slice(5, 9), [3, 4, 5, 6]);
+  assert.deepEqual(cols.slice(3, 7), [3, 4, 5, 6]);
 });
 
 test('frames stay inside the 12-column sheet and wrap', () => {
@@ -43,4 +43,12 @@ test('maps game motions to cycles', () => {
   assert.equal(cycleForMotion('rps-pump'), 'pump');
   assert.equal(cycleForMotion('c4-placing'), 'signature');
   assert.equal(cycleForMotion('hall-idle-sway'), 'idle');
+});
+
+test('no pair-hold judder: drawing changes on >=85% of ticks', () => {
+  for (const cycle of Object.keys(CINEMATIC_CHARTS) as CinematicCycle[]) {
+    const chart = CINEMATIC_CHARTS[cycle];
+    const changes = chart.filter((c, i) => i > 0 && c !== chart[i - 1]).length;
+    assert.ok(changes / (chart.length - 1) >= (cycle === 'death' ? 0.7 : 0.85), `${cycle} ${changes}/${chart.length - 1}`);
+  }
 });

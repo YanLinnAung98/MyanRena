@@ -5017,3 +5017,17 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
   background-repeat:no-repeat;background-size:1200% 400%;
   filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
 [data-motion="c4-lose"] .pose-stage,[data-motion="ttt-lose"] .pose-stage,[data-motion="owl-wrong"] .pose-stage{filter:saturate(.75) brightness(.9)}
+
+/* vd18 smoothness: GPU transform sprite sheets, no background repaint,
+   no per-frame drop-shadow filter (shadow ellipse already grounds them) */
+.cinematic-sheet,.player-motion-sheet{overflow:hidden;background:none!important;filter:none!important;contain:layout paint}
+.sheet-sprite-img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;will-change:transform}
+/* VD logic ticks at 30fps; interpolate positions between ticks so enemy/
+   particle/floater movement glides at display rate instead of stepping */
+.vd2-enemy,.vd2-particle,.vd-floater{transition:left .034s linear,top .034s linear}
+.vd2-enemy .vd2-sprite{filter:brightness(1.14) saturate(1.08) contrast(1.05)}
+/* 360px guards: arcade/hall grids and nav labels must not clip right edge */
+@media (max-width:380px){
+  .hall-zones{grid-template-columns:1fr 1fr!important;gap:.5rem!important}
+  .hall-zone{min-width:0!important}
+}

@@ -24,17 +24,12 @@ export const CYCLE_ROW: Record<PlayerCycle, number> = {
 /** 24-tick timing charts: sheet column shown on each tick.
     Holds at extremes = ease in/out; quick spacing mid-action = snap. */
 export const TIMING_CHARTS: Record<PlayerCycle, number[]> = {
-  // breathing in (0-3), blink frame 4 held briefly, breathe out,
-  // weight settles back — ping-pong so the loop has no pop.
-  idle: [0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 7, 6, 6, 5, 5, 3, 2, 1, 0],
-  // anticipation crouch (0-1), arm rises (2-3), three wave swings
-  // (4-5-4-5-4), arm lowers (6), settle hold (7).
-  wave: [0, 0, 1, 2, 3, 4, 5, 4, 5, 4, 5, 4, 5, 4, 3, 3, 2, 2, 1, 0, 7, 7, 7, 7],
-  // crouch anticipation, launch, airborne peak held, fall, squash
-  // landing, recover, happy settle — then loop while celebrating.
-  win: [0, 0, 1, 1, 2, 3, 4, 4, 4, 5, 5, 6, 6, 7, 7, 0, 0, 1, 2, 3, 4, 4, 5, 6],
-  // hand rises to chin, head tilt held with a blink, sway, relax.
-  think: [0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0],
+  // vd18: new drawing every tick (old chart held pairs = 6fps judder).
+  // 8 drawn frames ping-ponged = smooth breathing, no loop pop.
+  idle: [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1],
+  wave: [0, 1, 2, 3, 4, 5, 4, 5, 4, 5, 3, 2, 1, 0, 7, 7],
+  win: [0, 1, 2, 3, 4, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1],
+  think: [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1],
 };
 
 export function frameAt(cycle: PlayerCycle, tick: number): { row: number; col: number } {

@@ -78,7 +78,7 @@ export const BagView: React.FC<BagViewProps> = ({ lang, user, frames, onUserUpda
 
   const tabs: { id: BagTab; my: string; en: string }[] = [
     { id: 'characters', my: 'ဇာတ်ကောင်များ', en: 'Characters' },
-    { id: 'skins', my: 'Skin များ', en: 'Skins' },
+    { id: 'skins', my: 'အလှဆင်များ', en: 'Skins' },
     { id: 'items', my: 'ပစ္စည်းများ', en: 'Items' },
     { id: 'frames', my: 'ဘောင် / တံခွန်', en: 'Frames & Banners' },
   ];
@@ -93,7 +93,7 @@ export const BagView: React.FC<BagViewProps> = ({ lang, user, frames, onUserUpda
           <h1 className="aaa-gold-text bag-title">{isMy ? 'ကျွန်ုပ်၏ အိတ်' : 'My Bag'}</h1>
           <p className="bag-sub">
             {isMy
-              ? `ဇာတ်ကောင် ${bag.ownedCharacters.length} ဦး · Skin ${bag.ownedSkins.length} ခု · ပစ္စည်း ${totalItems} ခု`
+              ? `ဇာတ်ကောင် ${bag.ownedCharacters.length} ဦး · အလှဆင် ${bag.ownedSkins.length} ခု · ပစ္စည်း ${totalItems} ခု`
               : `${bag.ownedCharacters.length} characters · ${bag.ownedSkins.length} skins · ${totalItems} items`}
           </p>
         </div>

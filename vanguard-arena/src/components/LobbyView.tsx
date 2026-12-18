@@ -133,10 +133,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     window.addEventListener('myanrena-daily', onDaily);
     const s = loadDaily();
     setDaily(s);
-    if (s.seenModalDate !== yangonDate()) {
-      const t = window.setTimeout(() => setDailyOpen(true), 650);
-      return () => { window.removeEventListener('myanrena-daily', onDaily); window.clearTimeout(t); };
-    }
+    // vd18: daily rewards are badge-only — never auto-open over the hall.
     return () => window.removeEventListener('myanrena-daily', onDaily);
   }, []);
   const dailyBadge = claimableCount(daily);
@@ -279,7 +276,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               data-hall-folder="arcade"
               initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: 'easeOut' }}
-              aria-label={isMy ? 'Arcade folder ဖွင့်မည် — ဂိမ်း ၅ ခု' : 'Open Arcade folder — 5 games'}
+              aria-label={isMy ? 'ဂိမ်းခန်း ဖွင့်မည် — ဂိမ်း ၅ ခု' : 'Open Arcade folder — 5 games'}
               onClick={() => { pressFeedback(); setFolder('arcade'); }}>
               <span className="hall-folder-tab" aria-hidden="true" />
               <span className="hall-folder-chars" aria-hidden="true">
@@ -288,7 +285,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <MotionCharacter character="owl" motion="hall-idle-flap" className="hall-folder-char is-side" />
               </span>
               <span className="hall-folder-plate">
-                <span className="hall-folder-name"><Gamepad2 className="h-6 w-6" /> Arcade</span>
+                <span className="hall-folder-name"><Gamepad2 className="h-6 w-6" /> {isMy ? 'ဂိမ်းခန်း' : 'Arcade'}</span>
                 <span className="hall-folder-sub">
                   {isMy ? '၄ လုံးတန်း · X/O · ကျောက်-ကတ်-ကြေး · ဉာဏ်စမ်း · မှတ်ဉာဏ်' : '4 in a Row · X/O · RPS · Quiz · Memory'}
                 </span>
@@ -303,7 +300,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               data-hall-folder="survival"
               initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
-              aria-label={isMy ? 'Survival folder ဖွင့်မည် — ရွာကာကွယ်ရေး' : 'Open Survival folder — Village Defense'}
+              aria-label={isMy ? 'ရှင်သန်ရေး ဖွင့်မည် — ရွာကာကွယ်ရေး' : 'Open Survival folder — Village Defense'}
               onClick={() => { pressFeedback(); setFolder('survival'); }}>
               <span className="hall-folder-tab" aria-hidden="true" />
               <span className="hall-folder-chars is-silhouette" aria-hidden="true">
@@ -312,7 +309,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <MotionCharacter character="rps-girl" motion="hall-idle-bounce" className="hall-folder-char is-side" />
               </span>
               <span className="hall-folder-plate">
-                <span className="hall-folder-name"><Swords className="h-6 w-6" /> Survival</span>
+                <span className="hall-folder-name"><Swords className="h-6 w-6" /> {isMy ? 'ရှင်သန်ရေး' : 'Survival'}</span>
                 <span className="hall-folder-sub">
                   {isMy ? 'ရွာည အသက်ရှင်ရေး စွန့်စားခန်းများ' : 'Village-night survival adventures'}
                 </span>
@@ -332,7 +329,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 aria-label={isMy ? 'ဂိမ်းခန်းမသို့ ပြန်မည်' : 'Back to Game Hall'}>
                 <ArrowLeft className="h-5 w-5" />
               </button>
-              <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> Survival</h2>
+              <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> {isMy ? 'ရှင်သန်ရေး' : 'Survival'}</h2>
               <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၂ ခု' : '2 games'}</span>
             </div>
             <div className="hall-survival-stage" aria-hidden="true">
@@ -390,7 +387,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 aria-label={isMy ? 'ဂိမ်းခန်းမသို့ ပြန်မည်' : 'Back to Game Hall'}>
                 <ArrowLeft className="h-5 w-5" />
               </button>
-              <h2 className="aaa-gold-text hall-folder-title"><Gamepad2 className="h-5 w-5" /> Arcade</h2>
+              <h2 className="aaa-gold-text hall-folder-title"><Gamepad2 className="h-5 w-5" /> {isMy ? 'ဂိမ်းခန်း' : 'Arcade'}</h2>
               <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၅ ခု' : '5 games'}</span>
             </div>
         <div className="hall-zones">

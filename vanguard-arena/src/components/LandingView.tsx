@@ -783,7 +783,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-amber-300/25 bg-[#0a1322]/80 text-sm sm:text-base font-display font-extrabold text-amber-100 tracking-wide">
               <MyanRenaCrestIcon className="w-7 h-7 shrink-0" />
-              <span>MYANRENA</span>
+              <span className="whitespace-nowrap text-[13px] sm:text-base">MYANRENA</span>
             </span>
             <span className="text-xs px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold shrink-0">
               ● {onlineCount}

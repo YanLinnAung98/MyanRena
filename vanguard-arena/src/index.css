@@ -634,3 +634,15 @@ html[data-graphics="low"] .hall-3d-canvas { display: none !important; }
   .hall-folder-char { max-height: 17rem; }
   .hall-folder-char.is-main { max-height: 19rem; }
 }
+
+/* vd18 whole-game polish: Burmese tall glyphs need line-height headroom;
+   brand never wraps; auth card scrolls internally instead of clipping */
+.fluid-hero,.aaa-landing-title{line-height:1.5!important}
+.mr-landing-hero h1,.mr-landing-hero h2{overflow:visible}
+header .aaa-gold-text,nav .aaa-gold-text{white-space:nowrap}
+.mr-auth-card{overflow-y:auto!important;scrollbar-width:none}
+.mr-auth-card::-webkit-scrollbar{display:none}
+@media (max-width:430px){
+  .mr-landing-hero .fluid-hero{font-size:1.15rem!important}
+  .mr-auth-card h2{line-height:1.5}
+}
