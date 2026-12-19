@@ -1,7 +1,10 @@
 /* အရီနာချန်ပီယံ ခရီးစဉ် — Stage 1 board screen. Village-night navy/antique-gold. */
 .bj-root {
   height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
-  max-width: 540px; margin: 0 auto; position: relative; color: #f5ecd7;
+  /* width:100% is required: as a flex item of .mr-main with auto margins the
+     root otherwise shrink-to-fits its in-flow content — the intro screen is
+     all absolutely-positioned, so it collapsed to a ~20px strip. */
+  width: 100%; max-width: 540px; margin: 0 auto; position: relative; color: #f5ecd7;
   background:
     radial-gradient(120% 60% at 50% -10%, #24365e 0%, transparent 60%),
     radial-gradient(90% 50% at 85% 110%, #3a2c14 0%, transparent 55%),
@@ -223,4 +226,8 @@
 @media (prefers-reduced-motion: reduce) {
   .bj-banner, .bj-card { animation: none; }
   .bj-particles span { animation-duration: .01s; }
+}
+/* PC: wider column so the board/intro use the screen properly */
+@media (min-width: 1024px) {
+  .bj-root { max-width: 600px; }
 }
