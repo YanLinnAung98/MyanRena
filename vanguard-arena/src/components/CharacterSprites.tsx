@@ -322,7 +322,7 @@ const AnimatedSheet: React.FC<{
       if (st.lastKey !== cycleKey) { st.lastKey = cycleKey; st.start = now; st.lastFrame = ''; }
       const elapsed = now - st.start;
       cbRef.current.onElapsed?.(elapsed);
-      const tick = Math.floor(elapsed / cbRef.current.tickMs) + cbRef.current.offsetTicks;
+      const tick = Math.floor(elapsed / cbRef.current.tickMs) + Math.floor(cbRef.current.offsetTicks);
       const f = cbRef.current.frameAtTick(tick);
       const key = `${f.row}-${f.col}`;
       if (key === st.lastFrame) return;
@@ -337,7 +337,7 @@ const AnimatedSheet: React.FC<{
     apply(performance.now());
     return subscribeMotionClock(apply);
   }, [paused, cycleKey, cols, rows]);
-  const f0 = frameAtTick(offsetTicks);
+  const f0 = frameAtTick(Math.floor(offsetTicks));
   return (
     <span ref={wrapRef} className={className} aria-hidden="true" data-motion-engine="vd19-cinematic24" {...dataAttrs}
       data-cinematic-frame={dataAttrs?.['data-cinematic-cycle'] ? `${f0.row}-${f0.col}` : undefined}

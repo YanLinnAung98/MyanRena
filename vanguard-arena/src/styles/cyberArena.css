@@ -5047,3 +5047,44 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 .hall-board-text b,.hall-board-text small { overflow-wrap: break-word; }
 .hall-board-card{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
 .hall-board-card .hall-folder-open{width:auto!important;padding:.55rem 1rem!important}
+
+/* ==== Arcade fix (Yan PC screenshot 2026-12-19): 6 uniform cards,
+   characters contained, every button clickable ==== */
+/* hall-scene-inner is pointer-events:none for the 3D canvas; re-enable
+   ALL interactive children (board card + back button were dead before) */
+.hall-scene-inner button,.hall-scene-inner a{pointer-events:auto}
+.hall-zones{flex:1;min-height:0;display:grid;gap:.35rem .7rem;margin-top:.3rem;
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.hall-zone{min-height:0;min-width:0;overflow:hidden}
+.hall-char-btn{flex:1;min-height:0;container-type:size}
+.hall-zone-char{height:100%;min-height:0;overflow:hidden}
+/* Character sheet fits BOTH width and height of its cell (no crop):
+   220/320 aspect -> width capped by cell width and by 68.75% of height */
+.hall-zone .cinematic-sheet,.hall-zone .player-motion-sheet{
+  width:min(86cqw,59cqh);height:auto;aspect-ratio:220/320;max-width:100%;max-height:100%}
+.hall-zone .pose-pair{height:100%;width:100%}
+.hall-zone .pose-pair-kid{height:100%}
+.hall-zone .pose-pair .cinematic-sheet{width:min(96cqw,59cqh)}
+.hall-nameplate{flex:none;width:100%;max-width:100%}
+.hall-board-dice{display:grid;place-items:center;font-size:1.25rem;line-height:1}
+@media (min-width:1024px){
+  .hall-zones{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:.6rem 1.4rem}
+}
+/* Arcade back to 5 (board moved to Survival per Yan): centered last row */
+.hall-zones{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hall-zone{grid-column:span 2}
+.hall-zones>.hall-zone:nth-child(5){grid-column:2/span 2}
+@media (min-width:1024px){
+  .hall-zones{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .hall-zones>.hall-zone:nth-child(4){grid-column:2/span 2}
+  .hall-zones>.hall-zone:nth-child(5){grid-column:4/span 2}
+}
+/* Survival: 3 games */
+.hall-survival-games{grid-template-columns:repeat(2,minmax(0,1fr));max-width:38rem;margin-inline:auto;width:100%}
+.hall-survival-games>.hall-survival-card:nth-child(3){grid-column:1/-1;justify-self:center;width:min(100%,19rem)}
+@media (min-width:1024px){
+  .hall-survival-games{grid-template-columns:repeat(3,minmax(0,1fr));max-width:52rem}
+  .hall-survival-games>.hall-survival-card:nth-child(3){grid-column:auto;width:auto}
+}
+/* Ground characters: sheet sits on cell bottom, not vertically centred */
+.hall-zone .cinematic-sheet,.hall-zone .player-motion-sheet{top:auto;bottom:0}

@@ -214,17 +214,8 @@ body { overscroll-behavior: none; }
 .mr-start-dock > :not([hidden]) ~ :not([hidden]) { margin-top: .45rem !important; }
 .mr-start-btn { height: 3.1rem !important; font-size: 1.05rem !important; }
 
-/* ---- Hall: 5 games — hero row + 2x2, larger characters ---- */
-.hall-zones { grid-template-columns: repeat(2, minmax(0,1fr)) !important;
-  grid-template-rows: 1.28fr 1fr 1fr !important; gap: .25rem .6rem !important; }
-.hall-zones > :first-child { grid-column: 1 / -1; }
-.hall-zones > :first-child .hall-nameplate { flex-direction: row; align-items: center; padding: .35rem .8rem; }
-.hall-zones > :first-child .hall-plate-text { text-align: left; }
-.hall-zones > :first-child .hall-game-title { font-size: clamp(1rem, 4.4vw, 1.3rem); }
-.hall-zones > :first-child .hall-play { margin-left: auto; }
+/* Arcade: 6 games, uniform grid (phone 2x3, PC 3x2) — see cyberArena.css */
 @media (min-width: 1024px) {
-  .hall-zones { grid-template-columns: 1.25fr 1fr 1fr !important; grid-template-rows: 1fr 1fr !important; }
-  .hall-zones > :first-child { grid-column: auto; grid-row: 1 / -1; }
   .hall-scene { height: 100% !important; min-height: 0 !important; }
 }
 

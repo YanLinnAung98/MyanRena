@@ -307,7 +307,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               data-hall-folder="survival"
               initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
-              aria-label={isMy ? 'ရှင်သန်ရေး ဖွင့်မည် — ရွာကာကွယ်ရေး' : 'Open Survival folder — Village Defense'}
+              aria-label={isMy ? 'ရှင်သန်ရေး ဖွင့်မည် — ဂိမ်း ၃ ခု' : 'Open Survival folder — 3 games'}
               onClick={() => { pressFeedback(); setFolder('survival'); }}>
               <span className="hall-folder-tab" aria-hidden="true" />
               <span className="hall-folder-chars is-silhouette" aria-hidden="true">
@@ -322,7 +322,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </span>
                 <span className="aaa-btn-gold hall-folder-open">
                   <Play className="h-4 w-4 fill-current" />
-                  {isMy ? 'ရွာကာကွယ်ရေး ဖွင့်မည်' : 'Open Village Defense'}
+                  {isMy ? 'ဂိမ်း ၃ ခု ဖွင့်မည်' : 'Open 3 Games'}
                 </span>
               </span>
             </motion.button>
@@ -337,7 +337,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> {isMy ? 'ရှင်သန်ရေး' : 'Survival'}</h2>
-              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၂ ခု' : '2 games'}</span>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၃ ခု' : '3 games'}</span>
             </div>
             <div className="hall-survival-stage" aria-hidden="true">
               <span className="hall-survival-moon" />
@@ -349,8 +349,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </div>
             <p className="hall-survival-copy">
               {isMy
-                ? 'ရွာကို ကာကွယ်မလား၊ တန်ဆောင်တိုင် မီးပုံးပျံတွေကို မိုးတိမ်တွေကနေ ကာကွယ်မလား — နှစ်မျိုးလုံး ကစားနိုင်ပါပြီ။'
-                : 'Defend the village each night, or guard the Tazaungdaing lanterns from the storm — both are playable.'}
+                ? 'ရွာကာကွယ်ရေး၊ မီးပုံးပျံ ကာကွယ်ရေးနဲ့ အရီနာချန်ပီယံ ခရီးစဉ် — သုံးမျိုးလုံး ကစားနိုင်ပါပြီ။'
+                : 'Village Defense, Lantern Festival Defense and the Arena Champion Journey — all three are playable.'}
             </p>
             <div className="hall-survival-games">
               <button type="button" className="hall-survival-card" data-survival-game="village-defense"
@@ -383,6 +383,14 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <small>{isMy ? 'မိုးတိမ်တွေကနေ မီးပုံးပျံတွေကို ကာကွယ်ပါ' : 'Guard the lanterns from the storm'}</small>
                 <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
               </button>
+              <button type="button" className="hall-survival-card" data-survival-game="board-journey"
+                aria-label={isMy ? 'အရီနာချန်ပီယံ ခရီးစဉ် ကစားမည်' : 'Play Arena Champion Journey'}
+                onClick={() => { pressFeedback(); setBoardOpen(true); }}>
+                <span className="is-emoji" aria-hidden="true">🎲🏆</span>
+                {isMy ? 'အရီနာချန်ပီယံ ခရီးစဉ်' : 'Arena Champion Journey'}
+                <small>{isMy ? 'အံစာခေါက် · တံဆိပ် ၃ ခု · Bot ၃ ယောက်နဲ့ ပြိုင်ပါ' : 'Dice race · 3 badges · vs 3 bots'}</small>
+                <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
+              </button>
             </div>
           </div>
         )}
@@ -395,7 +403,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <h2 className="aaa-gold-text hall-folder-title"><Gamepad2 className="h-5 w-5" /> {isMy ? 'ဂိမ်းခန်း' : 'Arcade'}</h2>
-              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၆ ခု' : '6 games'}</span>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၅ ခု' : '5 games'}</span>
             </div>
         <div className="hall-zones">
           {FULL_GAME_CARDS.map((game, index) => {
@@ -449,17 +457,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             );
           })}
         </div>
-          <button type="button" className="hall-board-card" data-arcade-game="board-journey"
-            aria-label={isMy ? 'အရီနာချန်ပီယံ ခရီးစဉ် ကစားမည်' : 'Play Arena Champion Journey'}
-            onClick={() => { pressFeedback(); setBoardOpen(true); }}>
-            <span className="hall-board-art" aria-hidden="true">🎲🏮🏆</span>
-            <span className="hall-board-text">
-              <b>{isMy ? 'အရီနာချန်ပီယံ ခရီးစဉ်' : 'Arena Champion Journey'}</b>
-              <small>{isMy ? 'အံစာခေါက် · တံဆိပ် ၃ ခု · Bot ၃ ယောက်နဲ့ ပြိုင်ပါ'
-                : 'Dice race · 3 badges · vs 3 bots'}</small>
-            </span>
-            <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
-          </button>
           </>
         )}
       </div>
