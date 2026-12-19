@@ -5031,3 +5031,19 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
   .hall-zones{grid-template-columns:1fr 1fr!important;gap:.5rem!important}
   .hall-zone{min-width:0!important}
 }
+
+/* Arena Champion Journey arcade card (vd20-board) */
+.hall-board-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  margin-top: 10px; cursor: pointer; border-radius: 18px; padding: 14px;
+  color: #f5ecd7; font-family: inherit;
+  background: linear-gradient(120deg, rgba(64,53,26,.92), rgba(18,26,45,.95) 65%);
+  border: 1.5px solid rgba(243,210,122,.65); box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+.hall-board-art { font-size: 22px; letter-spacing: 1px; flex: none; white-space: nowrap; }
+.hall-board-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hall-board-text b { font-size: 16px; line-height: 1.4; color: #f3d27a; }
+.hall-board-text small { font-size: 12px; line-height: 1.5; color: #cfd9f2; }
+
+.hall-board-card .hall-folder-open { flex: none; white-space: nowrap; }
+.hall-board-text b,.hall-board-text small { overflow-wrap: break-word; }
+.hall-board-card{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.hall-board-card .hall-folder-open{width:auto!important;padding:.55rem 1rem!important}

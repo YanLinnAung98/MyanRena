@@ -1500,7 +1500,7 @@ function VanguardAppCore() {
   );
 }
 
-export default function App() {
+function AppMain() {
   return (
     <GlobalErrorBoundary>
       <VanguardAppCore />
@@ -1542,4 +1542,19 @@ function ToastStack({ toasts }: { toasts: { id: string; level: string; message: 
       </AnimatePresence>
     </div>
   );
+}
+
+const BoardJourneyPreview = React.lazy(() =>
+  import('./components/games/BoardJourney.tsx').then((m) => ({ default: m.BoardJourney })));
+
+/* Stage 1 board-game design preview: ?board=1 only, no Arcade entry yet. */
+export default function App() {
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('board')) {
+    return (
+      <Suspense fallback={null}>
+        <BoardJourneyPreview />
+      </Suspense>
+    );
+  }
+  return <AppMain />;
 }

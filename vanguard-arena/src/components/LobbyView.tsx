@@ -11,6 +11,7 @@ import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { VillageDefense } from './games/VillageDefense.tsx';
 import { LanternDefense } from './games/LanternDefense.tsx';
+import { BoardJourney } from './games/BoardJourney.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
 import { copyShareLink, facebookShareUrl, nativeShare } from '../lib/share.ts';
 
@@ -103,10 +104,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
   const [defenseOpen, setDefenseOpen] = React.useState(false);
   const [lanternOpen, setLanternOpen] = React.useState(false);
+  const [boardOpen, setBoardOpen] = React.useState(false);
   React.useEffect(() => {
-    onDefenseFullChange?.(defenseOpen || lanternOpen);
+    onDefenseFullChange?.(defenseOpen || lanternOpen || boardOpen);
     return () => onDefenseFullChange?.(false);
-  }, [defenseOpen, lanternOpen, onDefenseFullChange]);
+  }, [defenseOpen, lanternOpen, boardOpen, onDefenseFullChange]);
   const [folder, setFolder] = React.useState<'arcade' | 'survival' | null>(
     () => (selectedGame ? 'arcade' : null),
   );
@@ -148,6 +150,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   if (lanternOpen) return (
     <LanternDefense lang={lang} onBack={() => setLanternOpen(false)}
+      onWallet={onWallet} onNotify={onNotify} />
+  );
+
+  if (boardOpen) return (
+    <BoardJourney lang={lang} onBack={() => setBoardOpen(false)}
       onWallet={onWallet} onNotify={onNotify} />
   );
 
@@ -388,7 +395,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <h2 className="aaa-gold-text hall-folder-title"><Gamepad2 className="h-5 w-5" /> {isMy ? 'ဂိမ်းခန်း' : 'Arcade'}</h2>
-              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၅ ခု' : '5 games'}</span>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၆ ခု' : '6 games'}</span>
             </div>
         <div className="hall-zones">
           {FULL_GAME_CARDS.map((game, index) => {
@@ -442,6 +449,17 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             );
           })}
         </div>
+          <button type="button" className="hall-board-card" data-arcade-game="board-journey"
+            aria-label={isMy ? 'အရီနာချန်ပီယံ ခရီးစဉ် ကစားမည်' : 'Play Arena Champion Journey'}
+            onClick={() => { pressFeedback(); setBoardOpen(true); }}>
+            <span className="hall-board-art" aria-hidden="true">🎲🏮🏆</span>
+            <span className="hall-board-text">
+              <b>{isMy ? 'အရီနာချန်ပီယံ ခရီးစဉ်' : 'Arena Champion Journey'}</b>
+              <small>{isMy ? 'အံစာခေါက် · တံဆိပ် ၃ ခု · Bot ၃ ယောက်နဲ့ ပြိုင်ပါ'
+                : 'Dice race · 3 badges · vs 3 bots'}</small>
+            </span>
+            <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
+          </button>
           </>
         )}
       </div>
