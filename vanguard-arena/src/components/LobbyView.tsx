@@ -11,7 +11,6 @@ import { DailyPanel } from './DailyPanel.tsx';
 import { Stage2GameView, type Stage2GameId } from './games/Stage2Games.tsx';
 import { VillageDefense } from './games/VillageDefense.tsx';
 import { LanternDefense } from './games/LanternDefense.tsx';
-import { BoardJourney } from './games/BoardJourney.tsx';
 import { claimableCount, loadDaily, yangonDate, type DailyState } from '../utils/daily.ts';
 import { copyShareLink, facebookShareUrl, nativeShare } from '../lib/share.ts';
 
@@ -104,11 +103,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [selectedStage2, setSelectedStage2] = React.useState<Stage2GameId | null>(null);
   const [defenseOpen, setDefenseOpen] = React.useState(false);
   const [lanternOpen, setLanternOpen] = React.useState(false);
-  const [boardOpen, setBoardOpen] = React.useState(false);
   React.useEffect(() => {
-    onDefenseFullChange?.(defenseOpen || lanternOpen || boardOpen);
+    onDefenseFullChange?.(defenseOpen || lanternOpen);
     return () => onDefenseFullChange?.(false);
-  }, [defenseOpen, lanternOpen, boardOpen, onDefenseFullChange]);
+  }, [defenseOpen, lanternOpen, onDefenseFullChange]);
   const [folder, setFolder] = React.useState<'arcade' | 'survival' | null>(
     () => (selectedGame ? 'arcade' : null),
   );
@@ -153,10 +151,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       onWallet={onWallet} onNotify={onNotify} />
   );
 
-  if (boardOpen) return (
-    <BoardJourney lang={lang} onBack={() => setBoardOpen(false)}
-      onWallet={onWallet} onNotify={onNotify} />
-  );
 
   if (selectedStage2) return (
     <Stage2GameView lang={lang} game={selectedStage2}
@@ -307,7 +301,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               data-hall-folder="survival"
               initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
-              aria-label={isMy ? 'ရှင်သန်ရေး ဖွင့်မည် — ဂိမ်း ၃ ခု' : 'Open Survival folder — 3 games'}
+              aria-label={isMy ? 'ရှင်သန်ရေး ဖွင့်မည် — ဂိမ်း ၂ ခု' : 'Open Survival folder — 2 games'}
               onClick={() => { pressFeedback(); setFolder('survival'); }}>
               <span className="hall-folder-tab" aria-hidden="true" />
               <span className="hall-folder-chars is-silhouette" aria-hidden="true">
@@ -322,7 +316,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </span>
                 <span className="aaa-btn-gold hall-folder-open">
                   <Play className="h-4 w-4 fill-current" />
-                  {isMy ? 'ဂိမ်း ၃ ခု ဖွင့်မည်' : 'Open 3 Games'}
+                  {isMy ? 'ဂိမ်း ၂ ခု ဖွင့်မည်' : 'Open 2 Games'}
                 </span>
               </span>
             </motion.button>
@@ -337,7 +331,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <h2 className="aaa-gold-text hall-folder-title"><Swords className="h-5 w-5" /> {isMy ? 'ရှင်သန်ရေး' : 'Survival'}</h2>
-              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၃ ခု' : '3 games'}</span>
+              <span className="aaa-chip hall-chip">{isMy ? 'ဂိမ်း ၂ ခု' : '2 games'}</span>
             </div>
             <div className="hall-survival-stage" aria-hidden="true">
               <span className="hall-survival-moon" />
@@ -349,8 +343,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </div>
             <p className="hall-survival-copy">
               {isMy
-                ? 'ရွာကာကွယ်ရေး၊ မီးပုံးပျံ ကာကွယ်ရေးနဲ့ အရီနာချန်ပီယံ ခရီးစဉ် — သုံးမျိုးလုံး ကစားနိုင်ပါပြီ။'
-                : 'Village Defense, Lantern Festival Defense and the Arena Champion Journey — all three are playable.'}
+                ? 'ရွာကာကွယ်ရေးနဲ့ မီးပုံးပျံ ကာကွယ်ရေး — နှစ်မျိုးလုံး ကစားနိုင်ပါပြီ။'
+                : 'Village Defense and Lantern Festival Defense — both are playable.'}
             </p>
             <div className="hall-survival-games">
               <button type="button" className="hall-survival-card" data-survival-game="village-defense"
@@ -381,14 +375,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </svg>
                 {isMy ? 'မီးပုံးပျံ ကာကွယ်ရေး' : 'Lantern Festival Defense'}
                 <small>{isMy ? 'မိုးတိမ်တွေကနေ မီးပုံးပျံတွေကို ကာကွယ်ပါ' : 'Guard the lanterns from the storm'}</small>
-                <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
-              </button>
-              <button type="button" className="hall-survival-card" data-survival-game="board-journey"
-                aria-label={isMy ? 'အရီနာချန်ပီယံ ခရီးစဉ် ကစားမည်' : 'Play Arena Champion Journey'}
-                onClick={() => { pressFeedback(); setBoardOpen(true); }}>
-                <span className="is-emoji" aria-hidden="true">🎲🏆</span>
-                {isMy ? 'အရီနာချန်ပီယံ ခရီးစဉ်' : 'Arena Champion Journey'}
-                <small>{isMy ? 'အံစာခေါက် · တံဆိပ် ၃ ခု · Bot ၃ ယောက်နဲ့ ပြိုင်ပါ' : 'Dice race · 3 badges · vs 3 bots'}</small>
                 <span className="aaa-btn-gold hall-folder-open"><Play className="h-4 w-4 fill-current" />{isMy ? 'ကစားမည်' : 'Play'}</span>
               </button>
             </div>
