@@ -108,7 +108,7 @@
   padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(243,210,122,.4); }
 /* big world: board layer larger than screen, camera pans over it */
 .bj-cam { transform-origin: 0 0; position: absolute; left: 0; top: 0; }
-.bj-minimap { position: absolute; left: 10px; bottom: 10px; z-index: 5; width: 74px;
+.bj-minimap { position: absolute; left: 10px; top: 10px; z-index: 5; width: 68px;
   border-radius: 12px; overflow: hidden; border: 1.5px solid rgba(243,210,122,.65);
   box-shadow: 0 4px 14px rgba(0,0,0,.55); background: #0d1730; }
 .bj-minimap svg { display: block; width: 100%; height: auto; }
@@ -122,8 +122,8 @@
   border: 1.5px solid rgba(243,210,122,.6); background: rgba(18,26,45,.92);
   color: #ffe9b0; font-family: inherit; font-size: 13px; font-weight: 700; }
 .bj-reroll.armed { background: linear-gradient(180deg,#f7dc8f,#c9a24b); color: #2b1f08; }
-.bj-banner { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 8;
-  max-width: 92%; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.5;
+.bj-banner { position: absolute; left: calc(50% + 44px); top: 12px; transform: translateX(-50%); z-index: 8;
+  max-width: calc(100% - 104px); text-align: center; font-size: 14px; font-weight: 700; line-height: 1.5;
   color: #fff3cf; background: rgba(24,17,5,.88); border: 1.5px solid rgba(243,210,122,.75);
   border-radius: 999px; padding: 7px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.5);
   animation: bj-banner-in .3s ease-out; pointer-events: none; }
