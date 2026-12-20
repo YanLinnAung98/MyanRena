@@ -1,0 +1,13 @@
+.lg-root{touch-action:none;user-select:none;-webkit-user-select:none}
+.lg-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lg-msg{position:absolute;z-index:7;left:50%;top:19%;transform:translateX(-50%);font-size:19px;font-weight:900;color:#ffe9b0;background:rgba(6,10,38,.7);border:1.5px solid rgba(246,196,83,.9);padding:8px 20px;border-radius:999px;white-space:nowrap}
+.lg-panel{justify-content:flex-start;overflow-y:auto;padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
+.lg-sling-zone{position:relative;width:100%;max-width:470px;height:300px;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;border:1.5px dashed rgba(246,196,83,.45);border-radius:22px;background:rgba(6,10,38,.34);overflow:hidden}
+.lg-aim-lantern{position:absolute;z-index:3;left:50%;top:26px;filter:drop-shadow(0 12px 22px rgba(0,0,0,.5));pointer-events:none}
+.lg-sling-svg{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:250px;pointer-events:none}
+.lg-hint{bottom:12px}
+.lg-power{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);width:78%;text-align:center;font-size:14.5px;font-weight:900;color:#ffe9b0;text-shadow:0 2px 8px #000}
+.lg-power-bar{height:14px;border-radius:8px;background:rgba(255,255,255,.22);overflow:hidden;margin-bottom:6px;border:1.5px solid rgba(246,196,83,.85)}
+.lg-power-bar b{display:block;height:100%;background:linear-gradient(90deg,#37e08b,#f6c453,#ff5a3c)}
+.ll-up-btn:disabled{opacity:.45;cursor:default}
+@media (max-height:760px){.lg-sling-zone{height:240px}.lg-panel h1{font-size:30px}}
