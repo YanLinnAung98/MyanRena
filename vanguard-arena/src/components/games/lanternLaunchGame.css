@@ -11,3 +11,15 @@
 .lg-power-bar b{display:block;height:100%;background:linear-gradient(90deg,#37e08b,#f6c453,#ff5a3c)}
 .ll-up-btn:disabled{opacity:.45;cursor:default}
 @media (max-height:760px){.lg-sling-zone{height:240px}.lg-panel h1{font-size:30px}}
+.lg-bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lg-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,32,.55),rgba(5,8,32,.18) 38%,rgba(5,8,32,.62))}
+.lg-ico{width:19px;height:19px;object-fit:contain;vertical-align:-4px}
+.lg-ico.lg{width:26px;height:26px;vertical-align:-6px}
+.lg-hero-img{height:118px;object-fit:contain;filter:drop-shadow(0 0 26px rgba(255,160,50,.85))}
+.lg-evo-img{height:34px;object-fit:contain}.lg-evo-img.mid{height:46px}.lg-evo-img.big{height:58px}
+.lg-up-img{width:46px;height:46px;object-fit:contain}
+.lg-sling-zone{background:transparent;border-color:rgba(246,196,83,.25)}
+.lg-sling-img{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);height:210px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.6))}
+.lg-aim-lantern{top:6px}
+.lg-aim-img{height:118px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,160,50,.85))}
+.ll-chip{display:flex;align-items:center;gap:5px}
