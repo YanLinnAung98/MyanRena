@@ -60,7 +60,7 @@ export default function BoatRaceGame() {
     phase: 'intro', t: 0, dist: 0, speed: 0, combo: 0, stamina: 100, lane: 0, laneV: 0, beat: 0, beatInt: 0.82,
     judge: '', judgeAt: -9, count: 3, countT: 0, time: 0, scroll: 0, surge: 0, shake: 0,
     heave: 0, heaveV: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, wind: 0, windTarget: 0, windT: 0,
-    camZoom: 1, camX: 0, lastSide: 0, lastSideAt: -9, strokeL: -9, strokeR: -9, bothAt: -9, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, current: '', px: 0, py: 0, ps: 1, wakeT: 0, splashBeat: -1,
+    camZoom: 1, camX: 0, strokeL: -9, strokeR: -9, lastTap: -9, steer: 0, dragId: null, dragX: 0, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, current: '', px: 0, py: 0, ps: 1, wakeT: 0, splashBeat: -1,
     rivals: [8, 14, 20].map((d, i) => ({ d, lane: [-0.62, 0.05, 0.66][i], laneV: 0, pace: [0.96, 1.0, 1.03][i], ph: i * 2.1, bump: 0 })),
     buoys: Array.from({ length: 14 }, (_, i) => ({ d: 60 + i * 42, lane: [-0.45, 0.4, -0.1, 0.55][i % 4], hit: false, spin: 0, vx: 0 })),
     pickups: [] as any[], parts: [] as any[], rings: [] as any[], wake: [] as any[], confetti: [] as any[], lens: [] as any[],
@@ -74,7 +74,7 @@ export default function BoatRaceGame() {
   };
   const start = () => {
     const g = G.current;
-    Object.assign(g, { phase: 'count', count: 3, countT: 0, dist: 0, speed: 0, combo: 0, stamina: 100, lane: 0, laneV: 0, beat: 0, time: 0, surge: 0, result: 0, earned: 0, confetti: [], parts: [], rings: [], wake: [], lens: [], camZoom: 1, camX: 0, lastSide: 0, lastSideAt: -9, strokeL: -9, strokeR: -9, bothAt: -9, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, wind: 0, windTarget: 0.4, windT: 3, current: '', heave: 0, heaveV: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0 });
+    Object.assign(g, { phase: 'count', count: 3, countT: 0, dist: 0, speed: 0, combo: 0, stamina: 100, lane: 0, laneV: 0, beat: 0, time: 0, surge: 0, result: 0, earned: 0, confetti: [], parts: [], rings: [], wake: [], lens: [], camZoom: 1, camX: 0, strokeL: -9, strokeR: -9, lastTap: -9, steer: 0, dragId: null, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, wind: 0, windTarget: 0.4, windT: 3, current: '', heave: 0, heaveV: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0 });
     g.rivals = [6, 12, 18].map((d, i) => ({ d, lane: [-0.62, 0.05, 0.66][i], laneV: 0, pace: [0.95, 0.995, 1.025][i], ph: i * 2.1, bump: 0 }));
     g.buoys.forEach((b: any, i: number) => { b.d = 60 + i * 42; b.hit = false; b.spin = 0; b.vx = 0; });
     g.pickups = makePickups();
@@ -95,9 +95,9 @@ export default function BoatRaceGame() {
     const dtb = Math.abs(g.beat % g.beatInt); const err = Math.min(dtb, g.beatInt - dtb);
     const up = g.save.up; const stamF = 0.45 + 0.55 * (g.stamina / 100);
     const drumF = g.fx.drum > 0 ? 1.6 : 1; const padF = PADDLES[g.save.paddle].power;
-    const win = g.fx.drum > 0 ? 0.13 : 0.09;
+    const win = g.fx.drum > 0 ? 0.15 : 0.11;
     if (err < win) { g.judge = 'PERFECT!'; g.combo++; g.speed += power * (1.35 + up.oar * 0.14) * stamF * drumF * padF; g.stamina = Math.min(100, g.stamina + 2.5); g.surge = 1; }
-    else if (err < 0.19) { g.judge = 'GOOD'; g.combo++; g.speed += power * (0.8 + up.oar * 0.08) * stamF * drumF * padF; g.surge = 0.65; }
+    else if (err < 0.23) { g.judge = 'GOOD'; g.combo++; g.speed += power * (0.8 + up.oar * 0.08) * stamF * drumF * padF; g.surge = 0.65; }
     else { g.judge = 'MISS'; g.combo = 0; g.speed = Math.max(2, g.speed - 1.1 * power); g.stamina = Math.max(0, g.stamina - 5); g.shake = 0.45; }
     g.judgeAt = g.t; g.beat = Math.round(g.beat / g.beatInt) * g.beatInt;
   };
@@ -105,44 +105,32 @@ export default function BoatRaceGame() {
     const g = G.current;
     for (let i = 0; i < 16; i++) g.parts.push({ x: g.px + dir * (46 + Math.random() * 55) * g.ps, y: g.py - (10 + Math.random() * 95) * g.ps, vx: dir * (30 + Math.random() * 70) + g.wind * 30, vy: -50 - Math.random() * 90, life: 0.6, r: 2.6, c: '#ffffff' });
   };
-  // LEFT / RIGHT paddle control: one side rows -> thrust torque veers+leans that way;
-  // both together (multi-touch) -> straight surge, strongest, rhythm-judged.
-  const tapSide = (dir: number) => {
+  // ONE rhythm button: tap when the shrinking ring touches the button edge ->
+  // BOTH sides row together (PERFECT/GOOD/MISS). Steering = drag anywhere.
+  const tapRow = () => {
     const g = G.current; if (g.phase !== 'race') return;
-    if (dir < 0) g.strokeL = g.t; else g.strokeR = g.t;
-    sideSplash(dir);
-    const otherAt = dir < 0 ? g.strokeR : g.strokeL;
-    if (g.t - otherAt < 0.17 && g.t - g.bothAt > 0.3) {
-      g.bothAt = g.t; g.lastSide = 0;
-      g.laneV *= 0.35; // balanced thrust cancels veer -> straight
-      rhythmJudge(1.25);
-      if (navigator.vibrate) navigator.vibrate(20);
-      return;
-    }
-    const up = g.save.up; const stamF = 0.45 + 0.55 * (g.stamina / 100);
-    const drumF = g.fx.drum > 0 ? 1.6 : 1; const padF = PADDLES[g.save.paddle].power;
-    const alternating = g.lastSide === -dir && g.t - g.lastSideAt < 1.0;
-    g.speed += (alternating ? 0.62 : 0.40) * (1 + up.oar * 0.08) * stamF * drumF * padF;
-    if (alternating) { g.combo++; g.judge = 'ဘယ်-ညာ!'; g.judgeAt = g.t; g.surge = Math.max(g.surge, 0.55); }
-    // torque from one-sided thrust: veer + lean toward the rowing side
-    g.laneV += dir * 0.62; g.rollV += dir * 0.42;
-    g.stamina = Math.max(0, g.stamina - 1.1);
-    g.lastSide = dir; g.lastSideAt = g.t;
-    if (navigator.vibrate) navigator.vibrate(8);
+    if (g.t - g.lastTap < 0.32) return; // anti-spam: one stroke per beat-ish
+    g.lastTap = g.t;
+    g.strokeL = g.t; g.strokeR = g.t;
+    sideSplash(-1); sideSplash(1);
+    rhythmJudge(1.2);
+    if (navigator.vibrate) navigator.vibrate(18);
   };
-  const tapBoth = () => { tapSide(-1); tapSide(1); };
-
   useEffect(() => {
     const cv = cvRef.current!; const ctx = cv.getContext('2d')!;
     let raf = 0; let last = performance.now(); let W = 390, H = 844;
     const resize = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     resize(); addEventListener('resize', resize);
     const key = (e: KeyboardEvent) => {
-      if (e.code === 'Space') { e.preventDefault(); tapBoth(); }
-      if (e.key === 'ArrowLeft') tapSide(-1); if (e.key === 'ArrowRight') tapSide(1);
+      if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) tapRow(); }
+      if (e.key === 'ArrowLeft') G.current.steer = -1;
+      if (e.key === 'ArrowRight') G.current.steer = 1;
       const idx = ['1', '2', '3', '4', '5'].indexOf(e.key); if (idx >= 0) useItem(ITEMS[idx].key);
     };
-    addEventListener('keydown', key);
+    const keyUp = (e: KeyboardEvent) => {
+      if ((e.key === 'ArrowLeft' && G.current.steer < 0) || (e.key === 'ArrowRight' && G.current.steer > 0)) G.current.steer = 0;
+    };
+    addEventListener('keydown', key); addEventListener('keyup', keyUp);
     let seed = 987654; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const crowd = Array.from({ length: 300 }, () => ({ z: rnd(), side: rnd() < 0.5 ? -1 : 1, off: rnd(), c: ['#e74c3c', '#f1c40f', '#2ecc71', '#3498db', '#fd79a8', '#ecf0f1', '#e67e22'][Math.floor(rnd() * 7)], p: rnd() * 6.28 }));
     const streaks = Array.from({ length: 130 }, () => ({ x: rnd() * 2 - 1, z: rnd(), l: 0.5 + rnd() }));
@@ -285,7 +273,7 @@ export default function BoatRaceGame() {
       };
       [g.heave, g.heaveV] = spring(g.heave, g.heaveV, tHeave, 14, 4.2);
       [g.pitch, g.pitchV] = spring(g.pitch, g.pitchV, tPitch, 18, 4.6);
-      [g.roll, g.rollV] = spring(g.roll, g.rollV, tRoll - g.laneV * 0.05, 20, 4.4);
+      [g.roll, g.rollV] = spring(g.roll, g.rollV, tRoll - g.laneV * 0.12, 20, 4.4); // lean into steer
 
       if (g.phase === 'count') { g.countT += dt; g.count = 3 - Math.floor(g.countT); if (g.countT >= 3) { g.phase = 'race'; g.beat = 0; } }
       if (g.phase === 'race') {
@@ -304,7 +292,8 @@ export default function BoatRaceGame() {
         g.stamina = Math.max(0, g.stamina - dt * (1.35 - up.team * 0.1) * (g.speed > 11 ? 1.7 : 1));
         if (g.stamina <= 0) g.speed = Math.max(3, g.speed - dt * 3);
         g.dist += g.speed * dt; g.scroll += g.speed * dt;
-        // lateral: steering + wind drift (shield halves it), water resistance
+        // lateral: drag-steer (smooth lane shift) + wind drift, water resistance
+        g.laneV += ((g.steer || 0) * 1.05 - g.laneV) * Math.min(1, dt * 5.5);
         g.laneV += g.wind * dt * 0.16 * (g.fx.shield > 0 ? 0.4 : 1);
         g.lane += g.laneV * dt; g.laneV *= Math.pow(0.03, dt);
         if (g.lane < -0.85 || g.lane > 0.85) { g.lane = Math.max(-0.85, Math.min(0.85, g.lane)); g.laneV *= -0.35; }
@@ -811,7 +800,7 @@ export default function BoatRaceGame() {
       }
     };
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('keydown', key); };
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('keydown', key); removeEventListener('keyup', keyUp); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -821,14 +810,18 @@ export default function BoatRaceGame() {
     if (save.coins < cost) return;
     persist({ ...save, coins: save.coins - cost, [kind]: idx, owned: { ...save.owned, [kind]: [...save.owned[kind], idx] } });
   };
-  const beatFrac = () => { const g = G.current; return g.phase === 'race' ? 1 - ((g.beat % g.beatInt) / g.beatInt) : 0; };
+  const ringScale = () => { const g = G.current; if (g.phase !== 'race') return 1.45; const ph = (g.beat % g.beatInt) / g.beatInt; return 1 + (1 - ph) * 0.55; };
   const [, force] = useState(0);
   useEffect(() => { const id = setInterval(() => force(v => v + 1), 50); return () => clearInterval(id); }, []);
   const windTxt = Math.abs(hud.wind) < 0.18 ? '🍃 လေငြိမ်' : hud.wind > 0 ? `💨 လေ ▶ ${(Math.abs(hud.wind) * 10).toFixed(0)}` : `💨 လေ ◀ ${(Math.abs(hud.wind) * 10).toFixed(0)}`;
 
   return (
     <div className="boat-root">
-      <canvas ref={cvRef} className="boat-cv" onPointerDown={e => { const g = G.current; g.dragX = e.clientX; }} onPointerMove={e => { const g = G.current; if (g.dragX != null && g.phase === 'race') { g.laneV += (e.clientX - g.dragX) * 0.004; g.dragX = e.clientX; } }} onPointerUp={() => { G.current.dragX = null; }} />
+      <canvas ref={cvRef} className="boat-cv"
+        onPointerDown={e => { const g = G.current; g.dragId = e.pointerId; g.dragX = e.clientX; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}
+        onPointerMove={e => { const g = G.current; if (g.dragId === e.pointerId && g.phase === 'race') g.steer = Math.max(-1, Math.min(1, (e.clientX - g.dragX) / 105)); }}
+        onPointerUp={e => { const g = G.current; if (g.dragId === e.pointerId) { g.dragId = null; g.steer = 0; } }}
+        onPointerCancel={() => { const g = G.current; g.dragId = null; g.steer = 0; }} />
       <div className="boat-top">
         <div className="boat-pill">🪙 {save.coins}</div>
         <div className="boat-title">လှေလှော်ပြိုင်ပွဲ</div>
@@ -856,10 +849,13 @@ export default function BoatRaceGame() {
               </button>
             ))}
           </div>
-          <button className="boat-paddle left" onPointerDown={e => { e.preventDefault(); tapSide(-1); }}><span>🛶</span>ဘယ်လှော်</button>
-          <button className="boat-paddle right" onPointerDown={e => { e.preventDefault(); tapSide(1); }}><span>🛶</span>ညာလှော်</button>
-          <div className="boat-beatring"><span style={{ transform: `scale(${0.45 + beatFrac() * 0.75})`, opacity: 0.3 + (1 - beatFrac()) * 0.7 }} /></div>
-          <div className="boat-hint">ဘယ်/ညာ တစ်လှည့်စီ လှော် · နှစ်ဖက်လုံး တပြိုင်တည်း နှိပ်ရင် အရှိန်အပြင်း</div>
+          <div className="boat-draghint left"><span>◀</span>ဆွဲ</div>
+          <div className="boat-draghint right">ဆွဲ<span>▶</span></div>
+          <button className="boat-row" onPointerDown={e => { e.preventDefault(); tapRow(); }}>
+            <span className="boat-ring" style={{ transform: `scale(${ringScale()})` }} />
+            လှော်!<small>စည်းချက်ထိ နှိပ်</small>
+          </button>
+          <div className="boat-hint">ကွင်းဝိုင်း ခလုတ်အနား ထိချိန် «လှော်!» နှိပ် · screen ကို ဘယ်/ညာ ဆွဲပြီး ထိန်း</div>
         </>
       )}
       {hud.phase === 'count' && <div className="boat-count">{hud.count > 0 ? hud.count : 'GO!'}</div>}
@@ -868,9 +864,9 @@ export default function BoatRaceGame() {
           <h1>🚣 လှေလှော်ပြိုင်ပွဲ</h1>
           <p>ကိုယ့်လှေ နောက်ကနေ ကပ်လိုက်ကြည့်ရမယ် — လှိုင်းပေါ် လှေယိမ်း၊ လေပြင်း၊ ရေစီးတွေကြားက ပန်းတိုင် <b>600m</b> ကို အရင် ရောက်အောင် လုပ်။</p>
           <ol>
-            <li><b>ဘယ်လှော်</b> နှိပ်ရင် ဘယ်ဘက်လှော်သူတွေ လှော်ပြီး လှေ ဘယ်ဘက် ယိမ်းကွေ့မယ်၊ <b>ညာလှော်</b> ဆို ညာဘက်</li>
-            <li><b>နှစ်ဖက်လုံး တပြိုင်တည်း</b> နှိပ်ရင် တည့်တည့် အရှိန်အပြင်းဆုံး — စည်းချက်ကွင်း ထိချိန်ဆို PERFECT!</li>
-            <li>ဘယ်-ညာ <b>တစ်လှည့်စီ</b> လှော်ရင်လည်း ရှေ့တိုးတယ် (အနည်းငယ် ယိမ်းမယ်)</li>
+            <li>အောက်က <b>«လှော်!» ခလုတ်ကြီး</b> ကို နှိပ် — နှစ်ဖက်လုံး တပြိုင်တည်း လှော်မယ်</li>
+            <li>ကျဉ်းလာတဲ့ <b>ကွင်းဝိုင်း ခလုတ်အနား ထိတဲ့ အချိန်</b> နှိပ်ရင် <b>PERFECT!</b> အရှိန်အပြင်းဆုံး</li>
+            <li>လှေထိန်းဖို့ <b>screen ကို ဘယ်/ညာ ဆွဲ</b> — ဆွဲတဲ့ဘက် လှေယိမ်းပြီး လမ်းကြောင်း ရွေ့မယ်</li>
             <li>ရေပေါ် မျောနေတဲ့ <b>item တွေ ကောက်</b> — လေအားမြှင့် / အားအင်သောက် / ရွှေဒင်္ဂါး / လှိုင်းကာ / ဗုံအားမြှင့်၊ အောက်ခလုတ်နဲ့ သုံး</li>
             <li><b>လေပြင်း</b>က လှေကို ဘေးတွန်းမယ်၊ <b>ရေစီးဇုန်</b>က အရှိန် တက်/ကျ စေမယ်</li>
             <li>ဗော်ယာနဲ့ ပြိုင်ဘက်လှေ <b>တိုက်မိရင်</b> အရှိန်ကျ + လှေယိမ်း — လှိုင်းကာနဲ့ ကာလို့ရ</li>
