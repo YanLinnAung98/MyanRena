@@ -6,9 +6,51 @@ import * as THREE from 'three';
    Intro → decoration shop → countdown → race vs 3 rivals → finish report. */
 
 type Equip = { bells: string; garland: string; flags: string; wheel: string; cart: string };
-type Save = { coins: number; owned: string[]; equip: Equip; up: { speed: number; stamina: number; grip: number }; best: number | null };
-const DEF: Save = { coins: 350, owned: ['bells-gold', 'garland-sunset', 'flags-green', 'wheel-red', 'cart-red'], equip: { bells: 'bells-gold', garland: 'garland-sunset', flags: 'flags-green', wheel: 'wheel-red', cart: 'cart-red' }, up: { speed: 0, stamina: 0, grip: 0 }, best: null };
-const loadSave = (): Save => { try { const s = JSON.parse(localStorage.getItem('cart3d-save') || 'null'); return s ? { ...DEF, ...s, equip: { ...DEF.equip, ...s.equip }, up: { ...DEF.up, ...s.up } } : DEF; } catch { return DEF; } };
+type Parts = { wheels: string; body: string; yoke: string };
+type Save = { coins: number; owned: string[]; equip: Equip; up: { speed: number; stamina: number; grip: number }; best: number | null; ox: string; parts: Parts };
+const DEF: Save = { coins: 650, owned: ['bells-gold', 'garland-sunset', 'flags-green', 'wheel-red', 'cart-red', 'ox-shwe', 'pw-wood', 'pb-wood', 'py-wood'], equip: { bells: 'bells-gold', garland: 'garland-sunset', flags: 'flags-green', wheel: 'wheel-red', cart: 'cart-red' }, up: { speed: 0, stamina: 0, grip: 0 }, best: null, ox: 'ox-shwe', parts: { wheels: 'pw-wood', body: 'pb-wood', yoke: 'py-wood' } };
+const loadSave = (): Save => { try { const s = JSON.parse(localStorage.getItem('cart3d-save') || 'null'); return s ? { ...DEF, ...s, equip: { ...DEF.equip, ...s.equip }, up: { ...DEF.up, ...s.up }, parts: { ...DEF.parts, ...s.parts } } : DEF; } catch { return DEF; } };
+
+/* ox breeds: strengths/weaknesses — spd cruise, sta stamina, str pull/accel+whip, tmp temper (whip cost/steer calm) */
+const OXEN = [
+  { id: 'ox-shwe', name: 'ရွှေနွား', price: 0, c1: 0xf0e6d8, c2: 0xb98a63, scale: 1.0, spd: 5, sta: 5, str: 5, tmp: 5, desc: 'မျှတ — အစပြုရန် အကောင်းဆုံး' },
+  { id: 'ox-lay', name: 'လေနွား', price: 300, c1: 0xd9c8ae, c2: 0xc4a882, scale: 0.94, spd: 8, sta: 3, str: 4, tmp: 4, desc: 'အမြန်ဆုံး · အားခံနည်း' },
+  { id: 'ox-taung', name: 'တောင်နွား', price: 380, c1: 0x8a6a4e, c2: 0x6e5138, scale: 1.12, spd: 4, sta: 7, str: 9, tmp: 6, desc: 'အားအကြီးဆုံး · ချိုင့်ခွက် မမှုဘူး · နှေး' },
+  { id: 'ox-mee', name: 'မီးနွား', price: 520, c1: 0xa85a38, c2: 0x8c4a2e, scale: 1.02, spd: 7, sta: 6, str: 7, tmp: 2, desc: 'ကြိမ်တို့ရင် အရှိန်ပေါက် · စိတ်ဆတ် အားကုန်မြန်' },
+  { id: 'ox-yin', name: 'ယဉ်နွား', price: 450, c1: 0x9c7a56, c2: 0xe8dcc0, scale: 1.0, spd: 5, sta: 9, str: 5, tmp: 9, desc: 'အေးဆေး · အားခံအကောင်းဆုံး · ထိန်းရလွယ်' },
+  { id: 'ox-shwe2', name: 'ရွှေချိုနွား', price: 900, c1: 0xe8c877, c2: 0xc9920e, scale: 1.06, spd: 8, sta: 8, str: 8, tmp: 7, desc: 'အကုန်ကောင်း — ချန်ပီယံနွား' },
+];
+const PARTS: Record<keyof Parts, { label: string; items: { id: string; name: string; price: number; c1: number; scale: number; spd: number; grip: number; sta: number; desc: string }[] }> = {
+  wheels: { label: '🛞 ဘီး (အစိတ်အပိုင်း)', items: [
+    { id: 'pw-wood', name: 'သစ်သားဘီး', price: 0, c1: 0xb8352a, scale: 1.0, spd: 0, grip: 0, sta: 0, desc: 'ပုံမှန်' },
+    { id: 'pw-big', name: 'ဘီးကြီး', price: 260, c1: 0x7a4a22, scale: 1.16, spd: 0.4, grip: -0.4, sta: 0.5, desc: 'ချိုင့်ကျော် ကောင်း · ထိန်းရလေး' },
+    { id: 'pw-iron', name: 'သံခွေဘီး', price: 340, c1: 0x5a6068, scale: 1.02, spd: 0.2, grip: 1.2, sta: 0, desc: 'လမ်းချောမှာ ထိန်းကောင်း' },
+    { id: 'pw-gold', name: 'ရွှေဘီး', price: 620, c1: 0xd9a441, scale: 1.08, spd: 0.8, grip: 0.8, sta: 0.4, desc: 'ပေါ့ပြီး မြန်' } ] },
+  body: { label: '🛒 လှည်းကိုယ်ထည်', items: [
+    { id: 'pb-wood', name: 'သစ်သားကိုယ်', price: 0, c1: 0xc23b4e, scale: 1.0, spd: 0, grip: 0, sta: 0, desc: 'ပုံမှန်' },
+    { id: 'pb-light', name: 'ဝါးပေါ့ကိုယ်', price: 280, c1: 0xd9b26a, scale: 0.94, spd: 0.7, grip: 0.3, sta: 0.8, desc: 'ပေါ့ — အရှိန်တက်မြန်' },
+    { id: 'pb-heavy', name: 'ကျွန်းသားကိုယ်', price: 360, c1: 0x6e5138, scale: 1.07, spd: -0.3, grip: 0.6, sta: -0.4, desc: 'လေး — ယိမ်းနည်းပြီး တည်ငြိမ်' },
+    { id: 'pb-royal', name: 'တော်ဝင်ကိုယ်', price: 680, c1: 0x6a3df0, scale: 1.03, spd: 0.5, grip: 0.7, sta: 0.6, desc: 'ရွှေကွပ် အလှဆုံး' } ] },
+  yoke: { label: '🪵 ထမ်းပိုး (Yoke)', items: [
+    { id: 'py-wood', name: 'သစ်သားထမ်းပိုး', price: 0, c1: 0xa06a34, scale: 1.0, spd: 0, grip: 0, sta: 0, desc: 'ပုံမှန်' },
+    { id: 'py-soft', name: 'သားရေအုပ်ထမ်းပိုး', price: 220, c1: 0x8c5a3a, scale: 1.06, spd: 0.2, grip: 0.5, sta: 1.0, desc: 'နွားလည်ပင်း မနာ — အားခံ' },
+    { id: 'py-strong', name: 'ကျွန်းထမ်းပိုး', price: 320, c1: 0x5f3c1a, scale: 1.14, spd: 0.5, grip: 0.2, sta: 0, desc: 'ဆွဲအား ပိုရ' },
+    { id: 'py-gold', name: 'ရွှေထမ်းပိုး', price: 580, c1: 0xc9920e, scale: 1.1, spd: 0.7, grip: 0.7, sta: 0.7, desc: 'အကုန်တက်' } ] },
+};
+const oxOf = (id: string) => OXEN.find(o => o.id === id) || OXEN[0];
+const partOf = (cat: keyof Parts, id: string) => PARTS[cat].items.find(i => i.id === id) || PARTS[cat].items[0];
+function rigStats(sv: Save) {
+  const ox = oxOf(sv.ox), pw = partOf('wheels', sv.parts.wheels), pb = partOf('body', sv.parts.body), py = partOf('yoke', sv.parts.yoke);
+  return {
+    cruise: 7.6 + ox.spd * 0.42 + pw.spd + pb.spd + py.spd + sv.up.speed * 0.35,
+    pull: 0.55 + ox.str * 0.11 + py.spd * 0.2,
+    whip: 0.9 + ox.str * 0.16 + (10 - ox.tmp) * 0.07,
+    whipCost: Math.max(2, 9 - ox.tmp * 0.65),
+    staRegen: 0.7 + ox.sta * 0.28 + pw.sta + pb.sta + py.sta + sv.up.stamina * 0.5,
+    grip: 2.2 + ox.tmp * 0.22 + pw.grip + pb.grip + py.grip + sv.up.grip * 0.8,
+    bumpResist: 0.45 + ox.str * 0.055 + (pb.id === 'pb-heavy' ? 0.25 : 0) + (pw.id === 'pw-big' ? 0.2 : 0),
+  };
+}
 
 const CATALOG: Record<keyof Equip, { label: string; items: { id: string; name: string; price: number; c1: number; c2: number }[] }> = {
   bells: { label: '🔔 ခြူလုံး', items: [
@@ -38,7 +80,18 @@ const CATALOG: Record<keyof Equip, { label: string; items: { id: string; name: s
     { id: 'cart-gold', name: 'ရွှေလှည်း', price: 400, c1: 0xc9920e, c2: 0xfff3c4 } ] },
 };
 const itemOf = (cat: keyof Equip, id: string) => CATALOG[cat].items.find(i => i.id === id) || CATALOG[cat].items[0];
-const TRACK = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('short') === '1') ? 22 : 600, LANES = [-2.7, -0.9, 0.9, 2.7];
+const TRACK = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('short') === '1') ? 22 : 600, LANES = [-4.9, -1.65, 1.65, 4.9], ROAD_HALF = 7.3;
+/* uneven village road heightfield: world x, s = distance travelled (world units). Deterministic bumps/ruts/potholes. */
+const POTHOLES: { x: number; s: number; r: number; d: number }[] = [];
+{ let seed = 777; const sr = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let s = 14; s < 420; s += 7 + sr() * 11) POTHOLES.push({ x: (sr() * 2 - 1) * 5.6, s, r: 0.85 + sr() * 0.8, d: 0.13 + sr() * 0.17 }); }
+function roadH(x: number, s: number) {
+  let h = Math.sin(s * 0.55 + x * 0.8) * 0.045 + Math.sin(s * 1.7 - x * 1.9) * 0.03 + Math.sin(s * 4.3 + x * 5.1) * 0.014;
+  h -= Math.pow(Math.abs(x) / ROAD_HALF, 3) * 0.16;                       // crowned centre, edges fall away
+  for (const laneX of LANES) h -= Math.exp(-Math.pow((Math.abs(x - laneX) - 1.36) / 0.34, 2)) * 0.035; // wheel ruts
+  for (const p of POTHOLES) { const ds = s - p.s; if (ds > -2.2 && ds < 2.2) { const dd = Math.hypot(x - p.x, ds); if (dd < p.r) h -= p.d * (0.5 + 0.5 * Math.cos((dd / p.r) * Math.PI)); } }
+  return h;
+}
 
 /* ---------- procedural textures ---------- */
 function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, rx = 1, ry = 1) {
@@ -46,7 +99,7 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const dirtTex = () => canvasTex(256, 256, g => { g.fillStyle = '#c39a5f'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#b3894f', '#d4af74', '#a87c46', '#e0c08a'][i % 4]; g.fillRect(rnd(0, 256), rnd(0, 256), rnd(1, 4), rnd(1, 3)); } for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(120,90,55,.35)'; g.beginPath(); g.ellipse(rnd(0, 256), rnd(0, 256), rnd(4, 14), rnd(2, 5), rnd(0, 3), 0, 7); g.fill(); } }, 2, 40);
+const dirtTex = () => canvasTex(256, 256, g => { g.fillStyle = '#c39a5f'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#b3894f', '#d4af74', '#a87c46', '#e0c08a'][i % 4]; g.fillRect(rnd(0, 256), rnd(0, 256), rnd(1, 4), rnd(1, 3)); } for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(120,90,55,.35)'; g.beginPath(); g.ellipse(rnd(0, 256), rnd(0, 256), rnd(4, 14), rnd(2, 5), rnd(0, 3), 0, 7); g.fill(); } }, 4, 46);
 const grassTex = () => canvasTex(256, 256, g => { g.fillStyle = '#5da244'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 3200; i++) { g.strokeStyle = ['#4c8c38', '#6fb653', '#7fc464', '#3f7d30'][i % 4]; const x = rnd(0, 256), y = rnd(0, 256); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-2, 2), y - rnd(3, 8)); g.stroke(); } }, 14, 40);
 const woodTex = (base = '#a06a34', dark = '#7c4f22') => canvasTex(128, 128, g => { g.fillStyle = base; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 128; y += 16) { g.fillStyle = dark; g.fillRect(0, y, 128, 2); } for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(90,55,20,${rnd(.12, .35)})`; const y = rnd(0, 128); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(40, y + rnd(-3, 3), 90, y + rnd(-3, 3), 128, y); g.stroke(); } });
 const thatchTex = () => canvasTex(128, 128, g => { g.fillStyle = '#9c6a35'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 700; i++) { g.strokeStyle = ['#7c4f22', '#b98a4a', '#8a5f2e'][i % 3]; const x = rnd(0, 128), y = rnd(0, 128); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-3, 3), y + rnd(8, 18)); g.stroke(); } }, 3, 2);
@@ -106,7 +159,9 @@ function makeOx(color: number, accent: string, detail: boolean) {
   const tail = new THREE.Group(); tail.position.set(0, 1.66, 1.0); g.add(tail);
   const t1 = cyl(0.035, 0.026, 0.8, color, 0, -0.4, 0.08, 7); t1.rotation.x = 0.18; tail.add(t1);
   tail.add(sph(0.1, 0x3a2a1e, 0, -0.86, 0.16, 0.8, 1.5, 0.8));
-  return { g, legs, head, tail, garland, bells };
+  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true });
+  g.traverse(o => { const mm = o as THREE.Mesh; const mt = mm.material as THREE.MeshStandardMaterial; if (mt && mt.color && mt.color.getHex() === color) mm.material = bodyMat; });
+  return { g, legs, head, tail, garland, bells, bodyMat };
 }
 
 function makeWheel(r: number, rimC: number, spokeC: number) {
@@ -128,7 +183,13 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
   const oxA = makeOx(oxColors[0], accent, detail); oxA.g.position.set(-0.8, 0, -2.55); rig.add(oxA.g);
   const oxB = makeOx(oxColors[1], accent, detail); oxB.g.position.set(0.8, 0, -2.55); rig.add(oxB.g);
   const wood = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.9 });
-  const yoke = mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.4, 9), wood, 0, 1.82, -3.55); yoke.rotation.z = Math.PI / 2; rig.add(yoke);
+  const yokeMat = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.85 });
+  const yoke = mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.4, 9), yokeMat, 0, 1.82, -3.55); yoke.rotation.z = Math.PI / 2; rig.add(yoke);
+  for (const s of [-1, 1]) { // yoke pads + neck straps on oxen
+    const pad = mesh(new THREE.TorusGeometry(0.34, 0.07, 8, 14), M(0x8c5a3a, 0.95), s * 0.8, 1.62, -3.5); pad.rotation.y = 0.25; rig.add(pad);
+    const strap = mesh(new THREE.TorusGeometry(0.52, 0.035, 6, 18), M(0x6e4525, 0.9), s * 0.8, 1.34, -2.75); rig.add(strap);
+    const nose = mesh(new THREE.TorusGeometry(0.17, 0.025, 6, 14), M(0xb03a2e, 0.8), s * 0.8, 1.42, -3.98, false); nose.rotation.x = 0.5; rig.add(nose);
+  }
   for (const s of [-1, 1]) { rig.add(sph(0.1, 0xffc93c, s * 1.22, 1.82, -3.55, 1, 1, 1, false)); const shaft = mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.7, 8), wood, s * 0.8, 1.38, -1.2); shaft.rotation.x = Math.PI / 2 - 0.15; rig.add(shaft); }
   const cart = new THREE.Group(); cart.position.set(0, 0, 0.55); rig.add(cart);
   for (let i = 0; i < 6; i++) cart.add(mesh(new THREE.BoxGeometry(0.35, 0.09, 2.55), wood, -0.92 + i * 0.37, 1.32, 0));
@@ -175,8 +236,8 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
   const driver = new THREE.Group(); driver.position.set(0, 1.42, -0.88); cart.add(driver);
   const longyi = mesh(new THREE.CylinderGeometry(0.24, 0.42, 0.42, 12), new THREE.MeshStandardMaterial({ map: blanketTex('#3a5a8c', '#ffd23f'), roughness: 0.9 }), 0, 0.18, 0.05); driver.add(longyi);
   for (const s of [-1, 1]) { const leg = cyl(0.07, 0.06, 0.55, 0xc98a5e, s * 0.22, 0.1, -0.18, 7); leg.rotation.set(1.25, 0, s * 0.9); driver.add(leg); }
-  driver.add(cyl(0.19, 0.25, 0.6, 0xf2f0e6, 0, 0.66, 0, 12));
-  driver.add(box(0.4, 0.12, 0.3, 0xc23b4e, 0, 0.42, 0, false)); // sash
+  const torso = cyl(0.19, 0.25, 0.6, 0xf2f0e6, 0, 0.66, 0, 12); torso.name = 'fpHide'; driver.add(torso); longyi.name = 'fpHide';
+  { const sash = box(0.4, 0.12, 0.3, 0xc23b4e, 0, 0.42, 0, false); sash.name = 'fpHide'; driver.add(sash); }
   const headG = new THREE.Group(); headG.position.set(0, 1.18, 0); driver.add(headG);
   headG.add(sph(0.21, 0xc98a5e, 0, 0, 0, 0.92, 1.05, 0.95));
   for (const s of [-1, 1]) { headG.add(sph(0.035, 0x140d08, s * 0.075, 0.03, -0.18, 1, 1.3, 0.5, false)); headG.add(sph(0.07, 0xf5e9c8, s * 0.15, -0.05, -0.14, 1, 1, 0.35, false)); } // eyes + thanaka
@@ -188,6 +249,16 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
   const armR = new THREE.Group(); armR.position.set(0.25, 0.88, 0); driver.add(armR);
   armR.add(cyl(0.075, 0.065, 0.34, 0xf2f0e6, 0, -0.16, 0, 8)); armR.add(cyl(0.055, 0.045, 0.36, 0xc98a5e, 0, -0.48, 0, 7)); armR.add(sph(0.06, 0xc98a5e, 0, -0.68, 0, 1, 1, 1, false)); armR.rotation.x = -2.5;
   armR.add(cyl(0.018, 0.018, 0.85, 0x7a4a22, 0, -0.95, 0, 5));
+  // whip lash: curved line from stick tip, animated by scaling whip group
+  const whip = new THREE.Group(); whip.position.set(0, -1.35, 0); armR.add(whip);
+  { const pts: THREE.Vector3[] = []; for (let i = 0; i <= 10; i++) { const f = i / 10; pts.push(new THREE.Vector3(Math.sin(f * 2.4) * 0.34 * f, -f * 0.55, -f * 1.15)); }
+    const lash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.016, 5), M(0x4a2e18, 0.9)); whip.add(lash); }
+  // reins: from driver hands forward to each ox nose ring (visible in first-person)
+  const reinMat = new THREE.MeshStandardMaterial({ color: 0x7a4a26, roughness: 0.95 });
+  for (const sd of [-1, 1]) {
+    const pts = [new THREE.Vector3(sd * 0.24, 2.06, -0.62), new THREE.Vector3(sd * 0.42, 1.86, -1.7), new THREE.Vector3(sd * 0.62, 1.68, -2.8), new THREE.Vector3(sd * 0.8, 1.46, -3.95)];
+    rig.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.022, 6), reinMat));
+  }
   const parts = { bells, garland, flagMat, flagMat2, panelMat, trimMat, wheelMats: [wl, wr2] };
   const apply = (c: Equip) => {
     const b = itemOf('bells', c.bells), gI = itemOf('garland', c.garland), f = itemOf('flags', c.flags), wh = itemOf('wheel', c.wheel), ct = itemOf('cart', c.cart);
@@ -198,7 +269,16 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
     for (const w of [wl, wr2]) { w.rimMat.color.setHex(wh.c1); w.spokeMat.color.setHex(wh.c2); }
   };
   apply(cfg);
-  return { rig, cart, oxen: [oxA, oxB], wheels: [wl.w, wr2.w], flags, driver, armR, headG, apply, parts };
+  const applyAll = (sv: Save) => {
+    apply(sv.equip);
+    const ox = oxOf(sv.ox), pw = partOf('wheels', sv.parts.wheels), pb = partOf('body', sv.parts.body), py = partOf('yoke', sv.parts.yoke);
+    oxA.bodyMat.color.setHex(ox.c1); oxB.bodyMat.color.setHex(ox.c2);
+    oxA.g.scale.setScalar(ox.scale); oxB.g.scale.setScalar(ox.scale * 0.99);
+    for (const w of [wl, wr2]) { w.w.scale.setScalar(pw.scale); w.rimMat.color.setHex(pw.c1); }
+    cart.scale.set(pb.scale, 1, pb.scale); panelMat.color.setHex(pb.c1);
+    yoke.scale.set(py.scale, 1, py.scale); yokeMat.color.setHex(py.c1);
+  };
+  return { rig, cart, oxen: [oxA, oxB], wheels: [wl.w, wr2.w], flags, driver, armR, armL, headG, whip, apply, applyAll, parts };
 }
 
 function animateRig(r: Rig, t: number, speed: number, dt: number, phaseOff = 0) {
@@ -277,7 +357,6 @@ const beep = (f: number, d = 0.12, type: OscillatorType = 'sine', vol = 0.12) =>
 
 export default function Cart3DTest() {
   const mount = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>('intro');
   const [save, setSave] = useState<Save>(loadSave);
   const [fps, setFps] = useState(0);
@@ -285,24 +364,24 @@ export default function Cart3DTest() {
   const [popup, setPopup] = useState<{ text: string; color: string; key: number } | null>(null);
   const [hud, setHud] = useState({ prog: 0, place: 4, speed: 0, stamina: 100, combo: 0, coins: 0, shield: false });
   const [result, setResult] = useState<{ place: number; time: number; earned: number; collected: number } | null>(null);
-  const [shopTab, setShopTab] = useState<'decor' | 'upgrade'>('decor');
+  const [shopTab, setShopTab] = useState<'ox' | 'parts' | 'decor' | 'upgrade'>('ox');
   const phaseRef = useRef(phase); phaseRef.current = phase;
   const saveRef = useRef(save); saveRef.current = save;
-  const applyRef = useRef<((c: Equip) => void) | null>(null);
+  const applyRef = useRef<((sv: Save) => void) | null>(null);
   const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '1';
 
   const G = useRef({
     prog: 0, speed: 0, stamina: 100, combo: 0, laneX: LANES[1], targetX: LANES[1], coins: 0, shield: false, boostT: 0,
     rivals: [] as { prog: number; base: number; lane: number; wob: number }[],
     ents: [] as Ent[], plan: [] as { kind: Ent['kind']; x: number; dist: number }[],
-    beatStart: 0, raceStart: 0, countT: 0, shake: 0, finished: false, lastBeat: -1, scroll: 0,
+    beatStart: 0, raceStart: 0, countT: 0, shake: 0, finished: false, lastBeat: -1, scroll: 0, vx: 0, steer: 0, whipT: 9, whipCd: 0, roll: 0, pitch: 0, heave: 0, rollV: 0, pitchV: 0, heaveV: 0, whipCount: 0,
   });
 
   const persist = (s: Save) => { setSave(s); localStorage.setItem('cart3d-save', JSON.stringify(s)); };
 
   const startRace = useCallback(() => {
     const g = G.current;
-    g.prog = 0; g.speed = 0; g.stamina = 100; g.combo = 0; g.laneX = LANES[1]; g.targetX = LANES[1]; g.coins = 0; g.shield = false; g.boostT = 0; g.shake = 0; g.finished = false; g.countT = 0; g.lastBeat = -1;
+    g.prog = 0; g.speed = 0; g.stamina = 100; g.combo = 0; g.laneX = LANES[1]; g.targetX = LANES[1]; g.vx = 0; g.steer = 0; g.whipT = 9; g.whipCd = 0; g.roll = g.pitch = g.heave = g.rollV = g.pitchV = g.heaveV = 0; g.whipCount = 0; g.coins = 0; g.shield = false; g.boostT = 0; g.shake = 0; g.finished = false; g.countT = 0; g.lastBeat = -1;
     g.rivals = [{ prog: 0, base: 9.7, lane: LANES[0], wob: 0 }, { prog: 0, base: 10.3, lane: LANES[2], wob: 2.1 }, { prog: 0, base: 10.9, lane: LANES[3], wob: 4.2 }];
     g.ents.forEach(e => e.o.parent?.remove(e.o)); g.ents = [];
     g.plan = [];
@@ -316,23 +395,24 @@ export default function Cart3DTest() {
     setResult(null); setCount(3); setPhase('countdown');
   }, []);
 
-  const tapBeat = useCallback(() => {
+  const whipTap = useCallback(() => {
     if (phaseRef.current !== 'race') return;
-    const g = G.current, period = 880, now = performance.now();
-    const ph = ((now - g.beatStart) % period) / period;
-    const diff = Math.min(ph, 1 - ph) * period;
-    const beatIdx = Math.floor((now - g.beatStart) / period + 0.5);
-    if (beatIdx === g.lastBeat) return; g.lastBeat = beatIdx;
-    const up = saveRef.current.up;
-    if (diff < 95) { g.combo++; g.speed += (1.65 + up.speed * 0.15) * (g.stamina > 5 ? 1 : 0.45); g.stamina = Math.max(0, g.stamina - 2.5); setPopup({ text: `PERFECT!${g.combo > 1 ? ' ×' + g.combo : ''}`, color: '#ffd23f', key: now }); beep(880 + Math.min(g.combo, 10) * 40, 0.14, 'triangle', 0.14); }
-    else if (diff < 200) { g.combo++; g.speed += 0.95 * (g.stamina > 5 ? 1 : 0.45); g.stamina = Math.max(0, g.stamina - 1.5); setPopup({ text: 'GOOD', color: '#7dff9a', key: now }); beep(620, 0.1, 'triangle', 0.1); }
-    else { g.combo = 0; g.speed = Math.max(6, g.speed - 1.1); g.stamina = Math.max(0, g.stamina - 4); setPopup({ text: 'MISS', color: '#ff7b6b', key: now }); beep(190, 0.16, 'sawtooth', 0.07); }
+    const g = G.current;
+    if (g.whipCd > 0) return;
+    const st = rigStats(saveRef.current);
+    g.whipCd = 0.55; g.whipT = 0; g.whipCount++;
+    const tired = g.stamina < 8;
+    g.speed += st.whip * (tired ? 0.35 : 1);
+    g.stamina = Math.max(0, g.stamina - st.whipCost);
+    g.combo = tired ? 0 : g.combo + 1;
+    setPopup({ text: tired ? '😮‍💨 နွားမောနေပြီ!' : `🪢 ကြိမ်တို့!${g.combo > 2 ? ' ×' + g.combo : ''}`, color: tired ? '#ff9a8a' : '#ffd23f', key: Date.now() });
+    beep(2100, 0.05, 'square', 0.1); setTimeout(() => beep(340, 0.09, 'sawtooth', 0.07), 45); // whip crack
   }, []);
 
   useEffect(() => {
     const el = mount.current!; const W = el.clientWidth, H = el.clientHeight;
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(W, H); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setSize(W, H); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
     el.appendChild(renderer.domElement);
@@ -350,20 +430,36 @@ export default function Cart3DTest() {
     scene.add(new THREE.HemisphereLight(0xcfeaff, 0x8a7a52, 0.95));
     const sun = new THREE.DirectionalLight(0xfff0d0, 2.6);
     sun.position.set(14, 20, 8); sun.castShadow = true;
-    sun.shadow.mapSize.set(1536, 1536);
+    sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -18; sun.shadow.camera.right = 18; sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20; sun.shadow.camera.far = 70;
     sun.shadow.bias = -0.0004;
     scene.add(sun); scene.add(sun.target);
     const bounce = new THREE.DirectionalLight(0xffe0b8, 0.35); bounce.position.set(-10, 6, -12); scene.add(bounce);
 
     const gTex = grassTex(), dTex = dirtTex();
-    const ground = mesh(new THREE.PlaneGeometry(120, 180), new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 }), 0, -0.03, -50, false);
+    const ground = mesh(new THREE.PlaneGeometry(120, 180), new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 }), 0, -0.24, -50, false);
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
-    const road = mesh(new THREE.PlaneGeometry(9.2, 180), new THREE.MeshStandardMaterial({ map: dTex, roughness: 1 }), 0, 0, -50, false);
-    road.rotation.x = -Math.PI / 2; scene.add(road);
-    for (const s of [-1, 1]) { const edge = box(0.28, 0.05, 180, 0xf5e9c8, s * 4.55, 0.02, -50, false); scene.add(edge); }
+    const roadGeo = new THREE.PlaneGeometry(ROAD_HALF * 2, 180, 20, 80);
+    const road = mesh(roadGeo, new THREE.MeshStandardMaterial({ map: dTex, roughness: 1 }), 0, 0, -50, false);
+    road.rotation.x = -Math.PI / 2; road.receiveShadow = true; scene.add(road);
+    const roadPos = roadGeo.attributes.position as THREE.BufferAttribute;
+    const updateRoad = (scroll: number) => {
+      for (let i = 0; i < roadPos.count; i++) {
+        const lx = roadPos.getX(i), ly = roadPos.getY(i); // plane local: y -> world -z after rotation
+        const wz = -50 - ly;
+        roadPos.setZ(i, roadH(lx, scroll - wz));
+      }
+      roadPos.needsUpdate = true; if ((updateRoad as any).n === undefined) (updateRoad as any).n = 0; if (++(updateRoad as any).n % 6 === 0) roadGeo.computeVertexNormals();
+    };
+    for (const s of [-1, 1]) { const edge = box(0.3, 0.06, 180, 0xf5e9c8, s * (ROAD_HALF - 0.1), 0.0, -50, false); scene.add(edge); }
+    // pothole dark discs + puddles + stones, recycled with scroll
+    const holes: THREE.Object3D[] = [];
+    for (const ph of POTHOLES.slice(0, 26)) {
+      const disc = mesh(new THREE.CircleGeometry(ph.r * 0.92, 18), new THREE.MeshStandardMaterial({ color: 0x6e4f2c, roughness: 0.35, metalness: 0.1 }), ph.x, 0.015, -60, false);
+      disc.rotation.x = -Math.PI / 2; disc.userData.s = ph.s; scene.add(disc); holes.push(disc);
+    }
     const ruts: THREE.Object3D[] = [];
-    for (let i = 0; i < 44; i++) { const d = box(0.34, 0.015, 1.2, 0x9c7440, (i % 4 - 1.5) * 1.8, 0.012, -i * 3.2, false); scene.add(d); ruts.push(d); }
+    for (let i = 0; i < 60; i++) { const st2 = mesh(new THREE.DodecahedronGeometry(rnd(0.07, 0.2), 0), M(0x9a8a76, 1), rnd(-6.8, 6.8), 0.05, -i * 2.4, false); scene.add(st2); ruts.push(st2); }
 
     // instanced grass tufts + flowers + fence posts (two repeating bands)
     const bands: THREE.Group[] = [];
@@ -373,10 +469,10 @@ export default function Cart3DTest() {
       const flower = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ roughness: 0.7 }), 90);
       const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.8, 0.09), M(0x8a6a42, 1), 40);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color();
-      for (let i = 0; i < 240; i++) { const side = i % 2 ? 1 : -1; pv.set(side * rnd(4.9, 17), 0.22, -rnd(0, 75)); sc.setScalar(rnd(0.7, 1.7)); q.setFromAxisAngle(pv.clone().set(0, 1, 0), rnd(0, 3)); m4.compose(pv, q, sc); tuft.setMatrixAt(i, m4); }
+      for (let i = 0; i < 240; i++) { const side = i % 2 ? 1 : -1; pv.set(side * rnd(7.7, 19), 0.22, -rnd(0, 75)); sc.setScalar(rnd(0.7, 1.7)); q.setFromAxisAngle(pv.clone().set(0, 1, 0), rnd(0, 3)); m4.compose(pv, q, sc); tuft.setMatrixAt(i, m4); }
       const fcols = [0xffd23f, 0xff7b9e, 0xffffff, 0xff8c42];
-      for (let i = 0; i < 90; i++) { const side = i % 2 ? 1 : -1; pv.set(side * rnd(5, 14), 0.3, -rnd(0, 75)); sc.setScalar(rnd(0.8, 1.4)); q.identity(); m4.compose(pv, q, sc); flower.setMatrixAt(i, m4); flower.setColorAt(i, col.setHex(fcols[i % 4])); }
-      for (let i = 0; i < 40; i++) { pv.set((i % 2 ? 1 : -1) * 5.1, 0.4, -Math.floor(i / 2) * 3.75); sc.set(1, 1, 1); q.identity(); m4.compose(pv, q, sc); post.setMatrixAt(i, m4); }
+      for (let i = 0; i < 90; i++) { const side = i % 2 ? 1 : -1; pv.set(side * rnd(7.8, 16), 0.3, -rnd(0, 75)); sc.setScalar(rnd(0.8, 1.4)); q.identity(); m4.compose(pv, q, sc); flower.setMatrixAt(i, m4); flower.setColorAt(i, col.setHex(fcols[i % 4])); }
+      for (let i = 0; i < 40; i++) { pv.set((i % 2 ? 1 : -1) * 7.8, 0.4, -Math.floor(i / 2) * 3.75); sc.set(1, 1, 1); q.identity(); m4.compose(pv, q, sc); post.setMatrixAt(i, m4); }
       tuft.receiveShadow = true; band.add(tuft, flower, post); band.position.z = -b * 75; scene.add(band); bands.push(band);
     }
     const scenery: THREE.Object3D[] = [], crowd: THREE.Group[] = [];
@@ -392,7 +488,7 @@ export default function Cart3DTest() {
         for (const s of [-1, 1]) { const a = cyl(0.045, 0.04, 0.55, 0xc98a5e, s * 0.3, 1.15, 0, 6); a.rotation.z = s * -2.5; a.name = 'arm'; v.add(a); }
         o = v; crowd.push(v);
       } else o = makeTree(0.95 + (i % 4) * 0.22);
-      o.position.set(side * (kind === 5 ? 5.6 : 6.4 + (i % 4) * 1.7), 0, z); o.rotation.y = side > 0 ? -0.5 + (i % 3) * 0.3 : 0.5 - (i % 3) * 0.3;
+      o.position.set(side * (kind === 5 ? 8.4 : 9.4 + (i % 4) * 1.9), 0, z); o.rotation.y = side > 0 ? -0.5 + (i % 3) * 0.3 : 0.5 - (i % 3) * 0.3;
       scene.add(o); scenery.push(o);
     }
     for (let i = 0; i < 9; i++) { const hill = sph(11 + i * 2.2, i % 2 ? 0x6fae7e : 0x5d9c74, (i % 2 ? 1 : -1) * (27 + i * 3.5), -3.2, -52 - i * 7, 1.5, 0.4, 1, false); hill.receiveShadow = false; scene.add(hill); }
@@ -403,16 +499,16 @@ export default function Cart3DTest() {
     // start / finish arch
     const makeArch = (label: string, c: number) => {
       const a = new THREE.Group();
-      for (const s of [-1, 1]) { a.add(cyl(0.14, 0.18, 7.2, 0x7a4a22, s * 5.5, 3.6, 0, 9)); a.add(sph(0.24, 0xffc93c, s * 5.5, 7.35, 0)); }
-      a.add(box(11.4, 0.55, 0.22, c, 0, 7.35, 0));
-      for (let i = 0; i < 11; i++) a.add(sph(0.11, [0xffd23f, 0xff7b54, 0x3fae5a, 0x29a7e8][i % 4], -4.5 + i * 0.9, 6.42 - Math.abs(i - 5) * 0.05, 0.14, 1, 1, 1, false));
+      for (const s of [-1, 1]) { a.add(cyl(0.14, 0.18, 7.2, 0x7a4a22, s * 8.1, 3.6, 0, 9)); a.add(sph(0.24, 0xffc93c, s * 8.1, 7.35, 0)); }
+      a.add(box(16.8, 0.55, 0.22, c, 0, 7.35, 0));
+      for (let i = 0; i < 17; i++) a.add(sph(0.11, [0xffd23f, 0xff7b54, 0x3fae5a, 0x29a7e8][i % 4], -7.2 + i * 0.9, 6.42 - Math.abs(i - 8) * 0.03, 0.14, 1, 1, 1, false));
       a.name = label; scene.add(a); return a;
     };
     const startArch = makeArch('start', 0x2563c9), finishArch = makeArch('finish', 0xc23b4e);
 
     const player = makeRig(saveRef.current.equip, [0xf0e6d8, 0xb98a63], '#c23b4e', true);
     player.rig.position.set(LANES[1], 0, 0); scene.add(player.rig);
-    applyRef.current = player.apply;
+    applyRef.current = player.applyAll; player.applyAll(saveRef.current);
     const rivalCfgs: Equip[] = [
       { bells: 'bells-silver', garland: 'garland-rose', flags: 'flags-red', wheel: 'wheel-teal', cart: 'cart-blue' },
       { bells: 'bells-gold', garland: 'garland-jade', flags: 'flags-sky', wheel: 'wheel-royal', cart: 'cart-emerald' },
@@ -468,7 +564,7 @@ export default function Cart3DTest() {
       let scrollSpeed = 1.4, playerSpeedVis = 2.4;
 
       if (ph === 'countdown') {
-        if (g.countT === 0) { camPos.set(g.laneX * 0.55, 7.4, 15); camLook.set(g.laneX * 0.72, 1.35, -9); }
+        if (g.countT === 0) { camPos.set(g.laneX, 3.12, 0.95); camLook.set(g.laneX, 1.45, -15); }
         g.countT += dt;
         const c = 3 - Math.floor(g.countT);
         if ((g as any).lastCount !== c && c > 0) { (g as any).lastCount = c; setCount(c); beep(440, 0.12, 'square', 0.08); }
@@ -476,24 +572,31 @@ export default function Cart3DTest() {
         scrollSpeed = 0; playerSpeedVis = 0;
       }
       if (ph === 'race') {
-        const base = 8.8 + up.speed * 0.35;
+        const st = rigStats(saveRef.current);
         g.boostT = Math.max(0, g.boostT - dt);
-        const target = base + (g.boostT > 0 ? 4.5 : 0);
-        g.speed += (target - g.speed) * dt * (g.speed > target ? 0.85 : 0.8);
-        g.speed = THREE.MathUtils.clamp(g.speed, 5, 16.5);
-        g.stamina = THREE.MathUtils.clamp(g.stamina + dt * (1.6 + up.stamina * 0.5) - (g.speed > base + 1 ? dt * 2.2 : 0), 0, 100);
+        g.whipCd = Math.max(0, g.whipCd - dt); g.whipT += dt;
+        // --- physics: ox pull vs drag vs slope, inertia ---
+        const slope = (roadH(g.laneX, g.scroll + 3) - roadH(g.laneX, g.scroll - 1)) / 4;
+        const cruise = st.cruise + (g.boostT > 0 ? 4.2 : 0) + (g.stamina < 8 ? -2.4 : 0);
+        const pull = st.pull * (cruise - g.speed) - slope * 9 - Math.max(0, g.speed - cruise) * 0.55;
+        g.speed = THREE.MathUtils.clamp(g.speed + pull * dt, 3.5, 17.5);
+        g.stamina = THREE.MathUtils.clamp(g.stamina + dt * st.staRegen - (g.speed > cruise + 0.8 ? dt * 2.6 : 0), 0, 100);
         g.prog += g.speed * dt;
         if (demo) {
-          const now = performance.now(), period = 880, bph = ((now - g.beatStart) % period) / period;
-          if (bph > 0.97 || bph < 0.03) tapBeat();
+          if (g.whipCd <= 0 && g.stamina > 30) whipTap();
           let want = LANES[1];
-          const danger = g.plan.find(p => p.kind === 'obstacle' && p.dist > g.prog + 4 && p.dist < g.prog + 26 && Math.abs(p.x - g.laneX) < 1.2);
-          const prize = g.plan.find(p => p.kind !== 'obstacle' && p.dist > g.prog + 2 && p.dist < g.prog + 40);
+          const danger = g.plan.find(p => p.kind === 'obstacle' && p.dist > g.prog + 4 && p.dist < g.prog + 30 && Math.abs(p.x - g.laneX) < 1.6);
+          const prize = g.plan.find(p => p.kind !== 'obstacle' && p.dist > g.prog + 2 && p.dist < g.prog + 44);
           if (danger) want = LANES.reduce((a, b) => Math.abs(b - danger.x) > Math.abs(a - danger.x) ? b : a, LANES[0]);
           else if (prize) want = prize.x;
-          g.targetX = want;
+          g.steer = Math.abs(want - g.laneX) < 0.35 ? 0 : Math.sign(want - g.laneX);
         }
-        g.laneX += (g.targetX - g.laneX) * Math.min(1, dt * (3.2 + up.grip * 0.9));
+        // steering torque -> lateral velocity with inertia + grip damping
+        const steerAcc = g.steer * st.grip * (0.55 + Math.min(1, g.speed / 13) * 0.7);
+        g.vx += (steerAcc - g.vx * 2.1) * dt;
+        g.laneX = THREE.MathUtils.clamp(g.laneX + g.vx * dt, -5.7, 5.7);
+        if (Math.abs(g.laneX) >= 5.69) g.vx *= 0.4;
+        g.targetX = g.laneX;
         for (const r of g.rivals) {
           const rubber = THREE.MathUtils.clamp((g.prog - r.prog) * 0.012, -0.9, 1.1);
           r.prog += (r.base + rubber + Math.sin(t * 0.6 + r.wob) * 0.45) * dt;
@@ -509,7 +612,7 @@ export default function Cart3DTest() {
           e.o.position.z = -(e.dist - g.prog) * 0.45;
           e.o.position.y = e.kind === 'obstacle' ? 0 : Math.sin(t * 3 + e.spin) * 0.12;
           if (e.kind !== 'obstacle') e.o.rotation.y = t * 2.6 + e.spin;
-          if (!e.taken && Math.abs(e.dist - g.prog) < 1.7 && Math.abs(e.x - g.laneX) < 1.0) {
+          if (!e.taken && Math.abs(e.dist - g.prog) < 1.7 && Math.abs(e.x - g.laneX) < 1.25) {
             e.taken = true; entGroup.remove(e.o); g.ents.splice(g.ents.indexOf(e), 1);
             if (e.kind === 'coin') { g.coins++; setPopup({ text: '🪙 +1', color: '#ffd23f', key: Date.now() }); beep(1320, 0.09, 'sine', 0.09); }
             else if (e.kind === 'boost') { g.boostT = 3.2; setPopup({ text: '🌶️ အရှိန်တက်!', color: '#ff8c66', key: Date.now() }); beep(520, 0.25, 'sawtooth', 0.08); }
@@ -522,13 +625,6 @@ export default function Cart3DTest() {
           if (e.o.position.z > 12) { entGroup.remove(e.o); g.ents.splice(g.ents.indexOf(e), 1); }
         }
         scrollSpeed = g.speed * 0.45; playerSpeedVis = g.speed;
-        if (ringRef.current) {
-          const period = 880, bph = ((performance.now() - g.beatStart) % period) / period;
-          const s = 1.62 - 0.62 * bph;
-          ringRef.current.style.transform = `scale(${s})`;
-          ringRef.current.style.opacity = String(0.35 + bph * 0.65);
-          ringRef.current.style.borderColor = bph > 0.86 ? '#ffd23f' : 'rgba(255,255,255,.85)';
-        }
         if (g.prog >= TRACK && !g.finished) {
           g.finished = true;
           const place = 1 + g.rivals.filter(r => r.prog >= TRACK).length;
@@ -550,7 +646,9 @@ export default function Cart3DTest() {
       if (ph !== 'paused') {
         g.scroll += scrollSpeed * dt;
         dTex.offset.y = (g.scroll / 180) * 40; gTex.offset.y = (g.scroll / 180) * 40;
-        for (const r of ruts) { r.position.z += scrollSpeed * dt; if (r.position.z > 10) r.position.z -= 140; }
+        for (const r of ruts) { r.position.z += scrollSpeed * dt; r.position.y = 0.05 + roadH(r.position.x, g.scroll - r.position.z); if (r.position.z > 10) { r.position.z -= 144; r.position.x = rnd(-6.8, 6.8); } }
+        updateRoad(g.scroll);
+        for (const hd of holes) { const dz = (hd.userData.s - (g.scroll % 420 + 420) % 420); let zz = -((dz + 420) % 420); if (zz < -150) zz += 420; hd.position.z = zz; hd.position.y = 0.02 + roadH(hd.position.x, g.scroll - zz); hd.visible = zz > -95 && zz < 8; }
         for (const o of scenery) { o.position.z += scrollSpeed * dt; if (o.position.z > 16) o.position.z -= 156; }
         bands.forEach((b, i) => { b.position.z = -i * 75 + (g.scroll % 75); });
         for (const cl of clouds) { cl.position.x += dt * 0.55; if (cl.position.x > 55) cl.position.x = -55; }
@@ -570,14 +668,39 @@ export default function Cart3DTest() {
       }
       // rigs
       const inRace = ph === 'race' || ph === 'countdown' || ph === 'paused' || ph === 'finish';
-      player.rig.position.x += ((inRace ? g.laneX : 0) - player.rig.position.x) * Math.min(1, dt * 6);
-      player.rig.rotation.z = inRace ? (g.targetX - g.laneX) * -0.03 : 0;
+      player.rig.position.x += ((inRace ? g.laneX : 0) - player.rig.position.x) * Math.min(1, dt * 14);
+      if (inRace && ph !== 'paused') {
+        // wheel-height spring physics: roll/pitch/heave from uneven road
+        const st2 = rigStats(saveRef.current);
+        const hL = roadH(g.laneX - 1.36, g.scroll + 0.3), hR = roadH(g.laneX + 1.36, g.scroll + 0.3);
+        const hF = roadH(g.laneX, g.scroll + 3.4), hB = roadH(g.laneX, g.scroll - 1.2);
+        const tRoll = Math.atan2(hL - hR, 2.72) * (1.25 - st2.bumpResist * 0.55) + g.vx * -0.012;
+        const tPitch = Math.atan2(hB - hF, 4.6) * (1.2 - st2.bumpResist * 0.5);
+        const tHeave = (hL + hR) / 2 * (1.15 - st2.bumpResist * 0.45);
+        const spring = (cur: number, vel: number, tgt: number, k: number, c: number): [number, number] => { const a = (tgt - cur) * k - vel * c; const v = vel + a * dt; return [cur + v * dt, v]; };
+        [g.roll, g.rollV] = spring(g.roll, g.rollV, tRoll, 46, 7.5);
+        [g.pitch, g.pitchV] = spring(g.pitch, g.pitchV, tPitch, 38, 7);
+        [g.heave, g.heaveV] = spring(g.heave, g.heaveV, tHeave, 52, 8.5);
+        if (Math.abs(g.heaveV) > 0.55 && g.speed > 8) g.speed -= Math.abs(g.heaveV) * dt * 0.35; // bump drag
+      }
+      player.rig.rotation.z = inRace ? g.roll : 0;
+      player.rig.rotation.x = inRace ? g.pitch : 0;
+      player.rig.rotation.y = inRace ? THREE.MathUtils.clamp(-g.vx * 0.045, -0.22, 0.22) : 0;
+      player.rig.position.y = inRace ? g.heave : 0;
+      const fpHide = ph === 'race' || ph === 'countdown' || ph === 'paused';
+      player.headG.visible = !fpHide; // first-person: own head/torso hidden, hands/whip/reins visible
+      player.driver.children.forEach(ch => { if (ch.name === 'fpHide') ch.visible = !fpHide; });
       animateRig(player, t, playerSpeedVis, ph === 'paused' ? 0 : dt, 0);
+      if (g.whipT < 0.55) { const f = g.whipT / 0.55; player.armR.rotation.x = -2.1 - Math.sin(f * Math.PI) * 1.15; player.whip.rotation.x = -Math.sin(f * Math.PI) * 1.5; }
+      else { player.armR.rotation.x = -2.15 + Math.sin(t * 2.2) * 0.12; player.whip.rotation.x = Math.sin(t * 2.2) * 0.15; }
+      player.armL.rotation.x = -0.95 + g.steer * 0.18 + Math.sin(t * 6) * 0.04;
       rivals.forEach((r, i) => {
         r.rig.visible = inRace;
         if (inRace && g.rivals[i]) {
           const dz = -(g.rivals[i].prog - g.prog) * 0.45;
-          r.rig.position.set(g.rivals[i].lane + Math.sin(t * 0.5 + i * 2) * 0.22, 0, THREE.MathUtils.clamp(dz, -75, 18));
+          const rx = g.rivals[i].lane + Math.sin(t * 0.5 + i * 2) * 0.22;
+          r.rig.position.set(rx, roadH(rx, g.scroll - dz), THREE.MathUtils.clamp(dz, -75, 18));
+          r.rig.rotation.z = Math.atan2(roadH(rx - 1.36, g.scroll - dz) - roadH(rx + 1.36, g.scroll - dz), 2.72);
           r.rig.visible = dz > -78 && dz < 20;
           animateRig(r, t, ph === 'countdown' || ph === 'paused' ? 0 : g.rivals[i].base, ph === 'paused' ? 0 : dt, i * 1.7);
         }
@@ -589,20 +712,24 @@ export default function Cart3DTest() {
       sun.position.set(player.rig.position.x + 14, 20, 8); sun.target.position.set(player.rig.position.x, 0, -6);
       // camera
       const wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
-      if (ph === 'intro' || ph === 'shop' || ph === 'finish') {
+      const fp = ph === 'race' || ph === 'countdown' || ph === 'paused';
+      if (!fp) {
         const th = t * 0.22 + 0.85;
-        wantPos.set(Math.sin(th) * 15.8, 6.4 + Math.sin(t * 0.3) * 0.5, Math.cos(th) * 15.8 - 0.6);
+        wantPos.set(Math.sin(th) * 10.6, 4.7 + Math.sin(t * 0.3) * 0.4, Math.cos(th) * 10.6 - 0.6);
         wantLook.set(0, 1.1, -0.9);
+        camPos.lerp(wantPos, Math.min(1, dt * 2.6)); camLook.lerp(wantLook, Math.min(1, dt * 3.2));
       } else {
-        wantPos.set(g.laneX * 0.55, 7.4, 15);
-        wantLook.set(g.laneX * 0.72, 1.35, -9);
+        // driver-eye: seated on cart, oxen backs/yoke/reins ahead, head bob from physics
+        wantPos.set(g.laneX + Math.sin(t * 7.3) * 0.012, 3.12 + g.heave * 0.92 + Math.abs(Math.sin(t * (4 + g.speed * 0.4))) * 0.02, 0.95);
+        wantLook.set(g.laneX + g.vx * 0.55, 1.45 + g.heave * 0.5, -15);
+        camPos.lerp(wantPos, Math.min(1, dt * 22)); camLook.lerp(wantLook, Math.min(1, dt * 18));
       }
-      camPos.lerp(wantPos, Math.min(1, dt * 2.6)); camLook.lerp(wantLook, Math.min(1, dt * 3.2));
       g.shake = Math.max(0, g.shake - dt);
       camera.position.copy(camPos);
       if (g.shake > 0) camera.position.y += Math.sin(t * 55) * g.shake * 0.14;
       camera.lookAt(camLook);
-      const targetFov = ph === 'race' ? 54 + Math.max(0, g.speed - 11) * 0.9 : 54;
+      if (fp) { camera.rotation.z += g.roll * 0.72; camera.rotation.x += g.pitch * 0.55; }
+      const targetFov = ph === 'race' ? 63 + Math.max(0, g.speed - 11) * 1.1 : fp ? 63 : 54;
       if (Math.abs(camera.fov - targetFov) > 0.05) { camera.fov += (targetFov - camera.fov) * dt * 3; camera.updateProjectionMatrix(); }
       hudT += dt;
       if (hudT > 0.12 && (ph === 'race' || ph === 'countdown')) {
@@ -618,29 +745,48 @@ export default function Cart3DTest() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const dragRef = useRef<{ x: number; target: number } | null>(null);
-  const onDown = (e: React.PointerEvent) => { if (phase === 'race') dragRef.current = { x: e.clientX, target: G.current.targetX }; };
-  const onMove = (e: React.PointerEvent) => { if (dragRef.current && phase === 'race') G.current.targetX = THREE.MathUtils.clamp(dragRef.current.target + (e.clientX - dragRef.current.x) * 0.014, -3.1, 3.1); };
-  const onUp = () => { dragRef.current = null; };
+  const steerHold = (v: number) => (e: React.PointerEvent) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); G.current.steer = v; };
+  const steerRelease = (v: number) => () => { if (G.current.steer === v) G.current.steer = 0; };
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.code === 'Space') { e.preventDefault(); tapBeat(); }
-      if (e.code === 'ArrowLeft') G.current.targetX = Math.max(-3.1, G.current.targetX - 1.8);
-      if (e.code === 'ArrowRight') G.current.targetX = Math.min(3.1, G.current.targetX + 1.8);
+    const dn = (e: KeyboardEvent) => {
+      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) whipTap(); }
+      if (e.code === 'ArrowLeft') G.current.steer = -1;
+      if (e.code === 'ArrowRight') G.current.steer = 1;
     };
-    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
-  }, [tapBeat]);
+    const up2 = (e: KeyboardEvent) => {
+      if (e.code === 'ArrowLeft' && G.current.steer === -1) G.current.steer = 0;
+      if (e.code === 'ArrowRight' && G.current.steer === 1) G.current.steer = 0;
+    };
+    addEventListener('keydown', dn); addEventListener('keyup', up2);
+    return () => { removeEventListener('keydown', dn); removeEventListener('keyup', up2); };
+  }, [whipTap]);
 
   const buyEquip = (cat: keyof Equip, id: string) => {
     const it = itemOf(cat, id); const s = saveRef.current;
     if (!s.owned.includes(id)) {
       if (s.coins < it.price) { setPopup({ text: '🪙 ဒင်္ဂါး မလောက်ဘူး', color: '#ff7b6b', key: Date.now() }); return; }
       const ns = { ...s, coins: s.coins - it.price, owned: [...s.owned, id], equip: { ...s.equip, [cat]: id } };
-      persist(ns); applyRef.current?.(ns.equip); beep(1180, 0.15, 'triangle', 0.12);
+      persist(ns); applyRef.current?.(ns); beep(1180, 0.15, 'triangle', 0.12);
     } else {
       const ns = { ...s, equip: { ...s.equip, [cat]: id } };
-      persist(ns); applyRef.current?.(ns.equip); beep(760, 0.1, 'triangle', 0.1);
+      persist(ns); applyRef.current?.(ns); beep(760, 0.1, 'triangle', 0.1);
     }
+  };
+  const buyOx = (id: string) => {
+    const it = oxOf(id), sv = saveRef.current;
+    if (!sv.owned.includes(id)) {
+      if (sv.coins < it.price) { setPopup({ text: '🪙 ဒင်္ဂါး မလောက်ဘူး', color: '#ff7b6b', key: Date.now() }); return; }
+      const ns = { ...sv, coins: sv.coins - it.price, owned: [...sv.owned, id], ox: id }; persist(ns); applyRef.current?.(ns);
+    } else { const ns = { ...sv, ox: id }; persist(ns); applyRef.current?.(ns); }
+    beep(980, 0.16, 'triangle', 0.12);
+  };
+  const buyPart = (cat: keyof Parts, id: string) => {
+    const it = partOf(cat, id), sv = saveRef.current;
+    if (!sv.owned.includes(id)) {
+      if (sv.coins < it.price) { setPopup({ text: '🪙 ဒင်္ဂါး မလောက်ဘူး', color: '#ff7b6b', key: Date.now() }); return; }
+      const ns = { ...sv, coins: sv.coins - it.price, owned: [...sv.owned, id], parts: { ...sv.parts, [cat]: id } }; persist(ns); applyRef.current?.(ns);
+    } else { const ns = { ...sv, parts: { ...sv.parts, [cat]: id } }; persist(ns); applyRef.current?.(ns); }
+    beep(880, 0.14, 'triangle', 0.11);
   };
   const buyUpgrade = (k: 'speed' | 'stamina' | 'grip') => {
     const s = saveRef.current, lv = s.up[k], cost = 150 + lv * 150;
@@ -657,8 +803,7 @@ export default function Cart3DTest() {
   const placeLabel = ['🥇 ၁', '🥈 ၂', '🥉 ၃', '၄'][hud.place - 1];
 
   return (
-    <div style={{ position: 'fixed', inset: 0, fontFamily: 'sans-serif', overflow: 'hidden', background: '#9fd4f2', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
-      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+    <div style={{ position: 'fixed', inset: 0, fontFamily: 'sans-serif', overflow: 'hidden', background: '#9fd4f2', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
       <div ref={mount} style={{ position: 'absolute', inset: 0 }} />
       {/* top HUD */}
       <div style={{ position: 'absolute', top: 'max(12px, env(safe-area-inset-top))', left: 12, right: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', pointerEvents: 'none', gap: 8 }}>
@@ -708,14 +853,20 @@ export default function Cart3DTest() {
 
       {phase === 'race' && (
         <>
-          <div style={{ position: 'absolute', bottom: 'max(20px, env(safe-area-inset-bottom))', left: 14, color: '#fff', fontWeight: 900, fontSize: 15, textShadow: '0 2px 6px rgba(0,0,0,.6)', pointerEvents: 'none' }}>◀ ဆွဲ</div>
-          <div style={{ position: 'absolute', bottom: 'max(20px, env(safe-area-inset-bottom))', right: 14, color: '#fff', fontWeight: 900, fontSize: 15, textShadow: '0 2px 6px rgba(0,0,0,.6)', pointerEvents: 'none' }}>ဆွဲ ▶</div>
-          <div style={{ position: 'absolute', bottom: 'max(18px, env(safe-area-inset-bottom))', left: 0, right: 0, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
-            <div style={{ position: 'relative', width: 104, height: 104, pointerEvents: 'auto' }}>
-              <div ref={ringRef} style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '5px solid rgba(255,255,255,.85)', boxSizing: 'border-box', pointerEvents: 'none' }} />
-              <button onPointerDown={e => { e.stopPropagation(); tapBeat(); }} style={{ position: 'absolute', inset: 7, borderRadius: '50%', border: '4px solid #fff3c4', background: 'radial-gradient(circle at 35% 30%, #ffd95e, #f09a1d 70%)', color: '#4a2c05', fontSize: 23, fontWeight: 900, cursor: 'pointer', boxShadow: '0 6px 20px rgba(0,0,0,.4)' }}>မောင်း!</button>
-            </div>
+          <div style={{ position: 'absolute', bottom: 'max(18px, env(safe-area-inset-bottom))', left: 16 }}>
+            <button onPointerDown={e => { e.stopPropagation(); whipTap(); }}
+              style={{ width: 108, height: 108, borderRadius: '50%', border: '4px solid #fff3c4', background: 'radial-gradient(circle at 35% 30%, #ffb35e, #d96a1d 72%)', color: '#fff', fontSize: 19, fontWeight: 900, cursor: 'pointer', boxShadow: '0 6px 22px rgba(0,0,0,.45)', touchAction: 'none' }}>
+              🪢<br />ကြိမ်တို့!
+            </button>
+            <div style={{ textAlign: 'center', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 4px rgba(0,0,0,.7)', marginTop: 5 }}>နွားကို တို့ပြီး အရှိန်တက်</div>
           </div>
+          <div style={{ position: 'absolute', bottom: 'max(18px, env(safe-area-inset-bottom))', right: 16, display: 'flex', gap: 12 }}>
+            {([[-1, '◀'], [1, '▶']] as const).map(([v, label]) => (
+              <button key={label} onPointerDown={steerHold(v)} onPointerUp={steerRelease(v)} onPointerCancel={steerRelease(v)} onContextMenu={e => e.preventDefault()}
+                style={{ width: 84, height: 108, borderRadius: 22, border: '3px solid rgba(255,255,255,.75)', background: 'rgba(18,30,50,.72)', color: '#fff', fontSize: 38, fontWeight: 900, cursor: 'pointer', boxShadow: '0 6px 20px rgba(0,0,0,.4)', touchAction: 'none', backdropFilter: 'blur(4px)' }}>{label}</button>
+            ))}
+          </div>
+          <div style={{ position: 'absolute', bottom: 'max(18px, env(safe-area-inset-bottom))', right: 16, transform: 'translateY(128px)', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 4px rgba(0,0,0,.7)', pointerEvents: 'none' }}>ဖိထားပြီး ဘယ်/ညာ ထိန်း</div>
         </>
       )}
 
@@ -724,13 +875,14 @@ export default function Cart3DTest() {
           <div style={{ ...panel, maxWidth: 520, width: '100%', textAlign: 'center' }}>
             <div style={{ fontSize: 19, fontWeight: 900, marginBottom: 6 }}>🏁 {TRACK}m ပြိုင်ပွဲ — ပြိုင်ဘက် ၃ စီးကို ကျော်ပြီး ပန်းဝင်ပါ!</div>
             <div style={{ fontSize: 14, lineHeight: 1.65, opacity: 0.95 }}>
-              🥁 ကွင်းဝိုင်း ထိချိန် <b>«မောင်း!»</b> နှိပ်ရင် PERFECT အရှိန်တက်မယ်<br />
-              👆 ဘယ်/ညာ <b>ဆွဲ</b>ပြီး လမ်းထိန်း — ကောက်ရိုးထုပ်/ကျောက်/သစ်တုံး ရှောင်<br />
+              👀 လှည်းမောင်းသူ မျက်လုံးမြင်ကွင်း — နွားကျော၊ ထမ်းပိုး၊ ကြိုးတွေ မြင်ရမယ်<br />
+              🪢 ဘယ်ဘက် <b>«ကြိမ်တို့!»</b> နှိပ်ရင် နွားအရှိန်တက် (အားကုန်မယ်)<br />
+              ◀ ▶ ညာဘက် ခလုတ် <b>ဖိထား</b>ပြီး ထိန်း — လမ်းချိုင့်ခွက်/ကောက်ရိုးထုပ် ရှောင်<br />
               🪙 ဒင်္ဂါးကောက် · 🌶️ အရှိန် · 💧 အားဖြည့် · 🛡️ အကာအကွယ်
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 14, flexWrap: 'wrap' }}>
               <button onClick={startRace} style={{ ...btn, background: 'linear-gradient(180deg,#ffd95e,#f09a1d)', color: '#4a2c05', fontSize: 19 }}>🏁 ပြိုင်ပွဲ စမယ်</button>
-              <button onClick={() => setPhase('shop')} style={{ ...btn, background: '#2a6db0', color: '#fff' }}>🎨 အလှဆင် Shop</button>
+              <button onClick={() => setPhase('shop')} style={{ ...btn, background: '#2a6db0', color: '#fff' }}>🐂 နွား/အစိတ်အပိုင်း Shop</button>
             </div>
           </div>
         </div>
@@ -742,11 +894,43 @@ export default function Cart3DTest() {
             <div style={{ fontSize: 19, fontWeight: 900 }}>🎨 အလှဆင် Shop · 🪙 {save.coins}</div>
             <button onClick={() => setPhase('intro')} style={{ ...btn, padding: '8px 18px', fontSize: 14, background: 'rgba(255,255,255,.16)', color: '#fff' }}>✕ ပိတ်</button>
           </div>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-            <button onClick={() => setShopTab('decor')} style={{ ...btn, padding: '9px 20px', fontSize: 15, background: shopTab === 'decor' ? '#f5b921' : 'rgba(255,255,255,.14)', color: shopTab === 'decor' ? '#231a05' : '#fff' }}>အလှဆင်</button>
-            <button onClick={() => setShopTab('upgrade')} style={{ ...btn, padding: '9px 20px', fontSize: 15, background: shopTab === 'upgrade' ? '#f5b921' : 'rgba(255,255,255,.14)', color: shopTab === 'upgrade' ? '#231a05' : '#fff' }}>⬆️ အဆင့်မြှင့်</button>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 12, overflowX: 'auto' }}>
+            {([['ox', '🐂 နွားလဲ'], ['parts', '🔧 အစိတ်အပိုင်း'], ['decor', '🎨 အလှဆင်'], ['upgrade', '⬆️ အဆင့်မြှင့်']] as const).map(([k, label]) => (
+              <button key={k} onClick={() => setShopTab(k)} style={{ ...btn, padding: '9px 16px', fontSize: 14.5, whiteSpace: 'nowrap', background: shopTab === k ? '#f5b921' : 'rgba(255,255,255,.14)', color: shopTab === k ? '#231a05' : '#fff' }}>{label}</button>
+            ))}
           </div>
-          {shopTab === 'decor' ? (Object.keys(CATALOG) as (keyof Equip)[]).map(cat => (
+          {shopTab === 'ox' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(158px,1fr))', gap: 10, marginBottom: 12 }}>
+              {OXEN.map(o => { const owned = save.owned.includes(o.id), eq = save.ox === o.id; const bar = (v: number, c: string) => <span style={{ display: 'inline-block', width: 52, height: 7, borderRadius: 99, background: 'rgba(255,255,255,.18)', verticalAlign: 'middle', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${v * 10}%`, background: c }} /></span>;
+                return (
+                <button key={o.id} onClick={() => buyOx(o.id)} style={{ border: eq ? '3px solid #ffd23f' : '2px solid rgba(255,255,255,.22)', background: eq ? 'rgba(255,210,63,.16)' : 'rgba(255,255,255,.07)', color: '#fff', borderRadius: 16, padding: '12px 10px', cursor: 'pointer', textAlign: 'left' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ fontSize: 30 }}>🐂</span>
+                    <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#' + o.c1.toString(16).padStart(6, '0'), border: '2px solid rgba(255,255,255,.6)' }} />
+                    <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#' + o.c2.toString(16).padStart(6, '0'), border: '2px solid rgba(255,255,255,.6)' }} />
+                    <b style={{ fontSize: 16 }}>{o.name}</b></div>
+                  <div style={{ fontSize: 12, lineHeight: 1.9, marginTop: 6 }}>
+                    မြန်နှုန်း {bar(o.spd, '#ffd23f')} {o.spd}<br />အားခံ {bar(o.sta, '#4db8f0')} {o.sta}<br />ဆွဲအား {bar(o.str, '#ff8c66')} {o.str}<br />စိတ်အေး {bar(o.tmp, '#7dff9a')} {o.tmp}
+                  </div>
+                  <div style={{ fontSize: 12, opacity: 0.88 }}>{o.desc}</div>
+                  <div style={{ fontWeight: 900, marginTop: 6, color: eq ? '#ffd23f' : '#fff' }}>{eq ? '✅ တပ်ထား' : owned ? 'လဲမယ်' : `🪙 ${o.price}`}</div>
+                </button>); })}
+            </div>
+          )}
+          {shopTab === 'parts' && (Object.keys(PARTS) as (keyof Parts)[]).map(cat => (
+            <div key={cat} style={{ marginBottom: 12 }}>
+              <div style={{ fontWeight: 800, marginBottom: 6 }}>{PARTS[cat].label}</div>
+              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
+                {PARTS[cat].items.map(it => { const owned = save.owned.includes(it.id), eq = save.parts[cat] === it.id; return (
+                  <button key={it.id} onClick={() => buyPart(cat, it.id)} style={{ minWidth: 132, border: eq ? '3px solid #ffd23f' : '2px solid rgba(255,255,255,.22)', background: eq ? 'rgba(255,210,63,.18)' : 'rgba(255,255,255,.07)', color: '#fff', borderRadius: 14, padding: '10px 8px', cursor: 'pointer', textAlign: 'center' }}>
+                    <div style={{ width: 26, height: 26, borderRadius: '50%', background: '#' + it.c1.toString(16).padStart(6, '0'), border: '2px solid rgba(255,255,255,.5)', margin: '0 auto 6px' }} />
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{it.name}</div>
+                    <div style={{ fontSize: 11.5, opacity: 0.88, minHeight: 28 }}>{it.desc}</div>
+                    <div style={{ fontSize: 12.5, fontWeight: 800 }}>{eq ? '✅ တပ်ထား' : owned ? 'လဲမယ်' : `🪙 ${it.price}`}</div>
+                  </button>); })}
+              </div>
+            </div>
+          ))}
+          {shopTab === 'decor' && (Object.keys(CATALOG) as (keyof Equip)[]).map(cat => (
             <div key={cat} style={{ marginBottom: 12 }}>
               <div style={{ fontWeight: 800, marginBottom: 6 }}>{CATALOG[cat].label}</div>
               <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
@@ -765,7 +949,8 @@ export default function Cart3DTest() {
                 })}
               </div>
             </div>
-          )) : ([
+          ))}
+          {shopTab === 'upgrade' && ([
             ['speed', '🚀 အမြန်နှုန်း', 'အခြေခံအရှိန် + PERFECT အား တက်မယ်'],
             ['stamina', '💪 အားခံ', 'အားပြန်ပြည့်နှုန်း မြန်မယ်'],
             ['grip', '🎯 ထိန်းချုပ်', 'ဆွဲထိန်းတာ ပိုသွက်မယ်'],
