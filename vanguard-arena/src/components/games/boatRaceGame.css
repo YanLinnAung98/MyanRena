@@ -69,3 +69,10 @@
 .boat-hint{font-size:11.5px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .boat-shop summary{cursor:pointer;font-weight:800;color:#ffd75a;font-size:14px;padding:8px 0;list-style:none}
 .boat-shop summary::-webkit-details-marker{display:none}
+
+.boat-paddle{position:absolute;bottom:calc(34px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:4px solid #ffd75a;background:radial-gradient(circle at 35% 30%,#2e86c1,#154360 74%);color:#fff;font-size:19px;font-weight:900;z-index:7;box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 3px 10px rgba(255,255,255,.35);cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;-webkit-tap-highlight-color:transparent}
+.boat-paddle span{font-size:26px;line-height:1}
+.boat-paddle.left{left:16px}.boat-paddle.right{right:16px;background:radial-gradient(circle at 35% 30%,#e85d4f,#922b21 74%)}
+.boat-paddle:active{transform:scale(.93)}
+.boat-beatring{position:absolute;bottom:calc(72px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:44px;height:44px;border:3px solid rgba(255,215,90,.9);border-radius:50%;z-index:6;pointer-events:none}
+.boat-beatring span{position:absolute;inset:4px;border:3px solid rgba(255,255,255,.85);border-radius:50%}

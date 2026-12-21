@@ -60,7 +60,7 @@ export default function BoatRaceGame() {
     phase: 'intro', t: 0, dist: 0, speed: 0, combo: 0, stamina: 100, lane: 0, laneV: 0, beat: 0, beatInt: 0.82,
     judge: '', judgeAt: -9, count: 3, countT: 0, time: 0, scroll: 0, surge: 0, shake: 0,
     heave: 0, heaveV: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, wind: 0, windTarget: 0, windT: 0,
-    camZoom: 1, camX: 0, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, current: '', px: 0, py: 0, ps: 1, wakeT: 0, splashBeat: -1,
+    camZoom: 1, camX: 0, lastSide: 0, lastSideAt: -9, strokeL: -9, strokeR: -9, bothAt: -9, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, current: '', px: 0, py: 0, ps: 1, wakeT: 0, splashBeat: -1,
     rivals: [8, 14, 20].map((d, i) => ({ d, lane: [-0.62, 0.05, 0.66][i], laneV: 0, pace: [0.96, 1.0, 1.03][i], ph: i * 2.1, bump: 0 })),
     buoys: Array.from({ length: 14 }, (_, i) => ({ d: 60 + i * 42, lane: [-0.45, 0.4, -0.1, 0.55][i % 4], hit: false, spin: 0, vx: 0 })),
     pickups: [] as any[], parts: [] as any[], rings: [] as any[], wake: [] as any[], confetti: [] as any[], lens: [] as any[],
@@ -74,7 +74,7 @@ export default function BoatRaceGame() {
   };
   const start = () => {
     const g = G.current;
-    Object.assign(g, { phase: 'count', count: 3, countT: 0, dist: 0, speed: 0, combo: 0, stamina: 100, lane: 0, laneV: 0, beat: 0, time: 0, surge: 0, result: 0, earned: 0, confetti: [], parts: [], rings: [], wake: [], lens: [], camZoom: 1, camX: 0, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, wind: 0, windTarget: 0.4, windT: 3, current: '', heave: 0, heaveV: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0 });
+    Object.assign(g, { phase: 'count', count: 3, countT: 0, dist: 0, speed: 0, combo: 0, stamina: 100, lane: 0, laneV: 0, beat: 0, time: 0, surge: 0, result: 0, earned: 0, confetti: [], parts: [], rings: [], wake: [], lens: [], camZoom: 1, camX: 0, lastSide: 0, lastSideAt: -9, strokeL: -9, strokeR: -9, bothAt: -9, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, wind: 0, windTarget: 0.4, windT: 3, current: '', heave: 0, heaveV: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0 });
     g.rivals = [6, 12, 18].map((d, i) => ({ d, lane: [-0.62, 0.05, 0.66][i], laneV: 0, pace: [0.95, 0.995, 1.025][i], ph: i * 2.1, bump: 0 }));
     g.buoys.forEach((b: any, i: number) => { b.d = 60 + i * 42; b.hit = false; b.spin = 0; b.vx = 0; });
     g.pickups = makePickups();
@@ -90,19 +90,47 @@ export default function BoatRaceGame() {
     for (let i = 0; i < 26; i++) g.parts.push({ x: g.px + (Math.random() - 0.5) * 110, y: g.py - Math.random() * 130, vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 80, life: 0.8, r: 3, c: ITEMS.find(i2 => i2.key === k)!.color });
     if (navigator.vibrate) navigator.vibrate(25);
   };
-  const tap = () => {
-    const g = G.current; if (g.phase !== 'race') return;
+  const rhythmJudge = (power: number) => {
+    const g = G.current;
     const dtb = Math.abs(g.beat % g.beatInt); const err = Math.min(dtb, g.beatInt - dtb);
     const up = g.save.up; const stamF = 0.45 + 0.55 * (g.stamina / 100);
     const drumF = g.fx.drum > 0 ? 1.6 : 1; const padF = PADDLES[g.save.paddle].power;
     const win = g.fx.drum > 0 ? 0.13 : 0.09;
-    if (err < win) { g.judge = 'PERFECT!'; g.combo++; g.speed += (1.15 + up.oar * 0.12) * stamF * drumF * padF; g.stamina = Math.min(100, g.stamina + 2.5); g.surge = 1; }
-    else if (err < 0.19) { g.judge = 'GOOD'; g.combo++; g.speed += (0.65 + up.oar * 0.07) * stamF * drumF * padF; g.surge = 0.6; }
-    else { g.judge = 'MISS'; g.combo = 0; g.speed = Math.max(2, g.speed - 1.4); g.stamina = Math.max(0, g.stamina - 6); g.shake = 0.5; g.rollV += (Math.random() - 0.5) * 0.5; }
+    if (err < win) { g.judge = 'PERFECT!'; g.combo++; g.speed += power * (1.35 + up.oar * 0.14) * stamF * drumF * padF; g.stamina = Math.min(100, g.stamina + 2.5); g.surge = 1; }
+    else if (err < 0.19) { g.judge = 'GOOD'; g.combo++; g.speed += power * (0.8 + up.oar * 0.08) * stamF * drumF * padF; g.surge = 0.65; }
+    else { g.judge = 'MISS'; g.combo = 0; g.speed = Math.max(2, g.speed - 1.1 * power); g.stamina = Math.max(0, g.stamina - 5); g.shake = 0.45; }
     g.judgeAt = g.t; g.beat = Math.round(g.beat / g.beatInt) * g.beatInt;
-    if (navigator.vibrate) navigator.vibrate(g.judge === 'PERFECT!' ? 18 : 8);
   };
-  const steer = (dir: number) => { G.current.laneV += dir * 1.5; };
+  const sideSplash = (dir: number) => {
+    const g = G.current;
+    for (let i = 0; i < 16; i++) g.parts.push({ x: g.px + dir * (46 + Math.random() * 55) * g.ps, y: g.py - (10 + Math.random() * 95) * g.ps, vx: dir * (30 + Math.random() * 70) + g.wind * 30, vy: -50 - Math.random() * 90, life: 0.6, r: 2.6, c: '#ffffff' });
+  };
+  // LEFT / RIGHT paddle control: one side rows -> thrust torque veers+leans that way;
+  // both together (multi-touch) -> straight surge, strongest, rhythm-judged.
+  const tapSide = (dir: number) => {
+    const g = G.current; if (g.phase !== 'race') return;
+    if (dir < 0) g.strokeL = g.t; else g.strokeR = g.t;
+    sideSplash(dir);
+    const otherAt = dir < 0 ? g.strokeR : g.strokeL;
+    if (g.t - otherAt < 0.17 && g.t - g.bothAt > 0.3) {
+      g.bothAt = g.t; g.lastSide = 0;
+      g.laneV *= 0.35; // balanced thrust cancels veer -> straight
+      rhythmJudge(1.25);
+      if (navigator.vibrate) navigator.vibrate(20);
+      return;
+    }
+    const up = g.save.up; const stamF = 0.45 + 0.55 * (g.stamina / 100);
+    const drumF = g.fx.drum > 0 ? 1.6 : 1; const padF = PADDLES[g.save.paddle].power;
+    const alternating = g.lastSide === -dir && g.t - g.lastSideAt < 1.0;
+    g.speed += (alternating ? 0.62 : 0.40) * (1 + up.oar * 0.08) * stamF * drumF * padF;
+    if (alternating) { g.combo++; g.judge = 'ဘယ်-ညာ!'; g.judgeAt = g.t; g.surge = Math.max(g.surge, 0.55); }
+    // torque from one-sided thrust: veer + lean toward the rowing side
+    g.laneV += dir * 0.62; g.rollV += dir * 0.42;
+    g.stamina = Math.max(0, g.stamina - 1.1);
+    g.lastSide = dir; g.lastSideAt = g.t;
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  const tapBoth = () => { tapSide(-1); tapSide(1); };
 
   useEffect(() => {
     const cv = cvRef.current!; const ctx = cv.getContext('2d')!;
@@ -110,8 +138,8 @@ export default function BoatRaceGame() {
     const resize = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     resize(); addEventListener('resize', resize);
     const key = (e: KeyboardEvent) => {
-      if (e.code === 'Space') { e.preventDefault(); tap(); }
-      if (e.key === 'ArrowLeft') steer(-1); if (e.key === 'ArrowRight') steer(1);
+      if (e.code === 'Space') { e.preventDefault(); tapBoth(); }
+      if (e.key === 'ArrowLeft') tapSide(-1); if (e.key === 'ArrowRight') tapSide(1);
       const idx = ['1', '2', '3', '4', '5'].indexOf(e.key); if (idx >= 0) useItem(ITEMS[idx].key);
     };
     addEventListener('keydown', key);
@@ -137,7 +165,7 @@ export default function BoatRaceGame() {
       ctx.restore();
     };
 
-    const drawBoat = (x: number, y: number, s: number, ph: number, hull: string, trim: string, shirt: string, isPlayer: boolean, rock: number, pitch: number, heave: number, paddle: string) => {
+    const drawBoat = (x: number, y: number, s: number, ph: number, hull: string, trim: string, shirt: string, isPlayer: boolean, rock: number, pitch: number, heave: number, paddle: string, strokes?: { l: number; r: number }) => {
       const g = G.current;
       const f = Math.floor(ph * 12) / 12;
       const lean = Math.sin(f * Math.PI * 2) * 0.16;
@@ -149,26 +177,28 @@ export default function BoatRaceGame() {
       ctx.save(); ctx.translate(x, y + heave * 7 * s); ctx.rotate(rock); ctx.scale(s, s * (1 + pitch * 0.35));
       // oars both sides, 5 pairs — blade entry splash handled by particles
       for (let i = 0; i < 5; i++) {
-        const oy = -58 + i * 26, spread = 34 + i * 7;
+        const oy = -66 + i * 29, spread = 26 + i * 5;
         for (const dir of [-1, 1]) {
-          const sweep = Math.sin(f * Math.PI * 2) * 14;
-          const tipX = dir * (spread + 52), tipY = oy + 16 + dip * 10 - sweep * 0.4;
+          const ff = strokes ? (dir < 0 ? strokes.l : strokes.r) : f;
+          const dipD = Math.max(0, Math.sin(ff * Math.PI * 2 + 0.6));
+          const sweep = Math.sin(ff * Math.PI * 2) * 12;
+          const tipX = dir * (spread + 40), tipY = oy + 14 + dipD * 9 - sweep * 0.4;
           ctx.strokeStyle = paddle; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(dir * spread * 0.55, oy); ctx.lineTo(tipX, tipY); ctx.stroke();
           ctx.fillStyle = trim; ctx.beginPath(); ctx.ellipse(tipX, tipY, 10, 5, dir * 0.5, 0, 7); ctx.fill();
-          if (dip > 0.55) { ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(tipX + (k - 1) * 6, tipY + 3 - Math.abs(k - 1) * 2, 2.4, 0, 7); ctx.fill(); } }
+          if (dipD > 0.55) { ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(tipX + (k - 1) * 6, tipY + 3 - Math.abs(k - 1) * 2, 2.4, 0, 7); ctx.fill(); } }
         }
       }
       // hull with painted shading + rim light
       const hg = ctx.createLinearGradient(-46, 0, 46, 0); hg.addColorStop(0, hull); hg.addColorStop(0.42, trim); hg.addColorStop(0.58, hull); hg.addColorStop(1, '#2c1408');
       ctx.fillStyle = hg; ctx.beginPath();
-      ctx.moveTo(0, -118); ctx.quadraticCurveTo(30, -70, 42, 10); ctx.quadraticCurveTo(46, 48, 34, 66);
-      ctx.lineTo(-34, 66); ctx.quadraticCurveTo(-46, 48, -42, 10); ctx.quadraticCurveTo(-30, -70, 0, -118); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,190,110,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -118); ctx.quadraticCurveTo(30, -70, 42, 10); ctx.quadraticCurveTo(46, 48, 34, 66); ctx.stroke();
-      ctx.strokeStyle = 'rgba(60,30,5,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -118); ctx.quadraticCurveTo(-30, -70, -42, 10); ctx.quadraticCurveTo(-46, 48, -34, 66); ctx.stroke();
+      ctx.moveTo(0, -132); ctx.quadraticCurveTo(24, -78, 33, 12); ctx.quadraticCurveTo(36, 54, 27, 72);
+      ctx.lineTo(-27, 72); ctx.quadraticCurveTo(-36, 54, -33, 12); ctx.quadraticCurveTo(-24, -78, 0, -132); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,190,110,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -132); ctx.quadraticCurveTo(24, -78, 33, 12); ctx.quadraticCurveTo(36, 54, 27, 72); ctx.stroke();
+      ctx.strokeStyle = 'rgba(60,30,5,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -132); ctx.quadraticCurveTo(-24, -78, -33, 12); ctx.quadraticCurveTo(-36, 54, -27, 72); ctx.stroke();
       // plank lines + gold trim stripe
       ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1.6;
       for (const px of [-24, -12, 12, 24]) { ctx.beginPath(); ctx.moveTo(px * 0.35, -100); ctx.quadraticCurveTo(px, -20, px * 1.12, 58); ctx.stroke(); }
-      ctx.fillStyle = '#5d3a17'; ctx.beginPath(); ctx.moveTo(0, -104); ctx.quadraticCurveTo(22, -62, 31, 8); ctx.quadraticCurveTo(33, 42, 26, 56); ctx.lineTo(-26, 56); ctx.quadraticCurveTo(-33, 42, -31, 8); ctx.quadraticCurveTo(-22, -62, 0, -104); ctx.fill();
+      ctx.fillStyle = '#5d3a17'; ctx.beginPath(); ctx.moveTo(0, -118); ctx.quadraticCurveTo(17, -68, 24, 10); ctx.quadraticCurveTo(26, 46, 20, 62); ctx.lineTo(-20, 62); ctx.quadraticCurveTo(-26, 46, -24, 10); ctx.quadraticCurveTo(-17, -68, 0, -118); ctx.fill();
       // dragon bow
       ctx.fillStyle = trim; ctx.beginPath(); ctx.ellipse(0, -120, 8.5, 12, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(-3.5, -132); ctx.lineTo(0, -145); ctx.lineTo(4, -132); ctx.fill();
@@ -176,29 +206,31 @@ export default function BoatRaceGame() {
       ctx.fillStyle = '#1a1a2e'; ctx.beginPath(); ctx.arc(-4, -126, 1.2, 0, 7); ctx.arc(4, -126, 1.2, 0, 7); ctx.fill();
       // rowers
       for (let i = 0; i < 5; i++) {
-        const ry = -52 + i * 26, rw = 15 + i * 1.6;
+        const ry = -60 + i * 29, rw = 11.5 + i * 1.2;
         for (const dir of [-1, 1]) {
-          const squash = 1 + Math.cos(f * Math.PI * 2) * 0.10; // squash & stretch with stroke
-          ctx.save(); ctx.translate(dir * rw, ry); ctx.rotate(lean); ctx.scale(2 - squash > 1.12 ? 1.12 : 2 - squash, squash);
+          const ff = strokes ? (dir < 0 ? strokes.l : strokes.r) : f;
+          const leanD = Math.sin(ff * Math.PI * 2) * 0.16, dipD = Math.max(0, Math.sin(ff * Math.PI * 2 + 0.6));
+          const squash = 1 + Math.cos(ff * Math.PI * 2) * 0.10; // squash & stretch with stroke
+          ctx.save(); ctx.translate(dir * rw, ry); ctx.rotate(leanD); ctx.scale(2 - squash > 1.12 ? 1.12 : 2 - squash, squash);
           ctx.strokeStyle = '#b97a4e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(dir * 6, -4); ctx.lineTo(dir * (20 + dip * 4), 6 - dip * 5); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dir * 5, -3); ctx.lineTo(dir * (16 + dipD * 3), 5 - dipD * 4); ctx.stroke();
           const sg = ctx.createLinearGradient(-10, 0, 10, 0); sg.addColorStop(0, shirt); sg.addColorStop(0.5, '#ffffff55'); sg.addColorStop(0.52, shirt); sg.addColorStop(1, '#00000044');
-          ctx.fillStyle = shirt; ctx.beginPath(); ctx.ellipse(0, 2, 10.5, 13, 0, 0, 7); ctx.fill();
-          ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(0, 2, 10.5, 13, 0, 0, 7); ctx.fill();
-          ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, 9, 10.5, 6, 0, 0, Math.PI); ctx.fill();
-          ctx.fillStyle = '#c98a5a'; ctx.beginPath(); ctx.arc(0, -15, 7.5, 0, 7); ctx.fill();
-          ctx.fillStyle = '#241407'; ctx.beginPath(); ctx.arc(0, -18, 7, Math.PI, 0); ctx.fill();
-          ctx.fillStyle = trim; ctx.fillRect(-7.5, -19, 15, 3.4);
+          ctx.fillStyle = shirt; ctx.beginPath(); ctx.ellipse(0, 2, 8.2, 10.5, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(0, 2, 8.2, 10.5, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, 8, 8.2, 5, 0, 0, Math.PI); ctx.fill();
+          ctx.fillStyle = '#c98a5a'; ctx.beginPath(); ctx.arc(0, -12.5, 5.9, 0, 7); ctx.fill();
+          ctx.fillStyle = '#241407'; ctx.beginPath(); ctx.arc(0, -15, 5.5, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = trim; ctx.fillRect(-5.9, -16, 11.8, 2.8);
           // ear + cheek blush (cartoon softness) + warm rim light on shoulder
-          ctx.fillStyle = '#d99a68'; ctx.beginPath(); ctx.arc(dir * 7.2, -14, 2.6, 0, 7); ctx.fill();
-          ctx.fillStyle = 'rgba(255,150,130,.55)'; ctx.beginPath(); ctx.arc(dir * 5.5, -11, 2.8, 0, 7); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,205,130,.9)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 2, 10.5, -0.9, 0.55); ctx.stroke();
+          ctx.fillStyle = '#d99a68'; ctx.beginPath(); ctx.arc(dir * 5.7, -11.5, 2.1, 0, 7); ctx.fill();
+          ctx.fillStyle = 'rgba(255,150,130,.55)'; ctx.beginPath(); ctx.arc(dir * 4.4, -9, 2.2, 0, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,205,130,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 2, 8.2, -0.9, 0.55); ctx.stroke();
           ctx.restore();
         }
       }
       // drummer
       const beatA = Math.sin(f * Math.PI * 2) * (g.fx.drum > 0 && isPlayer ? 1.25 : 0.7);
-      ctx.fillStyle = '#8e44ad'; ctx.beginPath(); ctx.ellipse(0, -88, 10, 12, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#8e44ad'; ctx.beginPath(); ctx.ellipse(0, -94, 8.4, 10.5, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#c98a5a'; ctx.beginPath(); ctx.arc(0, -103, 7, 0, 7); ctx.fill();
       ctx.fillStyle = '#241407'; ctx.beginPath(); ctx.arc(0, -106, 6.6, Math.PI, 0); ctx.fill();
       const blink = (g.t % 3.4) > 3.28;
@@ -322,7 +354,7 @@ export default function BoatRaceGame() {
         if (beatIdx !== g.splashBeat) {
           g.splashBeat = beatIdx;
           for (const dir of [-1, 1]) for (let i = 0; i < 5; i++) {
-            const oy = -58 + i * 26, spread = 34 + i * 7;
+            const oy = -66 + i * 29, spread = 26 + i * 5;
             for (let k = 0; k < 6; k++) g.parts.push({
               x: g.px + dir * (spread + 52) * g.ps, y: g.py + (oy + 26) * g.ps,
               vx: dir * (50 + Math.random() * 150) + g.wind * 30, vy: -110 - Math.random() * 190 - g.speed * 6,
@@ -400,6 +432,11 @@ export default function BoatRaceGame() {
       for (let i = 0; i < 26; i++) { const yy = horizon + 8 + i * ((H - horizon) / 26); const ww = 10 + i * 2.6 + Math.sin(g.t * 3 + i * 2) * 8; ctx.fillRect(sunX - ww / 2 + Math.sin(g.t * 2 + i) * 5, yy, ww, 3.2); }
       const proj = (lane: number, z: number) => ({ x: cx + lane * (W * 0.045 + Math.pow(z, 1.35) * W * 0.66), y: horizon + Math.pow(z, 2.05) * (H - horizon), s: 0.10 + Math.pow(z, 1.7) * 1.85 });
       const scrollZ = (g.scroll % 30) / 30;
+      // ELEVATED BANK: river sits BELOW the bank plateau — looking UP at the bank
+      const bankH = (z: number) => 11 + Math.pow(z, 1.55) * H * 0.26;
+      const waterEdge = (side: number, z: number) => proj(side * 1.02, z);
+      const bankTop = (side: number, z: number) => { const q = proj(side * 1.14, z); return { x: q.x, y: q.y - bankH(z), s: q.s }; };
+      const plateau = (side: number, lane: number, z: number) => { const q = proj(side * lane, z); return { x: q.x, y: q.y - bankH(z) - Math.max(0, lane - 1.14) * H * 0.10 * z, s: q.s }; };
       const ROOFS = ['#8a4a2b','#6d3b8a','#2e6b8a','#a03a2e','#3f6b35'];
       const drawVillage = (kind: string, x: number, y: number, sc: number, side: number, hue: number, ph: number) => {
         ctx.save(); ctx.translate(x, y); ctx.scale(side * sc, sc);
@@ -428,13 +465,13 @@ export default function BoatRaceGame() {
         } else if (kind === 'toddy') {
           const sway = g.wind * 7 + Math.sin(g.t * 1.4 + ph) * 2;
           ctx.strokeStyle = '#5d4020'; ctx.lineWidth = 6; ctx.lineCap='round';
-          ctx.beginPath(); ctx.moveTo(0, 16); ctx.quadraticCurveTo(6, -50, 12 + sway, -104); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, 16); ctx.quadraticCurveTo(7, -70, 14 + sway, -148); ctx.stroke();
           ctx.strokeStyle = 'rgba(60,40,15,.6)'; ctx.lineWidth = 1.6;
           for (let i=0;i<7;i++){ ctx.beginPath(); ctx.moveTo(-2+i*1.6, 6-i*15); ctx.lineTo(5+i*1.6, 2-i*15); ctx.stroke(); }
-          ctx.fillStyle = '#7a4a21'; ctx.beginPath(); ctx.ellipse(8+sway,-92,5,8,0.4,0,7); ctx.ellipse(18+sway,-90,5,8,-0.4,0,7); ctx.fill(); // toddy pots
+          ctx.fillStyle = '#7a4a21'; ctx.beginPath(); ctx.ellipse(9+sway,-134,5,8,0.4,0,7); ctx.ellipse(20+sway,-132,5,8,-0.4,0,7); ctx.fill(); // toddy pots
           ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 4;
-          for (let k=0;k<9;k++){ const a=-2.7+k*0.36; ctx.beginPath(); ctx.moveTo(12+sway,-104);
-            ctx.quadraticCurveTo(12+sway+Math.cos(a)*34, -104+Math.sin(a)*26-12, 12+sway+Math.cos(a)*54+g.wind*12, -104+Math.sin(a)*40+16); ctx.stroke(); }
+          for (let k=0;k<9;k++){ const a=-2.7+k*0.36; ctx.beginPath(); ctx.moveTo(14+sway,-148);
+            ctx.quadraticCurveTo(14+sway+Math.cos(a)*38, -148+Math.sin(a)*28-13, 14+sway+Math.cos(a)*60+g.wind*12, -148+Math.sin(a)*44+18); ctx.stroke(); }
         } else if (kind === 'banana') {
           ctx.fillStyle = '#4e7a2e'; ctx.fillRect(-3,-34,6,50);
           for (let k=0;k<7;k++){ const a=-2.8+k*0.46, sway=g.wind*8+Math.sin(g.t*1.8+ph+k)*2.5;
@@ -443,6 +480,9 @@ export default function BoatRaceGame() {
             ctx.beginPath(); ctx.ellipse(26+sway*0.3,0,28,7.5,0.25,0,7); ctx.fill(); ctx.restore(); }
           ctx.fillStyle = '#f1c40f'; for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(6,-26+i*4,2.6,0,7); ctx.fill(); } // banana bunch
         } else if (kind === 'jetty') {
+          // earthen stairs climbing from jetty up the bank slope to the village plateau
+          for (let i2=0;i2<7;i2++){ ctx.fillStyle = i2%2?'#8a6538':'#75522c'; ctx.fillRect(38+i2*7, -10-i2*8, 9, 6); }
+          ctx.strokeStyle='#4a3319'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(40,-16); ctx.lineTo(88,-68); ctx.stroke();
           ctx.fillStyle = '#7a5a33'; ctx.fillRect(-6,-8,52,6);
           ctx.strokeStyle='rgba(60,40,15,.55)'; ctx.lineWidth=1.4;
           for(let i=0;i<6;i++){ ctx.beginPath(); ctx.moveTo(2+i*8,-8); ctx.lineTo(2+i*8,-2); ctx.stroke(); }
@@ -512,23 +552,76 @@ export default function BoatRaceGame() {
         }
       }
       for (const side of [-1, 1]) {
-        const bg2 = ctx.createLinearGradient(0, horizon, 0, H); bg2.addColorStop(0, '#6d8a3f'); bg2.addColorStop(0.5, '#3f6b35'); bg2.addColorStop(1, '#274a26'); ctx.fillStyle = bg2;
-        ctx.beginPath();
-        const a = proj(side * 1.04, 0), b = proj(side * 1.04, 1);
-        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(side < 0 ? -20 : W + 20, H); ctx.lineTo(side < 0 ? -20 : W + 20, horizon - 4); ctx.fill();
-        ctx.fillStyle = 'rgba(255,220,150,.5)';
-        ctx.beginPath(); const a2 = proj(side * 0.98, 0), b2 = proj(side * 0.98, 1);
-        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(a2.x, a2.y); ctx.fill();
+        const edgeX = side < 0 ? -30 : W + 30;
+        // --- plateau top (grass village ground, ABOVE the river) ---
+        const pg = ctx.createLinearGradient(0, horizon - 30, 0, H);
+        pg.addColorStop(0, '#7d9a45'); pg.addColorStop(0.45, '#4c7a36'); pg.addColorStop(1, '#2c5227');
+        ctx.fillStyle = pg; ctx.beginPath();
+        for (let i = 0; i <= 24; i++) { const t = bankTop(side, i / 24); i ? ctx.lineTo(t.x, t.y) : ctx.moveTo(t.x, t.y); }
+        ctx.lineTo(edgeX, H + 10); ctx.lineTo(edgeX, horizon - 34); ctx.closePath(); ctx.fill();
+        // plateau texture: grass speckles + dirt path along the lip, scrolling past
+        for (let i = 0; i < 46; i++) {
+          const z = ((i / 46) + scrollZ * 0.55) % 1; const q = plateau(side, 1.16 + (i % 5) * 0.13, z);
+          if (q.y < horizon - 20) continue;
+          ctx.fillStyle = i % 3 ? 'rgba(30,70,26,.5)' : 'rgba(190,220,120,.4)';
+          ctx.beginPath(); ctx.ellipse(q.x, q.y, 15 * q.s, 4.4 * q.s, 0, 0, 7); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(196,154,96,.55)'; ctx.lineCap = 'round';
+        for (let i = 0; i < 16; i++) {
+          const z = ((i / 16) + scrollZ * 0.55) % 1; const q = plateau(side, 1.20, z);
+          ctx.lineWidth = Math.max(1.4, 7 * q.s); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + side * 12 * q.s, q.y + 15 * q.s); ctx.stroke();
+        }
+        // --- earthen slope face: from plateau lip DOWN to the waterline ---
+        for (let i = 0; i < 24; i++) {
+          const z0 = i / 24, z1 = (i + 1) / 24;
+          const t0 = bankTop(side, z0), t1 = bankTop(side, z1), w0 = waterEdge(side, z0), w1 = waterEdge(side, z1);
+          const sg = ctx.createLinearGradient(0, t0.y, 0, w0.y + 6);
+          sg.addColorStop(0, i % 2 ? '#9a6b3a' : '#a5763f'); sg.addColorStop(0.55, '#7a5228'); sg.addColorStop(1, '#4c3016');
+          ctx.fillStyle = sg; ctx.beginPath();
+          ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y); ctx.lineTo(w1.x, w1.y); ctx.lineTo(w0.x, w0.y); ctx.closePath(); ctx.fill();
+          // strata bands + roots/rocks on the slope
+          ctx.strokeStyle = 'rgba(60,38,16,.45)'; ctx.lineWidth = Math.max(1, 2.2 * t0.s);
+          for (const f of [0.3, 0.58, 0.82]) {
+            ctx.beginPath();
+            ctx.moveTo(t0.x + (w0.x - t0.x) * f, t0.y + (w0.y - t0.y) * f);
+            ctx.lineTo(t1.x + (w1.x - t1.x) * f, t1.y + (w1.y - t1.y) * f); ctx.stroke();
+          }
+          if (i % 3 === 0) { ctx.fillStyle = 'rgba(70,58,48,.8)'; const rx = t0.x + (w0.x - t0.x) * 0.62, ry = t0.y + (w0.y - t0.y) * 0.62;
+            ctx.beginPath(); ctx.ellipse(rx, ry, 7 * t0.s, 4.4 * t0.s, 0.4, 0, 7); ctx.fill(); }
+          if (i % 4 === 1) { ctx.strokeStyle = 'rgba(52,34,14,.7)'; ctx.lineWidth = Math.max(1, 2.6 * t0.s);
+            ctx.beginPath(); ctx.moveTo(t0.x + side * 4 * t0.s, t0.y + 2);
+            ctx.quadraticCurveTo(t0.x + (w0.x - t0.x) * 0.4, t0.y + (w0.y - t0.y) * 0.45, t0.x + (w0.x - t0.x) * 0.55, t0.y + (w0.y - t0.y) * 0.72); ctx.stroke(); }
+          // retaining posts at the waterline
+          if (i % 2 === 0) { ctx.fillStyle = '#3d2812'; ctx.fillRect(w0.x - 2.4 * w0.s, w0.y - 15 * w0.s, 4.8 * w0.s, 17 * w0.s); }
+        }
+        // grass lip overhanging the slope top (occludes prop bases)
+        ctx.strokeStyle = '#5d8f3a'; ctx.lineCap = 'round';
+        for (let i = 0; i < 24; i++) { const t0 = bankTop(side, i / 24), t1 = bankTop(side, (i + 1) / 24);
+          ctx.lineWidth = Math.max(2, 11 * t0.s); ctx.beginPath(); ctx.moveTo(t0.x, t0.y + 2); ctx.lineTo(t1.x, t1.y + 2); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(255,226,150,.75)';
+        for (let i = 0; i < 24; i++) { const t0 = bankTop(side, i / 24), t1 = bankTop(side, (i + 1) / 24);
+          ctx.lineWidth = Math.max(1, 2.6 * t0.s); ctx.beginPath(); ctx.moveTo(t0.x, t0.y - 3 * t0.s); ctx.lineTo(t1.x, t1.y - 3 * t1.s); ctx.stroke(); }
+        // waterline shadow under the bank edge + lapping foam
+        ctx.strokeStyle = 'rgba(10,22,52,.5)'; ctx.lineCap = 'round';
+        for (let i = 0; i < 24; i++) { const w0 = waterEdge(side, i / 24), w1 = waterEdge(side, (i + 1) / 24);
+          ctx.lineWidth = Math.max(2, 13 * w0.s); ctx.beginPath(); ctx.moveTo(w0.x - side * 5 * w0.s, w0.y + 3); ctx.lineTo(w1.x - side * 5 * w1.s, w1.y + 3); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(255,255,255,.55)';
+        for (let i = 0; i < 18; i++) { const z = ((i / 18) + scrollZ * 0.8) % 1; const w0 = waterEdge(side, z);
+          ctx.lineWidth = Math.max(1, 2.6 * w0.s); ctx.beginPath();
+          ctx.moveTo(w0.x - side * 14 * w0.s, w0.y + 4 + Math.sin(g.t * 3 + i) * 2);
+          ctx.lineTo(w0.x - side * 2 * w0.s, w0.y + 7 + Math.sin(g.t * 3 + i) * 2); ctx.stroke(); }
       }
       for (const v of [...village].sort((a,b)=>a.z-b.z)) {
-        const z = (v.z + scrollZ * 0.55) % 1; const pr = proj(v.side * 1.17, z);
-        if (pr.y < horizon + 3) continue;
-        drawVillage(v.kind, pr.x, pr.y, Math.max(0.2, pr.s * 1.45) * v.s, v.side, v.hue, v.p);
+        const z = (v.z + scrollZ * 0.55) % 1;
+        const pr = v.kind === 'jetty' ? waterEdge(v.side, z) : plateau(v.side, 1.24, z);
+        if (pr.y < horizon - 26) continue;
+        const vScale = v.kind === 'house' || v.kind === 'stall' ? 2.0 : v.kind === 'buffalo' ? 1.85 : v.kind === 'waving' ? 1.25 : 1.55;
+        drawVillage(v.kind, pr.x, pr.y + (v.kind === 'jetty' ? 0 : 7 * pr.s), Math.max(0.2, pr.s * vScale) * v.s, v.side, v.hue, v.p);
       }
       const items = [...crowd.map(c => ({ ...c, kind: 'c' })), ...palms.map(p => ({ z: p.z, side: p.side, off: 0.35, c: '', p: p.s, kind: 'p' }))].sort((a, b) => a.z - b.z);
       for (const it of items) {
-        const z = (it.z + scrollZ * 0.55) % 1; const pr = proj(it.side * (1.36 + it.off * 0.4), z);
-        if (pr.y < horizon + 4) continue;
+        const z = (it.z + scrollZ * 0.55) % 1; const pr = plateau(it.side, 1.36 + it.off * 0.4, z);
+        if (pr.y < horizon - 20) continue;
         if (it.kind === 'p') {
           const hgt = 46 * pr.s * it.p, sway = g.wind * 9 * pr.s + Math.sin(g.t * 1.6 + pr.x) * 2 * pr.s;
           ctx.strokeStyle = '#4a3319'; ctx.lineWidth = Math.max(1.5, 4 * pr.s); ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.quadraticCurveTo(pr.x + it.side * 8 * pr.s + sway * 0.4, pr.y - hgt * 0.6, pr.x + it.side * 14 * pr.s + sway, pr.y - hgt); ctx.stroke();
@@ -540,10 +633,10 @@ export default function BoatRaceGame() {
           ctx.fillRect(pr.x - 3.4 * pr.s, pr.y - 5 * pr.s - bobC, 6.8 * pr.s, 8 * pr.s);
         }
       }
-      for (let i = 0; i < 22; i++) { const z = ((i / 22) + scrollZ * 0.55) % 1; for (const side of [-1, 1]) { const pr = proj(side * (1.30 + (i % 3) * 0.14), z); if (pr.y < horizon + 6) continue; ctx.fillStyle = i % 2 ? '#2c5527' : '#35682e'; ctx.beginPath(); ctx.arc(pr.x, pr.y - 16 * pr.s, 20 * pr.s, 0, 7); ctx.arc(pr.x + 14 * pr.s, pr.y - 8 * pr.s, 14 * pr.s, 0, 7); ctx.fill(); ctx.fillStyle = '#4a3319'; ctx.fillRect(pr.x - 2 * pr.s, pr.y - 8 * pr.s, 4 * pr.s, 10 * pr.s); } }
+      for (let i = 0; i < 22; i++) { const z = ((i / 22) + scrollZ * 0.55) % 1; for (const side of [-1, 1]) { const pr = plateau(side, 1.30 + (i % 3) * 0.14, z); if (pr.y < horizon - 16) continue; ctx.fillStyle = i % 2 ? '#2c5527' : '#35682e'; ctx.beginPath(); ctx.arc(pr.x, pr.y - 16 * pr.s, 20 * pr.s, 0, 7); ctx.arc(pr.x + 14 * pr.s, pr.y - 8 * pr.s, 14 * pr.s, 0, 7); ctx.fill(); ctx.fillStyle = '#4a3319'; ctx.fillRect(pr.x - 2 * pr.s, pr.y - 8 * pr.s, 4 * pr.s, 10 * pr.s); } }
       for (let i = 0; i < 5; i++) {
-        const z = ((i / 5) + scrollZ * 0.55) % 1; const L = proj(-1.08, z), R = proj(1.08, z);
-        if (L.y < horizon + 30) continue;
+        const z = ((i / 5) + scrollZ * 0.55) % 1; const L = bankTop(-1, z), R = bankTop(1, z);
+        if (L.y < horizon + 6) continue;
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(L.x, L.y - 60 * L.s); ctx.quadraticCurveTo(cx + g.wind * 22 * L.s, Math.min(L.y, R.y) - 26 * L.s, R.x, R.y - 60 * R.s); ctx.stroke();
         for (let k = 1; k < 12; k++) { const u = k / 12; const fx = L.x + (R.x - L.x) * u + Math.sin(u * Math.PI) * g.wind * 20 * L.s, fy = (L.y - 60 * L.s) * (1 - u) + (R.y - 60 * R.s) * u + Math.sin(u * Math.PI) * 30 * L.s + Math.sin(g.t * 6 + k) * (1 + Math.abs(g.wind) * 4) * L.s; ctx.fillStyle = ['#e74c3c', '#f1c40f', '#2ecc71', '#3498db', '#fd79a8'][k % 5]; const fs = 9 * L.s; ctx.beginPath(); ctx.moveTo(fx - fs / 2, fy); ctx.lineTo(fx + fs / 2, fy); ctx.lineTo(fx + g.wind * 7 * L.s, fy + fs * 1.25); ctx.fill(); }
@@ -575,8 +668,8 @@ export default function BoatRaceGame() {
         const z = 1 - Math.max(0, rel) / 135; const pr = proj(b.lane, Math.pow(z, 0.8));
         const bobY = waveH(b.lane * 2.2, b.d, g.t) * 6 * pr.s;
         ctx.save(); ctx.translate(pr.x, pr.y + bobY); ctx.rotate(b.spin * 0.4 + waveH(b.lane * 2.2 + 1, b.d, g.t) * 0.14);
-        ctx.fillStyle = b.hit ? '#888' : '#e74c3c'; ctx.beginPath(); ctx.ellipse(0, 0, 13 * pr.s, 9 * pr.s, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.fillRect(-13 * pr.s, -3 * pr.s, 26 * pr.s, 5 * pr.s);
+        ctx.fillStyle = b.hit ? '#888' : '#e74c3c'; ctx.beginPath(); ctx.ellipse(0, 0, 9 * pr.s, 6.4 * pr.s, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillRect(-9 * pr.s, -2.2 * pr.s, 18 * pr.s, 3.8 * pr.s);
         ctx.fillStyle = '#f1c40f'; const fw = Math.sin(g.t * 7 + b.d) * (2 + Math.abs(g.wind) * 5) * pr.s;
         ctx.beginPath(); ctx.moveTo(0, -26 * pr.s); ctx.lineTo((14 + g.wind * 8) * pr.s, -19 * pr.s + fw); ctx.lineTo(0, -12 * pr.s); ctx.fill();
         ctx.restore();
@@ -590,11 +683,11 @@ export default function BoatRaceGame() {
         const pulse = 1 + Math.sin(g.t * 4 + p.ph) * 0.12;
         ctx.fillStyle = 'rgba(255,215,90,.30)'; ctx.beginPath(); ctx.ellipse(pr.x, pr.y + 4, 30 * pr.s * pulse, 9 * pr.s, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pr.x, pr.y + 4, 34 * pr.s * pulse, 10 * pr.s, 0, 0, 7); ctx.stroke();
-        drawItemIcon(p.kind, pr.x, pr.y + bobY, Math.max(0.35, pr.s * 1.15) * pulse);
+        drawItemIcon(p.kind, pr.x, pr.y + bobY, Math.max(0.3, pr.s * 0.85) * pulse);
       }
       const finRel = GOAL - g.dist;
       if (finRel > -10 && finRel < 150) {
-        const z = 1 - Math.max(0, finRel) / 155; const L = proj(-0.95, Math.pow(z, 0.8)), R = proj(0.95, Math.pow(z, 0.8));
+        const z = 1 - Math.max(0, finRel) / 155; const L = bankTop(-1, Math.pow(z, 0.8)), R = bankTop(1, Math.pow(z, 0.8));
         ctx.fillStyle = '#8e44ad'; ctx.fillRect(L.x - 7 * L.s, L.y - 150 * L.s, 14 * L.s, 150 * L.s); ctx.fillRect(R.x - 7 * R.s, R.y - 150 * R.s, 14 * R.s, 150 * R.s);
         ctx.fillStyle = '#6c3483'; ctx.fillRect(L.x - 10 * L.s, L.y - 172 * L.s, (R.x - L.x) + 20 * L.s, 30 * L.s);
         ctx.fillStyle = '#ffd75a'; ctx.font = `bold ${Math.max(11, 21 * L.s)}px system-ui`; ctx.textAlign = 'center';
@@ -603,12 +696,12 @@ export default function BoatRaceGame() {
       const rivalStyle = [['#2471a3', '#5dade2', '#2471a3'], ['#1e8449', '#82e0aa', '#1e8449'], ['#935116', '#f5b041', '#935116']];
       const sorted = g.rivals.map((r: any, i: number) => ({ r, i })).sort((a: any, b: any) => b.r.d - a.r.d);
       for (const { r, i } of sorted) {
-        const rel = r.d - g.dist; const z = Math.max(0.06, Math.min(0.97, 0.80 - rel / 95));
+        const rel = r.d - g.dist; const z = Math.max(0.05, Math.min(0.96, 0.78 - rel / 115));
         const pr = proj(r.lane, z);
         const ph = ((g.t / g.beatInt) + r.ph) % 1;
         const rh = waveH(r.lane * 2.2, r.d, g.t), rp = Math.atan2(waveH(r.lane * 2.2, r.d + 6, g.t) - waveH(r.lane * 2.2, r.d - 6, g.t), 12);
         const rr = Math.atan2(waveH(r.lane * 2.2 + 1.4, r.d, g.t) - waveH(r.lane * 2.2 - 1.4, r.d, g.t), 2.8) * 0.5;
-        drawBoat(pr.x, pr.y, pr.s * 0.76, ph, rivalStyle[i][0], rivalStyle[i][1], rivalStyle[i][2], false, rr, rp, rh, '#7a4a21');
+        drawBoat(pr.x, pr.y, pr.s * 0.64, ph, rivalStyle[i][0], rivalStyle[i][1], rivalStyle[i][2], false, rr, rp, rh, '#7a4a21');
       }
       // player boat — buoyancy heave/pitch/roll + surge
       const pPr = proj(g.lane * 0.82, 0.84);
@@ -625,7 +718,8 @@ export default function BoatRaceGame() {
         }
       }
       const skin = SKINS[g.save.skin], outfit = OUTFITS[g.save.outfit], paddle = PADDLES[g.save.paddle];
-      drawBoat(pPr.x, pPr.y + g.surge * -7, pPr.s * 0.76 * zoom, rowPh, skin.hull, skin.trim, outfit.shirt, true, g.roll, g.pitch, g.heave, paddle.color);
+      const strokePh = (at: number) => { const e = (g.t - at) / 0.6; return e < 1 ? e : rowPh * 0.35; };
+      drawBoat(pPr.x, pPr.y + g.surge * -7, pPr.s * 0.76 * zoom, rowPh, skin.hull, skin.trim, outfit.shirt, true, g.roll, g.pitch, g.heave, paddle.color, { l: strokePh(g.strokeL), r: strokePh(g.strokeR) });
       for (const p of g.parts) { ctx.globalAlpha = Math.min(1, p.life * 1.8); ctx.fillStyle = p.c || '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r || 2.6, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
       // low-camera foreground water: big wave crests sweeping past the lens
@@ -649,6 +743,25 @@ export default function BoatRaceGame() {
         ctx.quadraticCurveTo(bx4 + dir * (50 + g.speed * 5) * g.ps, by4 - 26 * g.ps, bx4 + dir * (86 + g.speed * 7) * g.ps, by4 + 58 * g.ps);
         ctx.quadraticCurveTo(bx4 + dir * 30 * g.ps, by4 + 44 * g.ps, bx4, by4 + 30 * g.ps);
         ctx.fill();
+      }
+      // foreground bank edge occluding bottom corners (nearest elevated bank rushing past)
+      for (const side of [-1, 1]) {
+        const ex = side < 0 ? -10 : W + 10, ix = side < 0 ? W * 0.20 : W * 0.80;
+        const fg = ctx.createLinearGradient(0, H * 0.72, 0, H);
+        fg.addColorStop(0, '#8a5f30'); fg.addColorStop(0.5, '#6b4520'); fg.addColorStop(1, '#3d2812');
+        ctx.fillStyle = fg; ctx.beginPath();
+        ctx.moveTo(ex, H * 0.70); ctx.quadraticCurveTo(ix, H * 0.86, ix - side * W * 0.03, H + 6);
+        ctx.lineTo(ex, H + 6); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(60,38,16,.6)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        for (const f of [0.35, 0.62]) { ctx.beginPath();
+          ctx.moveTo(ex, H * (0.70 + f * 0.3)); ctx.quadraticCurveTo(ix - side * W * 0.02, H * (0.84 + f * 0.14), ix - side * W * 0.035, H + 4); ctx.stroke(); }
+        ctx.strokeStyle = '#4c7a36'; ctx.lineWidth = 15;
+        ctx.beginPath(); ctx.moveTo(ex, H * 0.695); ctx.quadraticCurveTo(ix, H * 0.855, ix - side * W * 0.03, H + 4); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,226,150,.6)'; ctx.lineWidth = 3.4;
+        ctx.beginPath(); ctx.moveTo(ex, H * 0.685); ctx.quadraticCurveTo(ix, H * 0.845, ix - side * W * 0.032, H); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(ix - side * W * 0.015, H * 0.90 + Math.sin(g.t * 3.4 + side) * 3);
+        ctx.quadraticCurveTo(ix - side * W * 0.05, H * 0.96, ix - side * W * 0.06, H + 2); ctx.stroke();
       }
       // depth-of-field foreground: blurred reeds/water at frame edges + bokeh
       ctx.save();
@@ -743,13 +856,10 @@ export default function BoatRaceGame() {
               </button>
             ))}
           </div>
-          <button className="boat-steer left" onPointerDown={() => steer(-1)}>◀</button>
-          <button className="boat-steer right" onPointerDown={() => steer(1)}>▶</button>
-          <button className="boat-row" onPointerDown={tap}>
-            <span className="boat-ring" style={{ transform: `scale(${0.55 + beatFrac() * 0.85})`, opacity: 0.35 + (1 - beatFrac()) * 0.65 }} />
-            လှော်!
-          </button>
-          <div className="boat-hint">ကွင်းဝိုင်း ထိချိန် နှိပ် · item ကောက်ပြီး သုံး</div>
+          <button className="boat-paddle left" onPointerDown={e => { e.preventDefault(); tapSide(-1); }}><span>🛶</span>ဘယ်လှော်</button>
+          <button className="boat-paddle right" onPointerDown={e => { e.preventDefault(); tapSide(1); }}><span>🛶</span>ညာလှော်</button>
+          <div className="boat-beatring"><span style={{ transform: `scale(${0.45 + beatFrac() * 0.75})`, opacity: 0.3 + (1 - beatFrac()) * 0.7 }} /></div>
+          <div className="boat-hint">ဘယ်/ညာ တစ်လှည့်စီ လှော် · နှစ်ဖက်လုံး တပြိုင်တည်း နှိပ်ရင် အရှိန်အပြင်း</div>
         </>
       )}
       {hud.phase === 'count' && <div className="boat-count">{hud.count > 0 ? hud.count : 'GO!'}</div>}
@@ -758,7 +868,9 @@ export default function BoatRaceGame() {
           <h1>🚣 လှေလှော်ပြိုင်ပွဲ</h1>
           <p>ကိုယ့်လှေ နောက်ကနေ ကပ်လိုက်ကြည့်ရမယ် — လှိုင်းပေါ် လှေယိမ်း၊ လေပြင်း၊ ရေစီးတွေကြားက ပန်းတိုင် <b>600m</b> ကို အရင် ရောက်အောင် လုပ်။</p>
           <ol>
-            <li>ကွင်းဝိုင်း ခလုတ်နဲ့ ထိချိန်မှာ <b>“လှော်!”</b> နှိပ် — PERFECT ဆို အရှိန် အတက်ဆုံး</li>
+            <li><b>ဘယ်လှော်</b> နှိပ်ရင် ဘယ်ဘက်လှော်သူတွေ လှော်ပြီး လှေ ဘယ်ဘက် ယိမ်းကွေ့မယ်၊ <b>ညာလှော်</b> ဆို ညာဘက်</li>
+            <li><b>နှစ်ဖက်လုံး တပြိုင်တည်း</b> နှိပ်ရင် တည့်တည့် အရှိန်အပြင်းဆုံး — စည်းချက်ကွင်း ထိချိန်ဆို PERFECT!</li>
+            <li>ဘယ်-ညာ <b>တစ်လှည့်စီ</b> လှော်ရင်လည်း ရှေ့တိုးတယ် (အနည်းငယ် ယိမ်းမယ်)</li>
             <li>ရေပေါ် မျောနေတဲ့ <b>item တွေ ကောက်</b> — လေအားမြှင့် / အားအင်သောက် / ရွှေဒင်္ဂါး / လှိုင်းကာ / ဗုံအားမြှင့်၊ အောက်ခလုတ်နဲ့ သုံး</li>
             <li><b>လေပြင်း</b>က လှေကို ဘေးတွန်းမယ်၊ <b>ရေစီးဇုန်</b>က အရှိန် တက်/ကျ စေမယ်</li>
             <li>ဗော်ယာနဲ့ ပြိုင်ဘက်လှေ <b>တိုက်မိရင်</b> အရှိန်ကျ + လှေယိမ်း — လှိုင်းကာနဲ့ ကာလို့ရ</li>
