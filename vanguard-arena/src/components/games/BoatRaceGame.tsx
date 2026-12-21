@@ -63,7 +63,7 @@ export default function BoatRaceGame() {
     camZoom: 1, camX: 0, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, current: '', px: 0, py: 0, ps: 1, wakeT: 0, splashBeat: -1,
     rivals: [8, 14, 20].map((d, i) => ({ d, lane: [-0.62, 0.05, 0.66][i], laneV: 0, pace: [0.96, 1.0, 1.03][i], ph: i * 2.1, bump: 0 })),
     buoys: Array.from({ length: 14 }, (_, i) => ({ d: 60 + i * 42, lane: [-0.45, 0.4, -0.1, 0.55][i % 4], hit: false, spin: 0, vx: 0 })),
-    pickups: [] as any[], parts: [] as any[], rings: [] as any[], wake: [] as any[], confetti: [] as any[],
+    pickups: [] as any[], parts: [] as any[], rings: [] as any[], wake: [] as any[], confetti: [] as any[], lens: [] as any[],
     result: 0, earned: 0, save,
   };
   G.current.save = save;
@@ -74,7 +74,7 @@ export default function BoatRaceGame() {
   };
   const start = () => {
     const g = G.current;
-    Object.assign(g, { phase: 'count', count: 3, countT: 0, dist: 0, speed: 0, combo: 0, stamina: 100, lane: 0, laneV: 0, beat: 0, time: 0, surge: 0, result: 0, earned: 0, confetti: [], parts: [], rings: [], wake: [], camZoom: 1, camX: 0, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, wind: 0, windTarget: 0.4, windT: 3, current: '', heave: 0, heaveV: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0 });
+    Object.assign(g, { phase: 'count', count: 3, countT: 0, dist: 0, speed: 0, combo: 0, stamina: 100, lane: 0, laneV: 0, beat: 0, time: 0, surge: 0, result: 0, earned: 0, confetti: [], parts: [], rings: [], wake: [], lens: [], camZoom: 1, camX: 0, inv: emptyInv(), fx: { wind: 0, shield: 0, drum: 0 }, wind: 0, windTarget: 0.4, windT: 3, current: '', heave: 0, heaveV: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0 });
     g.rivals = [6, 12, 18].map((d, i) => ({ d, lane: [-0.62, 0.05, 0.66][i], laneV: 0, pace: [0.95, 0.995, 1.025][i], ph: i * 2.1, bump: 0 }));
     g.buoys.forEach((b: any, i: number) => { b.d = 60 + i * 42; b.hit = false; b.spin = 0; b.vx = 0; });
     g.pickups = makePickups();
@@ -119,6 +119,9 @@ export default function BoatRaceGame() {
     const crowd = Array.from({ length: 300 }, () => ({ z: rnd(), side: rnd() < 0.5 ? -1 : 1, off: rnd(), c: ['#e74c3c', '#f1c40f', '#2ecc71', '#3498db', '#fd79a8', '#ecf0f1', '#e67e22'][Math.floor(rnd() * 7)], p: rnd() * 6.28 }));
     const streaks = Array.from({ length: 130 }, () => ({ x: rnd() * 2 - 1, z: rnd(), l: 0.5 + rnd() }));
     const palms = Array.from({ length: 26 }, (_, i) => ({ z: i / 26, side: i % 2 ? 1 : -1, s: 0.7 + rnd() * 0.7 }));
+    // riverbank village props, both banks, staggered so villages pass naturally
+    const VKINDS = ['house','toddy','banana','jetty','laundry','buffalo','stall','house','waving','toddy','house','banana'] as const;
+    const village = Array.from({ length: 44 }, (_, i) => ({ z: i / 44, side: i % 2 ? 1 : -1, kind: VKINDS[i % VKINDS.length], s: 0.85 + rnd() * 0.5, hue: Math.floor(rnd() * 5), p: rnd() * 6.28 }));
     const birds = Array.from({ length: 9 }, (_, i) => ({ x: rnd(), y: 0.05 + rnd() * 0.16, v: 0.008 + rnd() * 0.014, p: i }));
 
     const drawItemIcon = (k: ItemKey, x: number, y: number, s: number) => {
@@ -320,12 +323,14 @@ export default function BoatRaceGame() {
           g.splashBeat = beatIdx;
           for (const dir of [-1, 1]) for (let i = 0; i < 5; i++) {
             const oy = -58 + i * 26, spread = 34 + i * 7;
-            for (let k = 0; k < 3; k++) g.parts.push({
+            for (let k = 0; k < 6; k++) g.parts.push({
               x: g.px + dir * (spread + 52) * g.ps, y: g.py + (oy + 26) * g.ps,
-              vx: dir * (30 + Math.random() * 70) + g.wind * 26, vy: -70 - Math.random() * 110 - g.speed * 4,
-              life: 0.55 + Math.random() * 0.3, r: 2 + Math.random() * 2, c: '#eaf6ff',
+              vx: dir * (50 + Math.random() * 150) + g.wind * 30, vy: -110 - Math.random() * 190 - g.speed * 6,
+              life: 0.65 + Math.random() * 0.35, r: 2 + Math.random() * 2.8, c: '#eaf6ff',
             });
           }
+          // spray reaches the low camera: droplets land on the lens
+          if (g.speed > 5) for (let k = 0; k < 4; k++) g.lens.push({ x: 0.12 + Math.random() * 0.76, y: 0.45 + Math.random() * 0.5, r: 3 + Math.random() * 9, life: 1.6 + Math.random() * 1.6, vy: 0.012 + Math.random() * 0.05 });
           g.rings.push({ x: g.px, y: g.py + 62 * g.ps, r: 30 * g.ps, vr: 130, life: 0.9 });
         }
         // wake trail emission (rate by speed)
@@ -342,6 +347,8 @@ export default function BoatRaceGame() {
       g.surge = Math.max(0, g.surge - dt * 2.2); g.shake = Math.max(0, g.shake - dt * 2);
       // particles: gravity + air drag + wind advection
       g.parts = g.parts.filter((p: any) => (p.life -= dt) > 0);
+      g.lens = (g.lens || []).filter((d: any) => (d.life -= dt) > 0);
+      for (const d of g.lens) { d.y += d.vy * dt * (d.r / 7); d.x += g.wind * 0.008 * dt; }
       for (const p of g.parts) { p.vy += 540 * dt; p.vx *= Math.pow(0.25, dt); p.vx += g.wind * 30 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
       g.rings = g.rings.filter((r: any) => (r.life -= dt) > 0);
       for (const r of g.rings) r.r += r.vr * dt;
@@ -352,14 +359,14 @@ export default function BoatRaceGame() {
       setHud({ phase: g.phase, count: Math.max(0, g.count), dist: g.dist, speed: g.speed, combo: g.combo, stamina: g.stamina, pos, judge: g.t - g.judgeAt < 0.85 ? g.judge : '', judgeAt: g.judgeAt, coins: g.earned || 0, result: g.result, time: g.time, wind: g.wind, current: g.current, inv: { ...g.inv }, fx: fxTxt });
 
       // ---------- scene ----------
-      const horizon = H * 0.335, cx = W / 2;
+      const horizon = H * 0.205, cx = W / 2; // LOW camera near water level
       const shakeX = g.shake > 0 ? Math.sin(g.t * 55) * 5 * g.shake : 0;
       // cinematic camera: dolly-in on combo/surge/finish, pan lags behind lane
       const zoomTarget = g.phase === 'finish' ? 1.16 : 1 + Math.min(0.07, g.combo * 0.006) + g.surge * 0.035;
       g.camZoom += (zoomTarget - g.camZoom) * Math.min(1, dt * 2.4);
       g.camX += ((g.lane * -W * 0.045) - g.camX) * Math.min(1, dt * 1.8);
       ctx.save();
-      ctx.translate(cx + shakeX + g.camX, H * 0.62); ctx.scale(g.camZoom, g.camZoom); ctx.translate(-cx, -H * 0.62);
+      ctx.translate(cx + shakeX + g.camX, H * 0.78); ctx.scale(g.camZoom, g.camZoom); ctx.translate(-cx, -H * 0.78);
       let gr = ctx.createLinearGradient(0, 0, 0, horizon + 40);
       gr.addColorStop(0, '#2c1458'); gr.addColorStop(0.42, '#8e3a7d'); gr.addColorStop(0.72, '#e85d4f'); gr.addColorStop(1, '#ffc46b');
       ctx.fillStyle = gr; ctx.fillRect(-10, 0, W + 20, horizon + 42);
@@ -387,12 +394,108 @@ export default function BoatRaceGame() {
       ctx.lineTo(W, horizon); ctx.fill();
       ctx.fillStyle = '#5d2f52'; ctx.fillRect(0, horizon - 8, W, 14);
       gr = ctx.createLinearGradient(0, horizon, 0, H);
-      gr.addColorStop(0, '#f2a65a'); gr.addColorStop(0.25, '#c95f63'); gr.addColorStop(0.6, '#5b4a8a'); gr.addColorStop(1, '#27356e');
+      gr.addColorStop(0, '#e8906a'); gr.addColorStop(0.18, '#9a5f7d'); gr.addColorStop(0.5, '#3d548c'); gr.addColorStop(1, '#1d3468');
       ctx.fillStyle = gr; ctx.fillRect(-10, horizon, W + 20, H - horizon);
       ctx.fillStyle = 'rgba(255,205,110,.22)';
       for (let i = 0; i < 26; i++) { const yy = horizon + 8 + i * ((H - horizon) / 26); const ww = 10 + i * 2.6 + Math.sin(g.t * 3 + i * 2) * 8; ctx.fillRect(sunX - ww / 2 + Math.sin(g.t * 2 + i) * 5, yy, ww, 3.2); }
-      const proj = (lane: number, z: number) => ({ x: cx + lane * (W * 0.07 + z * W * 0.60), y: horizon + Math.pow(z, 1.65) * (H - horizon), s: 0.14 + Math.pow(z, 1.5) * 1.25 });
+      const proj = (lane: number, z: number) => ({ x: cx + lane * (W * 0.045 + Math.pow(z, 1.35) * W * 0.66), y: horizon + Math.pow(z, 2.05) * (H - horizon), s: 0.10 + Math.pow(z, 1.7) * 1.85 });
       const scrollZ = (g.scroll % 30) / 30;
+      const ROOFS = ['#8a4a2b','#6d3b8a','#2e6b8a','#a03a2e','#3f6b35'];
+      const drawVillage = (kind: string, x: number, y: number, sc: number, side: number, hue: number, ph: number) => {
+        ctx.save(); ctx.translate(x, y); ctx.scale(side * sc, sc);
+        // water reflection
+        ctx.globalAlpha = 0.16; ctx.fillStyle = '#1d2b55';
+        ctx.beginPath(); ctx.ellipse(0, 10, 34, 7, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+        if (kind === 'house' || kind === 'stall') {
+          // stilt house / market stall
+          ctx.strokeStyle = '#4a3319'; ctx.lineWidth = 3;
+          for (const lx of [-20,-7,7,20]) { ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx * 1.12, 20); ctx.stroke(); }
+          const wg = ctx.createLinearGradient(0,-46,0,0); wg.addColorStop(0,'#c9a06a'); wg.addColorStop(1,'#8a6538');
+          ctx.fillStyle = wg; ctx.fillRect(-27, -44, 54, 44);
+          ctx.strokeStyle = 'rgba(90,55,20,.5)'; ctx.lineWidth = 1.4;
+          for (let i=1;i<5;i++){ ctx.beginPath(); ctx.moveTo(-27,-44+i*9); ctx.lineTo(27,-44+i*9); ctx.stroke(); }
+          ctx.fillStyle = '#3a2410'; ctx.fillRect(-8,-32,16,32); // door
+          ctx.fillStyle = '#ffe9a8'; ctx.fillRect(12,-36,11,11); ctx.fillRect(-23,-36,11,11); // warm windows
+          ctx.strokeStyle = '#5d3a17'; ctx.lineWidth = 2; ctx.strokeRect(12,-36,11,11); ctx.strokeRect(-23,-36,11,11);
+          const rg = ctx.createLinearGradient(0,-78,0,-42); rg.addColorStop(0,ROOFS[hue]); rg.addColorStop(1,'#3a2410');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(-36,-42); ctx.lineTo(0,-76); ctx.lineTo(36,-42); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,205,130,.8)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(0,-76); ctx.lineTo(36,-42); ctx.stroke();
+          if (kind === 'stall') {
+            ctx.fillStyle = ['#e74c3c','#f1c40f','#2ecc71','#fd79a8'][hue % 4];
+            for (let i=0;i<6;i++){ ctx.beginPath(); ctx.moveTo(-34+i*12,-40); ctx.lineTo(-28+i*12,-40); ctx.lineTo(-31+i*12,-28); ctx.fill(); } // awning scallops
+            for (let i=0;i<8;i++){ ctx.fillStyle = ['#f39c12','#e74c3c','#2ecc71','#f1c40f'][i%4]; ctx.beginPath(); ctx.arc(-22+i*6.4,-16+((i*7)%3)*3,3.4,0,7); ctx.fill(); } // produce
+          }
+        } else if (kind === 'toddy') {
+          const sway = g.wind * 7 + Math.sin(g.t * 1.4 + ph) * 2;
+          ctx.strokeStyle = '#5d4020'; ctx.lineWidth = 6; ctx.lineCap='round';
+          ctx.beginPath(); ctx.moveTo(0, 16); ctx.quadraticCurveTo(6, -50, 12 + sway, -104); ctx.stroke();
+          ctx.strokeStyle = 'rgba(60,40,15,.6)'; ctx.lineWidth = 1.6;
+          for (let i=0;i<7;i++){ ctx.beginPath(); ctx.moveTo(-2+i*1.6, 6-i*15); ctx.lineTo(5+i*1.6, 2-i*15); ctx.stroke(); }
+          ctx.fillStyle = '#7a4a21'; ctx.beginPath(); ctx.ellipse(8+sway,-92,5,8,0.4,0,7); ctx.ellipse(18+sway,-90,5,8,-0.4,0,7); ctx.fill(); // toddy pots
+          ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 4;
+          for (let k=0;k<9;k++){ const a=-2.7+k*0.36; ctx.beginPath(); ctx.moveTo(12+sway,-104);
+            ctx.quadraticCurveTo(12+sway+Math.cos(a)*34, -104+Math.sin(a)*26-12, 12+sway+Math.cos(a)*54+g.wind*12, -104+Math.sin(a)*40+16); ctx.stroke(); }
+        } else if (kind === 'banana') {
+          ctx.fillStyle = '#4e7a2e'; ctx.fillRect(-3,-34,6,50);
+          for (let k=0;k<7;k++){ const a=-2.8+k*0.46, sway=g.wind*8+Math.sin(g.t*1.8+ph+k)*2.5;
+            ctx.fillStyle = k%2?'#43a047':'#66bb4a';
+            ctx.save(); ctx.translate(0,-34); ctx.rotate(a+1.35);
+            ctx.beginPath(); ctx.ellipse(26+sway*0.3,0,28,7.5,0.25,0,7); ctx.fill(); ctx.restore(); }
+          ctx.fillStyle = '#f1c40f'; for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(6,-26+i*4,2.6,0,7); ctx.fill(); } // banana bunch
+        } else if (kind === 'jetty') {
+          ctx.fillStyle = '#7a5a33'; ctx.fillRect(-6,-8,52,6);
+          ctx.strokeStyle='rgba(60,40,15,.55)'; ctx.lineWidth=1.4;
+          for(let i=0;i<6;i++){ ctx.beginPath(); ctx.moveTo(2+i*8,-8); ctx.lineTo(2+i*8,-2); ctx.stroke(); }
+          ctx.strokeStyle='#4a3319'; ctx.lineWidth=3.4;
+          for (const lx of [2,20,40]){ ctx.beginPath(); ctx.moveTo(lx,-2); ctx.lineTo(lx,18); ctx.stroke(); }
+          // moored small boat bobbing
+          const bob = Math.sin(g.t*2.2+ph)*2.2;
+          ctx.fillStyle='#8a4a2b'; ctx.beginPath(); ctx.moveTo(16,8+bob); ctx.quadraticCurveTo(34,15+bob,52,7+bob); ctx.quadraticCurveTo(36,11+bob,18,12+bob); ctx.fill();
+          ctx.strokeStyle='#5d3a17'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(44,-2); ctx.quadraticCurveTo(40,4+bob,46,8+bob); ctx.stroke();
+          // fisher with rod
+          ctx.fillStyle='#2471a3'; ctx.beginPath(); ctx.ellipse(8,-20,5.5,8,0,0,7); ctx.fill();
+          ctx.fillStyle='#c98a5a'; ctx.beginPath(); ctx.arc(8,-31,4.4,0,7); ctx.fill();
+          ctx.fillStyle='#d9b96a'; ctx.beginPath(); ctx.ellipse(8,-34,8,2.6,0,0,7); ctx.fill();
+          ctx.strokeStyle='#3a2410'; ctx.lineWidth=1.8; ctx.beginPath(); ctx.moveTo(12,-24); ctx.lineTo(38,-38); ctx.stroke();
+          ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(38,-38); ctx.lineTo(38,10+bob); ctx.stroke();
+        } else if (kind === 'laundry') {
+          ctx.strokeStyle='#4a3319'; ctx.lineWidth=3.4;
+          ctx.beginPath(); ctx.moveTo(-30,14); ctx.lineTo(-30,-44); ctx.moveTo(30,14); ctx.lineTo(30,-44); ctx.stroke();
+          ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=1.6;
+          ctx.beginPath(); ctx.moveTo(-30,-42); ctx.quadraticCurveTo(0,-34+g.wind*4,30,-42); ctx.stroke();
+          const cols=['#e74c3c','#3498db','#f1c40f','#2ecc71','#fd79a8'];
+          for(let i=0;i<5;i++){ const cx2=-24+i*12, fl=Math.sin(g.t*3.4+ph+i*1.3)*(2+Math.abs(g.wind)*5);
+            ctx.fillStyle=cols[(i+hue)%5]; ctx.beginPath();
+            ctx.moveTo(cx2-5,-40+Math.abs(i-2)*-1.4); ctx.lineTo(cx2+5,-40+Math.abs(i-2)*-1.4);
+            ctx.quadraticCurveTo(cx2+5+g.wind*7,-24, cx2+fl,-18); ctx.quadraticCurveTo(cx2-5+g.wind*5,-24,cx2-5,-40); ctx.fill(); }
+        } else if (kind === 'buffalo') {
+          const graze = Math.sin(g.t*0.7+ph)*0.14;
+          ctx.strokeStyle='#3d2c22'; ctx.lineWidth=5; ctx.lineCap='round';
+          for (const lx of [-16,-8,12,20]){ ctx.beginPath(); ctx.moveTo(lx,-16); ctx.lineTo(lx,10); ctx.stroke(); }
+          const bgd=ctx.createLinearGradient(0,-44,0,-12); bgd.addColorStop(0,'#6d5240'); bgd.addColorStop(1,'#3d2c22');
+          ctx.fillStyle=bgd; ctx.beginPath(); ctx.ellipse(2,-30,27,15,0,0,7); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(-14,-42,10,7,0,0,7); ctx.fill(); // hump
+          ctx.save(); ctx.translate(28,-34); ctx.rotate(0.5+graze);
+          ctx.fillStyle='#54402f'; ctx.beginPath(); ctx.ellipse(8,4,11,7,0.5,0,7); ctx.fill();
+          ctx.strokeStyle='#d9cbb0'; ctx.lineWidth=3.4;
+          ctx.beginPath(); ctx.arc(2,-2,9,2.6,5.4); ctx.stroke();
+          ctx.beginPath(); ctx.arc(12,-4,8,3.4,6.1); ctx.stroke(); ctx.restore();
+          ctx.strokeStyle='#3d2c22'; ctx.lineWidth=3;
+          const sw=Math.sin(g.t*2.6+ph)*7;
+          ctx.beginPath(); ctx.moveTo(-24,-38); ctx.quadraticCurveTo(-32,-22+sw,-28,-6+sw); ctx.stroke(); // tail
+        } else { // waving villagers
+          for(let i=0;i<3;i++){ const vx=-18+i*18, bob=Math.abs(Math.sin(g.t*4.6+ph+i))*3;
+            ctx.fillStyle=['#e74c3c','#f1c40f','#2ecc71'][(i+hue)%3];
+            ctx.beginPath(); ctx.ellipse(vx,-14-bob,6,9.5,0,0,7); ctx.fill();
+            ctx.fillStyle='#c98a5a'; ctx.beginPath(); ctx.arc(vx,-28-bob,4.8,0,7); ctx.fill();
+            ctx.fillStyle='#241407'; ctx.beginPath(); ctx.arc(vx,-30-bob,4.6,Math.PI,0); ctx.fill();
+            const wa=Math.sin(g.t*7+ph+i*1.6)*0.7;
+            ctx.strokeStyle='#c98a5a'; ctx.lineWidth=3.4; ctx.lineCap='round';
+            ctx.beginPath(); ctx.moveTo(vx+5,-20-bob); ctx.lineTo(vx+12,-32-bob+wa*6); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(vx-5,-20-bob); ctx.lineTo(vx-10,-10-bob); ctx.stroke(); }
+        }
+        ctx.restore();
+      };
       // current zone tint + swirls
       for (const c of CURRENTS) {
         const rel0 = c.from - g.dist, rel1 = c.to - g.dist;
@@ -411,15 +514,20 @@ export default function BoatRaceGame() {
       for (const side of [-1, 1]) {
         const bg2 = ctx.createLinearGradient(0, horizon, 0, H); bg2.addColorStop(0, '#6d8a3f'); bg2.addColorStop(0.5, '#3f6b35'); bg2.addColorStop(1, '#274a26'); ctx.fillStyle = bg2;
         ctx.beginPath();
-        const a = proj(side * 1.16, 0), b = proj(side * 1.16, 1);
+        const a = proj(side * 1.04, 0), b = proj(side * 1.04, 1);
         ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(side < 0 ? -20 : W + 20, H); ctx.lineTo(side < 0 ? -20 : W + 20, horizon - 4); ctx.fill();
         ctx.fillStyle = 'rgba(255,220,150,.5)';
-        ctx.beginPath(); const a2 = proj(side * 1.10, 0), b2 = proj(side * 1.10, 1);
+        ctx.beginPath(); const a2 = proj(side * 0.98, 0), b2 = proj(side * 0.98, 1);
         ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(a2.x, a2.y); ctx.fill();
+      }
+      for (const v of [...village].sort((a,b)=>a.z-b.z)) {
+        const z = (v.z + scrollZ * 0.55) % 1; const pr = proj(v.side * 1.17, z);
+        if (pr.y < horizon + 3) continue;
+        drawVillage(v.kind, pr.x, pr.y, Math.max(0.2, pr.s * 1.45) * v.s, v.side, v.hue, v.p);
       }
       const items = [...crowd.map(c => ({ ...c, kind: 'c' })), ...palms.map(p => ({ z: p.z, side: p.side, off: 0.35, c: '', p: p.s, kind: 'p' }))].sort((a, b) => a.z - b.z);
       for (const it of items) {
-        const z = (it.z + scrollZ * 0.55) % 1; const pr = proj(it.side * (1.22 + it.off * 0.4), z);
+        const z = (it.z + scrollZ * 0.55) % 1; const pr = proj(it.side * (1.36 + it.off * 0.4), z);
         if (pr.y < horizon + 4) continue;
         if (it.kind === 'p') {
           const hgt = 46 * pr.s * it.p, sway = g.wind * 9 * pr.s + Math.sin(g.t * 1.6 + pr.x) * 2 * pr.s;
@@ -432,9 +540,9 @@ export default function BoatRaceGame() {
           ctx.fillRect(pr.x - 3.4 * pr.s, pr.y - 5 * pr.s - bobC, 6.8 * pr.s, 8 * pr.s);
         }
       }
-      for (let i = 0; i < 22; i++) { const z = ((i / 22) + scrollZ * 0.55) % 1; for (const side of [-1, 1]) { const pr = proj(side * (1.42 + (i % 3) * 0.16), z); if (pr.y < horizon + 6) continue; ctx.fillStyle = i % 2 ? '#2c5527' : '#35682e'; ctx.beginPath(); ctx.arc(pr.x, pr.y - 16 * pr.s, 20 * pr.s, 0, 7); ctx.arc(pr.x + 14 * pr.s, pr.y - 8 * pr.s, 14 * pr.s, 0, 7); ctx.fill(); ctx.fillStyle = '#4a3319'; ctx.fillRect(pr.x - 2 * pr.s, pr.y - 8 * pr.s, 4 * pr.s, 10 * pr.s); } }
+      for (let i = 0; i < 22; i++) { const z = ((i / 22) + scrollZ * 0.55) % 1; for (const side of [-1, 1]) { const pr = proj(side * (1.30 + (i % 3) * 0.14), z); if (pr.y < horizon + 6) continue; ctx.fillStyle = i % 2 ? '#2c5527' : '#35682e'; ctx.beginPath(); ctx.arc(pr.x, pr.y - 16 * pr.s, 20 * pr.s, 0, 7); ctx.arc(pr.x + 14 * pr.s, pr.y - 8 * pr.s, 14 * pr.s, 0, 7); ctx.fill(); ctx.fillStyle = '#4a3319'; ctx.fillRect(pr.x - 2 * pr.s, pr.y - 8 * pr.s, 4 * pr.s, 10 * pr.s); } }
       for (let i = 0; i < 5; i++) {
-        const z = ((i / 5) + scrollZ * 0.55) % 1; const L = proj(-1.24, z), R = proj(1.24, z);
+        const z = ((i / 5) + scrollZ * 0.55) % 1; const L = proj(-1.08, z), R = proj(1.08, z);
         if (L.y < horizon + 30) continue;
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(L.x, L.y - 60 * L.s); ctx.quadraticCurveTo(cx + g.wind * 22 * L.s, Math.min(L.y, R.y) - 26 * L.s, R.x, R.y - 60 * R.s); ctx.stroke();
@@ -495,15 +603,15 @@ export default function BoatRaceGame() {
       const rivalStyle = [['#2471a3', '#5dade2', '#2471a3'], ['#1e8449', '#82e0aa', '#1e8449'], ['#935116', '#f5b041', '#935116']];
       const sorted = g.rivals.map((r: any, i: number) => ({ r, i })).sort((a: any, b: any) => b.r.d - a.r.d);
       for (const { r, i } of sorted) {
-        const rel = r.d - g.dist; const z = Math.max(0.06, Math.min(0.97, 0.78 - rel / 90));
+        const rel = r.d - g.dist; const z = Math.max(0.06, Math.min(0.97, 0.80 - rel / 95));
         const pr = proj(r.lane, z);
         const ph = ((g.t / g.beatInt) + r.ph) % 1;
         const rh = waveH(r.lane * 2.2, r.d, g.t), rp = Math.atan2(waveH(r.lane * 2.2, r.d + 6, g.t) - waveH(r.lane * 2.2, r.d - 6, g.t), 12);
         const rr = Math.atan2(waveH(r.lane * 2.2 + 1.4, r.d, g.t) - waveH(r.lane * 2.2 - 1.4, r.d, g.t), 2.8) * 0.5;
-        drawBoat(pr.x, pr.y, pr.s * 0.92, ph, rivalStyle[i][0], rivalStyle[i][1], rivalStyle[i][2], false, rr, rp, rh, '#7a4a21');
+        drawBoat(pr.x, pr.y, pr.s * 0.76, ph, rivalStyle[i][0], rivalStyle[i][1], rivalStyle[i][2], false, rr, rp, rh, '#7a4a21');
       }
       // player boat — buoyancy heave/pitch/roll + surge
-      const pPr = proj(g.lane * 0.82, 0.79);
+      const pPr = proj(g.lane * 0.82, 0.84);
       g.px = pPr.x; g.py = pPr.y; g.ps = pPr.s;
       const zoom = g.phase === 'finish' ? 1.22 : 1;
       const rowPh = g.phase === 'race' || g.phase === 'count' ? (g.beat / g.beatInt) % 1 : (g.t * 0.55) % 1;
@@ -517,9 +625,31 @@ export default function BoatRaceGame() {
         }
       }
       const skin = SKINS[g.save.skin], outfit = OUTFITS[g.save.outfit], paddle = PADDLES[g.save.paddle];
-      drawBoat(pPr.x, pPr.y + g.surge * -7, pPr.s * 0.98 * zoom, rowPh, skin.hull, skin.trim, outfit.shirt, true, g.roll, g.pitch, g.heave, paddle.color);
+      drawBoat(pPr.x, pPr.y + g.surge * -7, pPr.s * 0.76 * zoom, rowPh, skin.hull, skin.trim, outfit.shirt, true, g.roll, g.pitch, g.heave, paddle.color);
       for (const p of g.parts) { ctx.globalAlpha = Math.min(1, p.life * 1.8); ctx.fillStyle = p.c || '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r || 2.6, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
+      // low-camera foreground water: big wave crests sweeping past the lens
+      for (let i = 0; i < 4; i++) {
+        const wz = ((i / 4) + scrollZ * 1.9) % 1;
+        const wy = horizon + Math.pow(0.72 + wz * 0.3, 2.05) * (H - horizon);
+        ctx.strokeStyle = `rgba(255,255,255,${0.10 + wz * 0.30})`; ctx.lineWidth = 2 + wz * 7; ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let xx = -20; xx <= W + 20; xx += 26) {
+          const yy = wy + Math.sin(xx * 0.02 + g.t * 3.2 + i * 2.1) * (3 + wz * 9) + waveH(xx / 90, g.dist + i * 3, g.t) * 5 * wz;
+          if (xx === -20) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+      }
+      // bow spray sheets either side of the hull at speed
+      if (g.speed > 6) for (const dir of [-1, 1]) {
+        ctx.fillStyle = 'rgba(240,250,255,.34)';
+        ctx.beginPath();
+        const bx4 = g.px + dir * 66 * g.ps, by4 = g.py - 96 * g.ps;
+        ctx.moveTo(bx4, by4);
+        ctx.quadraticCurveTo(bx4 + dir * (50 + g.speed * 5) * g.ps, by4 - 26 * g.ps, bx4 + dir * (86 + g.speed * 7) * g.ps, by4 + 58 * g.ps);
+        ctx.quadraticCurveTo(bx4 + dir * 30 * g.ps, by4 + 44 * g.ps, bx4, by4 + 30 * g.ps);
+        ctx.fill();
+      }
       // depth-of-field foreground: blurred reeds/water at frame edges + bokeh
       ctx.save();
       ctx.fillStyle = 'rgba(24,52,34,.38)';
@@ -555,6 +685,17 @@ export default function BoatRaceGame() {
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
       for (const c of g.confetti) { c.y += c.vy * dt; c.x += c.vx * dt + g.wind * 46 * dt + Math.sin(g.t * 4 + c.r) * 1.4; c.r += dt * 5; ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.fillStyle = c.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore(); }
       ctx.restore();
+      // water droplets on the camera lens (screen space, refracting highlights)
+      for (const d of (g.lens || [])) {
+        const dx = d.x * W, dy = d.y * H, a = Math.min(0.85, d.life * 0.6);
+        const dg = ctx.createRadialGradient(dx - d.r * 0.35, dy - d.r * 0.4, 1, dx, dy, d.r);
+        dg.addColorStop(0, `rgba(255,255,255,${0.75 * a})`); dg.addColorStop(0.45, `rgba(190,225,255,${0.28 * a})`); dg.addColorStop(1, `rgba(120,170,230,${0.10 * a})`);
+        ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(dx, dy, d.r, 0, 7); ctx.fill();
+        ctx.strokeStyle = `rgba(255,255,255,${0.5 * a})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(dx, dy, d.r * 0.92, Math.PI * 0.9, Math.PI * 1.7); ctx.stroke();
+        ctx.fillStyle = `rgba(255,255,255,${0.9 * a})`;
+        ctx.beginPath(); ctx.arc(dx - d.r * 0.38, dy - d.r * 0.42, Math.max(1, d.r * 0.18), 0, 7); ctx.fill();
+      }
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('keydown', key); };
