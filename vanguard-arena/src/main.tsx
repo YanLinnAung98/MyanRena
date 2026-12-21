@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import LanternLaunchGame from './components/games/LanternLaunchGame.tsx';
+import BoatRaceGame from './components/games/BoatRaceGame.tsx';
 import './index.css';
 import { initPwa } from './lib/pwa.ts';
 import { soundEngine } from './utils/sound.ts';
@@ -16,6 +17,6 @@ if (typeof window !== 'undefined') {
 
 initPwa();
 
-const launchPreview = new URLSearchParams(location.search).get('launch');
+const params = new URLSearchParams(location.search);
 createRoot(document.getElementById('root')!).render(
-  launchPreview ? <LanternLaunchGame /> : <App />);
+  params.get('boat') ? <BoatRaceGame /> : params.get('launch') ? <LanternLaunchGame /> : <App />);
