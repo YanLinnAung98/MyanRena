@@ -155,6 +155,11 @@ export default function BoatRaceGame() {
 
     const drawBoat = (x: number, y: number, s: number, ph: number, hull: string, trim: string, shirt: string, isPlayer: boolean, rock: number, pitch: number, heave: number, paddle: string, strokes?: { l: number; r: number }) => {
       const g = G.current;
+      // bow leader funny motivating dance: bigger on PERFECT / combo / drum boost
+      const perfectFresh = isPlayer && g.judge === 'PERFECT!' && g.t - g.judgeAt < 1.4;
+      const danceBig = isPlayer && (perfectFresh || g.combo >= 4 || g.fx.drum > 0);
+      const danceAmp = isPlayer ? (danceBig ? 1.7 : 1) : 0.55;
+      const danceT = g.t * (danceBig ? 7.2 : 5.2) + (isPlayer ? 0 : x * 0.05);
       // ---- true stroke cycle: catch(0-.12) pull(.12-.45) exit(.45-.58) recovery(.58-1)
       const stroke = (p: number) => {
         p = ((p % 1) + 1) % 1;
@@ -388,6 +393,11 @@ export default function BoatRaceGame() {
         ctx.beginPath(); ctx.moveTo(-dir * 6, -16); ctx.quadraticCurveTo(-dir * 11.5, -9 + fl, -dir * 9, -1 + fl); ctx.stroke();
         ctx.fillStyle = '#d99a68'; ctx.beginPath(); ctx.arc(dir * 6.9, -12.6, 2.4, 0, 7); ctx.arc(-dir * 6.9, -12.6, 2.2, 0, 7); ctx.fill();
         ctx.fillStyle = 'rgba(255,150,130,.45)'; ctx.beginPath(); ctx.arc(dir * 5.2, -10, 2.4, 0, 7); ctx.fill();
+        if (isPlayer && danceBig) { // rowers grin / laugh at the leader's dance
+          ctx.strokeStyle = '#5d2c12'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(dir * 4.6, -11.2, 2.7, dir > 0 ? 0.25 : Math.PI - 1.15, dir > 0 ? 1.35 : Math.PI - 0.1); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,120,110,.65)'; ctx.beginPath(); ctx.arc(dir * 5.6, -9.4, 2.6, 0, 7); ctx.fill();
+        }
         // warm rim light down sun side of head+torso
         ctx.strokeStyle = 'rgba(255,210,140,.95)'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(0, -13.5, 7.1, -1.15, 0.35); ctx.stroke();
@@ -401,7 +411,12 @@ export default function BoatRaceGame() {
       ctx.fillStyle = '#a5763f'; ctx.fillRect(-15, -84, 30, 2);
       ctx.strokeStyle = '#4a2a0e'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(-12, -77); ctx.lineTo(-12, -68); ctx.moveTo(12, -77); ctx.lineTo(12, -68); ctx.stroke();
-      ctx.fillStyle = 'rgba(10,6,20,.4)'; ctx.beginPath(); ctx.ellipse(3, -82, 15, 5, 0.2, 0, 7); ctx.fill(); // cast shadow on platform
+      ctx.fillStyle = 'rgba(10,6,20,.4)'; ctx.beginPath(); ctx.ellipse(3, -82, 15, 5, 0.2, 0, 7); ctx.fill(); // cast shadow on platform (stays grounded = balance)
+      // --- funny dance transform: hip sway + small jumps + counter-lean, feet stay near platform
+      const hipSway = Math.sin(danceT) * 3.4 * danceAmp;
+      const jump = -Math.abs(Math.sin(danceT * 0.5)) * (danceBig ? 7.5 : 3.2) * (isPlayer ? 1 : 0.5);
+      const squashD = 1 - Math.max(0, Math.sin(danceT)) * 0.045 * danceAmp;
+      ctx.save(); ctx.translate(hipSway, -84 + jump); ctx.rotate(Math.sin(danceT) * 0.085 * danceAmp); ctx.scale(2 - squashD > 1.05 ? 1.05 : 2 - squashD, squashD); ctx.translate(0, 84);
       for (const ld of [-1, 1]) { const lg2 = ctx.createLinearGradient(ld * 2, -88, ld * 13, -80);
         lg2.addColorStop(0, '#a569bd'); lg2.addColorStop(1, '#4a235a'); ctx.fillStyle = lg2;
         ctx.beginPath(); ctx.ellipse(ld * 8, -84.5, 7.4, 4.4, ld * 0.45, 0, 7); ctx.fill(); } // crossed legs
@@ -419,24 +434,91 @@ export default function BoatRaceGame() {
       ctx.strokeStyle = 'rgba(255,210,140,.95)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, -105, 8.2, -1.15, 0.35); ctx.stroke();
       ctx.fillStyle = '#1e0f04'; ctx.beginPath(); ctx.arc(0, -108.4, 6.7, Math.PI, 0); ctx.fill();
       ctx.fillStyle = '#f1c40f'; ctx.fillRect(-6.7, -109.5, 13.4, 2.8);
+      // funny faces cycle: grin -> wink+tongue -> wide shout -> raised-brow laugh
+      const faceMode = Math.floor(g.t / 1.15) % 4;
       const blink = (g.t % 3.4) > 3.28;
+      ctx.strokeStyle = '#1e0f04'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      const browY = faceMode === 3 ? -108.6 : -107.4;
+      ctx.beginPath(); ctx.moveTo(-4.8, browY); ctx.quadraticCurveTo(-3, browY - 1.6, -1.2, browY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(1.2, browY); ctx.quadraticCurveTo(3, browY - 1.6, 4.8, browY); ctx.stroke();
       ctx.fillStyle = '#1e0f04';
-      if (blink) { ctx.fillRect(-4.6, -104.6, 3.4, 1.2); ctx.fillRect(1.4, -104.6, 3.4, 1.2); }
-      else { ctx.beginPath(); ctx.arc(-3, -104, 1.5, 0, 7); ctx.arc(3, -104, 1.5, 0, 7); ctx.fill();
+      if (blink || faceMode === 3) { // happy closed-arc eyes when laughing
+        ctx.beginPath(); ctx.arc(-3, -103.6, 1.9, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+        ctx.beginPath(); ctx.arc(3, -103.6, 1.9, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      } else if (faceMode === 1) { // wink
+        ctx.beginPath(); ctx.moveTo(-4.7, -104); ctx.quadraticCurveTo(-3, -102.8, -1.3, -104); ctx.stroke();
+        ctx.beginPath(); ctx.arc(3, -104, 1.6, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(3.5, -104.6, 0.55, 0, 7); ctx.fill();
+      } else { ctx.beginPath(); ctx.arc(-3, -104, faceMode === 2 ? 1.9 : 1.5, 0, 7); ctx.arc(3, -104, faceMode === 2 ? 1.9 : 1.5, 0, 7); ctx.fill();
              ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-2.5, -104.6, 0.55, 0, 7); ctx.arc(3.5, -104.6, 0.55, 0, 7); ctx.fill(); }
-      ctx.fillStyle = 'rgba(255,140,120,.6)'; ctx.beginPath(); ctx.arc(-5.2, -101, 2.2, 0, 7); ctx.arc(5.2, -101, 2.2, 0, 7); ctx.fill();
-      ctx.fillStyle = '#7a2e1d'; const mouthOpen = 1 + Math.max(0, Math.sin(ph * Math.PI * 2)) * 2.2;
-      ctx.beginPath(); ctx.ellipse(0, -100.2, 2.1, mouthOpen, 0, 0, 7); ctx.fill();
-      // drum barrel with rope lacing
+      ctx.fillStyle = 'rgba(255,140,120,.65)'; ctx.beginPath(); ctx.arc(-5.4, -100.6, 2.4, 0, 7); ctx.arc(5.4, -100.6, 2.4, 0, 7); ctx.fill();
+      if (faceMode === 1) { // tongue-out grin
+        ctx.strokeStyle = '#7a2e1d'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, -101.4, 3.4, 0.15, Math.PI - 0.15); ctx.stroke();
+        ctx.fillStyle = '#e56b7a'; ctx.beginPath(); ctx.ellipse(1.4, -98.2, 1.7, 2.4, 0.25, 0, 7); ctx.fill();
+      } else if (faceMode === 2) { // big shout O mouth
+        ctx.fillStyle = '#7a2e1d'; ctx.beginPath(); ctx.ellipse(0, -99.8, 2.9, 3.6, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#e56b7a'; ctx.beginPath(); ctx.ellipse(0, -97.8, 1.8, 1.3, 0, 0, 7); ctx.fill();
+      } else { // wide toothy grin
+        ctx.fillStyle = '#7a2e1d'; ctx.beginPath(); ctx.ellipse(0, -100.4, 3.6, 2.5, 0, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = '#fff8e6'; ctx.fillRect(-3.1, -100.4, 6.2, 1.7);
+        ctx.strokeStyle = 'rgba(122,46,29,.7)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(-1, -100.4); ctx.lineTo(-1, -98.8); ctx.moveTo(1, -100.4); ctx.lineTo(1, -98.8); ctx.stroke();
+      }
+      ctx.restore();
+      // drum barrel with rope lacing (drum stays planted while leader dances around it)
       const drg = ctx.createLinearGradient(-14, 0, 14, 0); drg.addColorStop(0, '#5d3410'); drg.addColorStop(0.5, '#a5632a'); drg.addColorStop(1, '#3d2008');
       ctx.fillStyle = drg; ctx.beginPath(); ctx.ellipse(0, -74, 14, 8.5, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#f5e6c8'; ctx.beginPath(); ctx.ellipse(0, -79, 14, 6.4, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(122,74,33,.85)'; ctx.lineWidth = 1.5;
       for (let i2 = -3; i2 <= 3; i2++) { ctx.beginPath(); ctx.moveTo(i2 * 4, -84); ctx.lineTo(i2 * 4 + 3, -69); ctx.stroke(); ctx.beginPath(); ctx.moveTo(i2 * 4 + 3, -84); ctx.lineTo(i2 * 4, -69); ctx.stroke(); }
-      ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-8, -94); ctx.lineTo(-13, -82 - Math.max(0, beatA) * 10); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(8, -94); ctx.lineTo(13, -82 - Math.max(0, -beatA) * 10); ctx.stroke();
-      ctx.fillStyle = '#f5e6c8'; ctx.beginPath(); ctx.arc(-13, -82 - Math.max(0, beatA) * 10, 2.8, 0, 7); ctx.arc(13, -82 - Math.max(0, -beatA) * 10, 2.8, 0, 7); ctx.fill();
+      // dance arms: alternate drum-hit <-> big air wave; both-up cheer on big dance, then double hit
+      const waveSide = Math.sin(danceT * 0.5) > 0 ? 1 : -1;
+      const bothUp = danceBig && Math.sin(danceT * 0.5) > 0.72;
+      const armDance = (dir: number) => {
+        const sx = hipSway + dir * 8, sy = -94 + jump;
+        const waving = bothUp || dir === waveSide;
+        const hit = Math.max(0, dir < 0 ? beatA : -beatA);
+        const hx2 = waving ? hipSway + dir * (19 + Math.sin(danceT * 2 + dir) * 4.5) : dir * 13;
+        const hy2 = waving ? -112 + jump + Math.cos(danceT * 2 + dir) * 4 : -82 - hit * 11;
+        const ex = (sx + hx2) / 2 + dir * 4, ey = (sy + hy2) / 2 + (waving ? -3 : 4);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#8a5527'; ctx.lineWidth = 6.4;
+        ctx.beginPath(); ctx.moveTo(sx, sy + 1.2); ctx.quadraticCurveTo(ex, ey + 1.2, hx2, hy2 + 1.2); ctx.stroke();
+        ctx.strokeStyle = '#c98a5a'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(ex, ey, hx2, hy2); ctx.stroke();
+        ctx.strokeStyle = '#8e44ad'; ctx.lineWidth = 7; // sleeve
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (ex - sx) * 0.4, sy + (ey - sy) * 0.4); ctx.stroke();
+        // drumstick in hand
+        ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(hx2, hy2); ctx.lineTo(hx2 + dir * 3, hy2 - 9); ctx.stroke();
+        ctx.fillStyle = '#f5e6c8'; ctx.beginPath(); ctx.arc(hx2 + dir * 3, hy2 - 10, 2.9, 0, 7); ctx.fill();
+        ctx.fillStyle = '#d99a68'; ctx.beginPath(); ctx.arc(hx2, hy2, 3.4, 0, 7); ctx.fill();
+        if (!waving && hit > 0.82) { // drum-hit impact starburst
+          ctx.strokeStyle = 'rgba(255,215,90,.95)'; ctx.lineWidth = 2;
+          for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28 + g.t * 3; ctx.beginPath(); ctx.moveTo(dir * 13 + Math.cos(a) * 4, -80 + Math.sin(a) * 3); ctx.lineTo(dir * 13 + Math.cos(a) * 9, -80 + Math.sin(a) * 6.5); ctx.stroke(); }
+        }
+      };
+      armDance(-1); armDance(1);
+      // musical notes floating from drum when dancing big
+      if (danceBig) { ctx.fillStyle = 'rgba(255,215,90,.95)'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+        for (let k = 0; k < 3; k++) { const np = (g.t * 0.55 + k / 3) % 1;
+          ctx.globalAlpha = 1 - np; ctx.fillText(k % 2 ? '♪' : '♫', Math.sin((g.t + k * 2.1) * 2.4) * 20, -92 - np * 42); }
+        ctx.globalAlpha = 1; }
+      // shout bubble: Burmese encouragement (player boat, racing)
+      if (isPlayer && (g.phase === 'race' || g.phase === 'count')) {
+        const phrases = ['လှော်ကြ! လှော်ကြ!', 'အားထည့်ဟေ့!', 'မလျှော့နဲ့နော်!', 'ဟေး! ဟေး! ဟေး!', 'ပန်းတိုင် နီးပြီ!', 'စည်းချက်ညီညီ!'];
+        const txt = perfectFresh ? 'PERFECT! မိုက်တယ်!' : g.combo >= 5 ? `Combo ×${g.combo} မပြတ်စေနဲ့!` : phrases[Math.floor(g.t / 2.3) % phrases.length];
+        const pop = 1 + Math.max(0, Math.sin(g.t * 5.2)) * 0.05;
+        ctx.save(); ctx.translate(hipSway, -140 + jump); ctx.rotate(Math.sin(danceT) * 0.05); ctx.scale(pop, pop);
+        ctx.font = 'bold 12.5px system-ui';
+        const tw = ctx.measureText(txt).width + 18;
+        ctx.fillStyle = 'rgba(255,251,238,.96)'; ctx.strokeStyle = '#b7950b'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-tw / 2, -15, tw, 27, 13); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-5, 11); ctx.lineTo(0, 21); ctx.lineTo(7, 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#5d3410'; ctx.textAlign = 'center'; ctx.fillText(txt, 0, 3.5);
+        ctx.restore();
+      }
       // stern flag pole + pennant fluttering with wind
       ctx.strokeStyle = '#4a2a0e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 66); ctx.lineTo(0, 22); ctx.stroke();
       ctx.fillStyle = '#ffd75a'; ctx.beginPath(); ctx.arc(0, 20, 3, 0, 7); ctx.fill();
