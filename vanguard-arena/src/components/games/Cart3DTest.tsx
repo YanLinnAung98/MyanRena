@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
+import { equippedCharacterId, playerCharacter } from '../../utils/bag';
 
 /* နွားလှည်း ပြိုင်ပွဲ — full true-3D (Three.js/WebGL) bullock-cart race, ?cart3d=1 preview.
    Procedural low-poly models + canvas textures, real shadows, ACES tone mapping.
@@ -99,8 +100,32 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const dirtTex = () => canvasTex(256, 256, g => { g.fillStyle = '#c39a5f'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#b3894f', '#d4af74', '#a87c46', '#e0c08a'][i % 4]; g.fillRect(rnd(0, 256), rnd(0, 256), rnd(1, 4), rnd(1, 3)); } for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(120,90,55,.35)'; g.beginPath(); g.ellipse(rnd(0, 256), rnd(0, 256), rnd(4, 14), rnd(2, 5), rnd(0, 3), 0, 7); g.fill(); } }, 4, 46);
-const grassTex = () => canvasTex(256, 256, g => { g.fillStyle = '#5da244'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 3200; i++) { g.strokeStyle = ['#4c8c38', '#6fb653', '#7fc464', '#3f7d30'][i % 4]; const x = rnd(0, 256), y = rnd(0, 256); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-2, 2), y - rnd(3, 8)); g.stroke(); } }, 14, 40);
+const dirtTex = () => canvasTex(512, 512, g => {
+  const grd = g.createLinearGradient(0, 0, 512, 0);
+  grd.addColorStop(0, '#a87c46'); grd.addColorStop(0.18, '#c39a5f'); grd.addColorStop(0.5, '#d2ab72'); grd.addColorStop(0.82, '#c39a5f'); grd.addColorStop(1, '#9c7140');
+  g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = ['#b3894f', '#d4af74', '#a87c46', '#e0c08a', '#8f683c'][i % 5]; g.fillRect(rnd(0, 512), rnd(0, 512), rnd(1, 5), rnd(1, 3)); }
+  for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(110,82,48,${rnd(.15, .4)})`; g.beginPath(); g.ellipse(rnd(0, 512), rnd(0, 512), rnd(6, 26), rnd(3, 9), rnd(0, 3), 0, 7); g.fill(); }
+  for (const fx of [0.16, 0.34, 0.66, 0.84]) { // dark polished wheel tracks
+    g.fillStyle = 'rgba(96,68,38,.34)'; g.fillRect(fx * 512 - 13, 0, 26, 512);
+    g.fillStyle = 'rgba(70,48,26,.3)'; g.fillRect(fx * 512 - 5, 0, 10, 512);
+  }
+  g.strokeStyle = 'rgba(80,56,30,.4)'; g.lineWidth = 1.4;
+  for (let i = 0; i < 46; i++) { let x = rnd(0, 512), y = rnd(0, 512); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += rnd(-16, 16); y += rnd(6, 22); g.lineTo(x, y); } g.stroke(); } // cracks
+  for (let i = 0; i < 260; i++) { g.fillStyle = ['#c9b896', '#b8a888', '#9a8a76'][i % 3]; g.beginPath(); g.ellipse(rnd(0, 512), rnd(0, 512), rnd(2, 6), rnd(1.5, 4), rnd(0, 3), 0, 7); g.fill(); } // pebbles
+}, 2, 46);
+const grassTex = () => canvasTex(512, 512, g => {
+  g.fillStyle = '#579c40'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${70 + i % 40},${140 + i % 50},60,.35)`; g.beginPath(); g.ellipse(rnd(0, 512), rnd(0, 512), rnd(24, 80), rnd(14, 44), rnd(0, 3), 0, 7); g.fill(); }
+  for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(150,124,72,.3)'; g.beginPath(); g.ellipse(rnd(0, 512), rnd(0, 512), rnd(10, 34), rnd(6, 16), rnd(0, 3), 0, 7); g.fill(); } // dry patches
+  for (let i = 0; i < 11000; i++) { g.strokeStyle = ['#4c8c38', '#6fb653', '#84cc68', '#3f7d30', '#a8d86a'][i % 5]; g.lineWidth = 1.3; const x = rnd(0, 512), y = rnd(0, 512); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + rnd(-3, 3), y - rnd(4, 9), x + rnd(-5, 5), y - rnd(7, 14)); g.stroke(); }
+  for (let i = 0; i < 130; i++) { g.fillStyle = ['#ffd23f', '#ffffff', '#ff9ecb'][i % 3]; g.beginPath(); g.arc(rnd(0, 512), rnd(0, 512), rnd(1.6, 3.2), 0, 7); g.fill(); }
+}, 16, 44);
+const paddyTex = (wet: boolean) => canvasTex(256, 256, g => {
+  g.fillStyle = wet ? '#7fb8a8' : '#6db84e'; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 18) { g.fillStyle = wet ? 'rgba(190,230,220,.5)' : 'rgba(60,120,40,.45)'; g.fillRect(0, y, 256, wet ? 5 : 7); }
+  for (let i = 0; i < 2600; i++) { g.strokeStyle = wet ? '#8fd07a' : ['#5da244', '#84cc68'][i % 2]; const x = rnd(0, 256), y = rnd(0, 256); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-2, 2), y - rnd(5, 11)); g.stroke(); }
+}, 6, 30);
 const woodTex = (base = '#a06a34', dark = '#7c4f22') => canvasTex(128, 128, g => { g.fillStyle = base; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 128; y += 16) { g.fillStyle = dark; g.fillRect(0, y, 128, 2); } for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(90,55,20,${rnd(.12, .35)})`; const y = rnd(0, 128); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(40, y + rnd(-3, 3), 90, y + rnd(-3, 3), 128, y); g.stroke(); } });
 const thatchTex = () => canvasTex(128, 128, g => { g.fillStyle = '#9c6a35'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 700; i++) { g.strokeStyle = ['#7c4f22', '#b98a4a', '#8a5f2e'][i % 3]; const x = rnd(0, 128), y = rnd(0, 128); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-3, 3), y + rnd(8, 18)); g.stroke(); } }, 3, 2);
 const blanketTex = (c1: string, c2: string) => canvasTex(128, 128, g => { g.fillStyle = c1; g.fillRect(0, 0, 128, 128); g.fillStyle = c2; for (let y = 8; y < 128; y += 24) for (let x = 8; x < 128; x += 24) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-5, -5, 10, 10); g.restore(); } g.fillRect(0, 0, 128, 5); g.fillRect(0, 123, 128, 5); });
@@ -159,6 +184,13 @@ function makeOx(color: number, accent: string, detail: boolean) {
   const tail = new THREE.Group(); tail.position.set(0, 1.66, 1.0); g.add(tail);
   const t1 = cyl(0.035, 0.026, 0.8, color, 0, -0.4, 0.08, 7); t1.rotation.x = 0.18; tail.add(t1);
   tail.add(sph(0.1, 0x3a2a1e, 0, -0.86, 0.16, 0.8, 1.5, 0.8));
+  if (detail) { // coat patches + lighter belly + forehead tuft
+    for (const [px, py, pz, pr] of [[-0.42, 1.5, -0.25, 0.3], [0.44, 1.42, 0.35, 0.26], [-0.4, 1.3, 0.62, 0.22]] as const)
+      g.add(sph(pr, 0xffffff, px, py, pz, 0.35, 0.9, 1.15, false)).children;
+    g.children.slice(-3).forEach(m => { (m as THREE.Mesh).material = new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.9, transparent: true, opacity: 0.5 }); });
+    g.add(sph(0.42, 0xf7efe0, 0, 0.92, 0.05, 0.8, 0.55, 1.5, false));
+    head.add(sph(0.17, 0x4a3421, 0, 0.34, -0.04, 1.05, 0.55, 1, false)); // tuft between horns
+  }
   const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true });
   g.traverse(o => { const mm = o as THREE.Mesh; const mt = mm.material as THREE.MeshStandardMaterial; if (mt && mt.color && mt.color.getHex() === color) mm.material = bodyMat; });
   return { g, legs, head, tail, garland, bells, bodyMat };
@@ -177,8 +209,31 @@ function makeWheel(r: number, rimC: number, spokeC: number) {
   return { w, rimMat, spokeMat };
 }
 
+/* Bag equipped character -> 3D driver outfit/hair/accessory */
+const DRIVER_STYLES: Record<string, { skin: number; top: number; trim: number; bottom: [string, string]; hair: 'wrap'|'long'|'bun'|'short'|'crown'; female?: boolean; garland?: boolean; silver?: boolean; jersey?: boolean }> = {
+  'taikpon-boy':  { skin: 0xc98a5e, top: 0xf2f0e6, trim: 0xc23b4e, bottom: ['#3a5a8c', '#ffd23f'], hair: 'wrap' },
+  'acheik-girl':  { skin: 0xe0aa7e, top: 0xa21caf, trim: 0xffd23f, bottom: ['#7c1d9e', '#f0abfc'], hair: 'long', female: true },
+  'shan-girl':    { skin: 0xe8b48c, top: 0xf7f3ea, trim: 0xd94f70, bottom: ['#2e3a5c', '#c0c8d8'], hair: 'bun', female: true, silver: true },
+  'football-boy': { skin: 0xb87a4e, top: 0x1d9e4b, trim: 0xffffff, bottom: ['#14532d', '#ffffff'], hair: 'short', jersey: true },
+  'thingyan-girl':{ skin: 0xe0aa7e, top: 0xff7b54, trim: 0xffd23f, bottom: ['#0e8a7a', '#ffe08a'], hair: 'long', female: true, garland: true },
+  'royal-prince': { skin: 0xd99a68, top: 0xb91c1c, trim: 0xffc93c, bottom: ['#8c1d18', '#ffc93c'], hair: 'crown' },
+};
+const driverStyle = (id: string) => DRIVER_STYLES[id] || DRIVER_STYLES['taikpon-boy'];
+function nameSprite(name: string) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = 'rgba(18,30,50,.82)'; const r = 34;
+  g.beginPath(); g.roundRect(56, 18, 400, 82, r); g.fill();
+  g.strokeStyle = '#ffd23f'; g.lineWidth = 6; g.stroke();
+  g.fillStyle = '#fff'; g.font = '900 52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(name, 256, 62);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
+  sp.scale.set(1.9, 0.475, 1); sp.renderOrder = 9; return sp;
+}
+
 type Rig = ReturnType<typeof makeRig>;
-function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail = true) {
+function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail = true, driverId = 'taikpon-boy') {
   const rig = new THREE.Group();
   const oxA = makeOx(oxColors[0], accent, detail); oxA.g.position.set(-0.8, 0, -2.55); rig.add(oxA.g);
   const oxB = makeOx(oxColors[1], accent, detail); oxB.g.position.set(0.8, 0, -2.55); rig.add(oxB.g);
@@ -217,6 +272,12 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
   const basket = mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.5, 12, 1, true), new THREE.MeshStandardMaterial({ map: woodTex('#c98a4b', '#9c6a35'), roughness: 0.95, side: THREE.DoubleSide }), 0.62, 1.66, 0.02); cart.add(basket);
   cart.add(sph(0.3, 0x7fae4c, 0.62, 1.92, 0.02, 1, 0.55, 1, false));
   for (const [x, z] of [[-0.68, -0.05], [-0.4, -0.32]] as const) { cart.add(sph(0.2, 0xa85a38, x, 1.56, z, 1, 1.1, 1)); cart.add(cyl(0.09, 0.12, 0.16, 0x8c4a2e, x, 1.82, z, 9)); }
+  for (const sd of [-1, 1]) { // hanging lanterns + footrest + painted diamond row on panels
+    const lant = sph(0.11, 0xffb84d, sd * 1.22, 1.78, -1.28, 1, 1.2, 1, false);
+    (lant.material as THREE.MeshStandardMaterial) = new THREE.MeshStandardMaterial({ color: 0xffb84d, emissive: 0xcc7700, emissiveIntensity: 0.55, roughness: 0.6 });
+    cart.add(lant); cart.add(cyl(0.015, 0.015, 0.22, 0x4a2e18, sd * 1.22, 1.98, -1.28, 5, false));
+  }
+  cart.add(mesh(new THREE.BoxGeometry(1.5, 0.07, 0.34), wood, 0, 0.98, -1.42)); // driver footrest
   // flags: segmented cloth, vertices waved in loop
   const flagMat = new THREE.MeshStandardMaterial({ color: itemOf('flags', cfg.flags).c1, roughness: 0.8, side: THREE.DoubleSide });
   const flagMat2 = new THREE.MeshStandardMaterial({ color: itemOf('flags', cfg.flags).c2, roughness: 0.8, side: THREE.DoubleSide });
@@ -232,25 +293,75 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
   const wr2 = makeWheel(1.02, itemOf('wheel', cfg.wheel).c1, itemOf('wheel', cfg.wheel).c2);
   wl.w.position.set(-1.36, 1.02, 0.28); wl.w.rotation.y = Math.PI / 2; cart.add(wl.w);
   wr2.w.position.set(1.36, 1.02, 0.28); wr2.w.rotation.y = Math.PI / 2; cart.add(wr2.w);
-  // driver
+  // driver = player's equipped Bag character (outfit/hair/accessory per character)
+  const ds = driverStyle(driverId);
   const driver = new THREE.Group(); driver.position.set(0, 1.42, -0.88); cart.add(driver);
-  const longyi = mesh(new THREE.CylinderGeometry(0.24, 0.42, 0.42, 12), new THREE.MeshStandardMaterial({ map: blanketTex('#3a5a8c', '#ffd23f'), roughness: 0.9 }), 0, 0.18, 0.05); driver.add(longyi);
-  for (const s of [-1, 1]) { const leg = cyl(0.07, 0.06, 0.55, 0xc98a5e, s * 0.22, 0.1, -0.18, 7); leg.rotation.set(1.25, 0, s * 0.9); driver.add(leg); }
-  const torso = cyl(0.19, 0.25, 0.6, 0xf2f0e6, 0, 0.66, 0, 12); torso.name = 'fpHide'; driver.add(torso); longyi.name = 'fpHide';
-  { const sash = box(0.4, 0.12, 0.3, 0xc23b4e, 0, 0.42, 0, false); sash.name = 'fpHide'; driver.add(sash); }
-  const headG = new THREE.Group(); headG.position.set(0, 1.18, 0); driver.add(headG);
-  headG.add(sph(0.21, 0xc98a5e, 0, 0, 0, 0.92, 1.05, 0.95));
-  for (const s of [-1, 1]) { headG.add(sph(0.035, 0x140d08, s * 0.075, 0.03, -0.18, 1, 1.3, 0.5, false)); headG.add(sph(0.07, 0xf5e9c8, s * 0.15, -0.05, -0.14, 1, 1, 0.35, false)); } // eyes + thanaka
+  const seat = mesh(new THREE.BoxGeometry(0.85, 0.13, 0.55), new THREE.MeshStandardMaterial({ map: blanketTex('#' + ds.trim.toString(16).padStart(6, '0'), '#ffd23f'), roughness: 0.9 }), 0, 0.02, 0.08); driver.add(seat);
+  const longyi = mesh(new THREE.CylinderGeometry(0.25, 0.45, 0.46, 14), new THREE.MeshStandardMaterial({ map: blanketTex(ds.bottom[0], ds.bottom[1]), roughness: 0.9 }), 0, 0.2, 0.05); longyi.name = 'fpHide'; driver.add(longyi);
+  for (const sd of [-1, 1]) { // legs + feet — VISIBLE in first-person
+    const thigh = cyl(0.085, 0.07, 0.5, ds.jersey ? ds.skin : new THREE.Color(ds.bottom[0]).getHex(), sd * 0.2, 0.14, -0.22, 9); thigh.rotation.set(1.35, 0, sd * 0.55); driver.add(thigh);
+    const shin = cyl(0.06, 0.05, 0.46, ds.skin, sd * 0.34, -0.08, -0.42, 8); shin.rotation.x = 0.25; driver.add(shin);
+    const foot = box(0.09, 0.045, 0.24, ds.skin, sd * 0.35, -0.3, -0.5); driver.add(foot);
+    driver.add(box(0.11, 0.025, 0.27, 0x8a5a2e, sd * 0.35, -0.335, -0.5, false)); // sandal
+  }
+  const torso = cyl(0.2, 0.26, 0.62, ds.top, 0, 0.68, 0, 14); torso.name = 'fpHide'; driver.add(torso);
+  const chest = sph(0.22, ds.top, 0, 0.92, -0.02, 1.05, 0.75, 0.9); chest.name = 'fpHide'; driver.add(chest);
+  { const sash = box(0.44, 0.13, 0.34, ds.trim, 0, 0.44, 0, false); sash.name = 'fpHide'; driver.add(sash);
+    const collar = mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 16), M(ds.trim, 0.7), 0, 0.99, 0, false); collar.rotation.x = Math.PI / 2 - 0.2; collar.name = 'fpHide'; driver.add(collar);
+    if (ds.jersey) { const num = box(0.2, 0.26, 0.03, 0xffffff, 0, 0.74, 0.24, false); num.name = 'fpHide'; driver.add(num); }
+    if (ds.garland || ds.silver) for (let k = 0; k < 9; k++) { const a = (k / 8 - 0.5) * 1.9; const bead = sph(0.04, ds.silver ? 0xe8edf2 : (k % 2 ? 0xffd23f : 0xff7b54), Math.sin(a) * 0.2, 0.86 - Math.cos(a) * 0.1, -0.2, 1, 1, 1, false); bead.name = 'fpHide'; driver.add(bead); }
+  }
+  const headG = new THREE.Group(); headG.position.set(0, 1.22, 0); driver.add(headG);
+  headG.add(sph(0.21, ds.skin, 0, 0, 0, 0.92, 1.05, 0.95));
+  headG.add(sph(0.045, ds.skin, 0, -0.03, -0.2, 0.8, 1.1, 0.7, false)); // nose
+  for (const sd of [-1, 1]) {
+    headG.add(sph(0.037, 0x140d08, sd * 0.075, 0.03, -0.18, 1, 1.3, 0.5, false));
+    headG.add(sph(0.012, 0xffffff, sd * 0.085, 0.05, -0.2, 1, 1, 0.5, false));
+    const brow = box(0.09, 0.018, 0.02, 0x2a1a10, sd * 0.075, 0.1, -0.19, false); brow.rotation.z = sd * -0.15; headG.add(brow);
+    headG.add(sph(0.07, 0xf5e9c8, sd * 0.15, -0.05, -0.14, 1, 1, 0.35, false)); // thanaka
+    headG.add(sph(0.055, ds.skin, sd * 0.2, 0, 0, 0.45, 0.8, 0.7, false)); // ears
+    if (ds.silver) headG.add(sph(0.032, 0xe8edf2, sd * 0.21, -0.09, 0, 1, 1.4, 1, false)); // silver earrings
+  }
   const smile = mesh(new THREE.TorusGeometry(0.07, 0.016, 6, 12, Math.PI), M(0x7a3a22, 0.6), 0, -0.08, -0.18, false); smile.rotation.z = Math.PI; headG.add(smile);
-  const wrap = mesh(new THREE.TorusGeometry(0.19, 0.085, 9, 16), M(0xe8dcc0, 0.9), 0, 0.16, 0); wrap.rotation.x = Math.PI / 2 - 0.25; headG.add(wrap);
-  headG.add(sph(0.11, 0xe8dcc0, 0.17, 0.3, 0, 1, 0.85, 1));
-  const armL = new THREE.Group(); armL.position.set(-0.25, 0.88, 0); driver.add(armL);
-  armL.add(cyl(0.075, 0.065, 0.34, 0xf2f0e6, 0, -0.16, 0, 8)); armL.add(cyl(0.055, 0.045, 0.36, 0xc98a5e, 0, -0.48, 0, 7)); armL.add(sph(0.06, 0xc98a5e, 0, -0.68, 0, 1, 1, 1, false)); armL.rotation.x = -0.95;
-  const armR = new THREE.Group(); armR.position.set(0.25, 0.88, 0); driver.add(armR);
-  armR.add(cyl(0.075, 0.065, 0.34, 0xf2f0e6, 0, -0.16, 0, 8)); armR.add(cyl(0.055, 0.045, 0.36, 0xc98a5e, 0, -0.48, 0, 7)); armR.add(sph(0.06, 0xc98a5e, 0, -0.68, 0, 1, 1, 1, false)); armR.rotation.x = -2.5;
-  armR.add(cyl(0.018, 0.018, 0.85, 0x7a4a22, 0, -0.95, 0, 5));
-  // whip lash: curved line from stick tip, animated by scaling whip group
-  const whip = new THREE.Group(); whip.position.set(0, -1.35, 0); armR.add(whip);
+  const hairC = 0x1c130c;
+  if (ds.hair === 'wrap') {
+    const wrap = mesh(new THREE.TorusGeometry(0.19, 0.09, 9, 16), M(0xe8dcc0, 0.9), 0, 0.16, 0); wrap.rotation.x = Math.PI / 2 - 0.25; headG.add(wrap);
+    headG.add(sph(0.11, 0xe8dcc0, 0.17, 0.32, 0, 1, 0.85, 1));
+    headG.add(sph(0.16, hairC, 0, 0.13, 0.06, 0.95, 0.6, 0.95, false));
+  } else if (ds.hair === 'long') {
+    headG.add(sph(0.22, hairC, 0, 0.1, 0.05, 0.98, 0.95, 1));
+    const back = box(0.34, 0.72, 0.13, hairC, 0, -0.3, 0.17); back.rotation.x = 0.08; headG.add(back);
+    for (const sd of [-1, 1]) headG.add(box(0.09, 0.5, 0.1, hairC, sd * 0.19, -0.18, -0.05));
+    for (let k = 0; k < 5; k++) headG.add(sph(0.045, k % 2 ? 0xffd23f : 0xff7b9e, -0.14 + k * 0.07, 0.24 - Math.abs(k - 2) * 0.02, -0.13, 1, 1, 1, false)); // flower hairpin row
+  } else if (ds.hair === 'bun') {
+    headG.add(sph(0.215, hairC, 0, 0.1, 0.04, 0.98, 0.9, 1));
+    headG.add(sph(0.12, hairC, 0, 0.32, 0.08, 1, 0.9, 1));
+    const pin = cyl(0.016, 0.016, 0.34, 0xe8edf2, 0, 0.34, 0.08, 6, false); pin.rotation.z = Math.PI / 2.3; headG.add(pin);
+    headG.add(sph(0.05, 0xffd23f, 0.15, 0.4, 0.08, 1, 1, 1, false));
+  } else if (ds.hair === 'crown') {
+    headG.add(sph(0.2, hairC, 0, 0.12, 0.05, 0.95, 0.7, 0.95, false));
+    const band = cyl(0.2, 0.21, 0.13, 0xffc93c, 0, 0.24, 0, 14); headG.add(band);
+    for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; headG.add(cone(0.045, 0.2, 0xffd23f, Math.cos(a) * 0.17, 0.4, Math.sin(a) * 0.17, 6)); }
+    headG.add(cone(0.07, 0.34, 0xffc93c, 0, 0.52, 0, 8));
+    headG.add(sph(0.045, 0xd81f4e, 0, 0.24, -0.2, 1, 1, 0.6, false));
+  } else { // short sporty hair + headband
+    headG.add(sph(0.215, hairC, 0, 0.11, 0.04, 0.98, 0.85, 1));
+    const hb = mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 16), M(0xffd23f, 0.7), 0, 0.13, 0, false); hb.rotation.x = Math.PI / 2 - 0.18; headG.add(hb);
+  }
+  const mkArm = (sd: number) => {
+    const arm = new THREE.Group(); arm.position.set(sd * 0.26, 0.9, 0); driver.add(arm);
+    arm.add(sph(0.095, ds.top, 0, -0.02, 0));                                    // shoulder/sleeve
+    arm.add(cyl(0.072, 0.06, 0.34, ds.top, 0, -0.19, 0, 9));                     // upper arm sleeve
+    arm.add(cyl(0.055, 0.046, 0.38, ds.skin, 0, -0.52, 0, 8));                   // forearm skin
+    arm.add(sph(0.065, ds.skin, 0, -0.74, 0, 0.9, 1.15, 1, false));              // hand
+    for (let f = 0; f < 4; f++) arm.add(cyl(0.013, 0.011, 0.09, ds.skin, -0.033 + f * 0.022, -0.83, -0.01, 5, false)); // fingers
+    if (ds.silver || ds.garland) { const br = mesh(new THREE.TorusGeometry(0.058, 0.016, 6, 12), M(ds.silver ? 0xe8edf2 : 0xffc93c, 0.35), 0, -0.66, 0, false); br.rotation.x = Math.PI / 2; arm.add(br); }
+    return arm;
+  };
+  const armL = mkArm(-1); armL.rotation.x = -0.95;
+  const armR = mkArm(1); armR.rotation.x = -2.5;
+  armR.add(cyl(0.018, 0.018, 0.85, 0x7a4a22, 0, -1.02, 0, 5));
+  const whip = new THREE.Group(); whip.position.set(0, -1.42, 0); armR.add(whip);
   { const pts: THREE.Vector3[] = []; for (let i = 0; i <= 10; i++) { const f = i / 10; pts.push(new THREE.Vector3(Math.sin(f * 2.4) * 0.34 * f, -f * 0.55, -f * 1.15)); }
     const lash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.016, 5), M(0x4a2e18, 0.9)); whip.add(lash); }
   // reins: from driver hands forward to each ox nose ring (visible in first-person)
@@ -316,6 +427,9 @@ function makeTree(s = 1) {
   g.add(sph(0.55 * s, greens[3], 0.1 * s, 2.95 * s, -0.3 * s));
   g.add(sph(0.5 * s, greens[2], -0.25 * s, 2.8 * s, 0.42 * s));
   for (let i = 0; i < 5; i++) g.add(sph(0.07 * s, 0xff8c42, rnd(-0.8, 0.8) * s, rnd(1.9, 2.7) * s, rnd(-0.8, 0.8) * s, 1, 1, 1, false));
+  for (let i = 0; i < 7; i++) { const a = rnd(0, 6.3), rr = rnd(0.55, 1.05) * s; g.add(sph(rnd(0.34, 0.55) * s, greens[i % 4], Math.cos(a) * rr, rnd(1.95, 2.8) * s, Math.sin(a) * rr)); } // leafy clusters
+  for (let i = 0; i < 4; i++) { const a = i * 1.7; const root = cyl(0.045 * s, 0.09 * s, 0.55 * s, 0x5a3a1e, Math.cos(a) * 0.24 * s, 0.16 * s, Math.sin(a) * 0.24 * s, 6); root.rotation.set(Math.sin(a) * 0.75, 0, Math.cos(a) * -0.75); g.add(root); }
+  g.add(sph(0.5 * s, 0x4c9a3e, 0.55 * s, 0.22 * s, 0.4 * s, 1.2, 0.55, 1.2, false)); // bush at base
   return g;
 }
 function makePalm(s = 1) {
@@ -326,6 +440,8 @@ function makePalm(s = 1) {
     const a = (i / 9) * Math.PI * 2;
     const fr = box(0.17 * s, 0.035 * s, 1.65 * s, i % 2 ? 0x3f9e4d : 0x2f8a3e, topX + Math.cos(a) * 0.78 * s, topY, Math.sin(a) * 0.78 * s);
     fr.rotation.y = -a + Math.PI / 2; fr.rotation.x = 0.0; fr.rotateX(0.42); g.add(fr);
+    const tip = box(0.13 * s, 0.03 * s, 0.95 * s, i % 2 ? 0x359544 : 0x2f8a3e, topX + Math.cos(a) * 1.42 * s, topY - 0.34 * s, Math.sin(a) * 1.42 * s);
+    tip.rotation.y = -a + Math.PI / 2; tip.rotateX(0.95); g.add(tip);
   }
   for (let i = 0; i < 3; i++) { g.add(sph(0.15 * s, 0x7a4a22, topX + Math.cos(i * 2.1) * 0.2 * s, topY - 0.28 * s, Math.sin(i * 2.1) * 0.2 * s)); g.add(cyl(0.09 * s, 0.11 * s, 0.22 * s, 0xa85a38, topX + Math.cos(i * 2.1 + 1) * 0.3 * s, topY - 0.55 * s, Math.sin(i * 2.1 + 1) * 0.3 * s, 8)); }
   return g;
@@ -340,6 +456,12 @@ function makeHouse(c: number) {
   for (const s of [-1, 1]) { g.add(box(0.48, 0.48, 0.06, 0xffe9a8, s * 0.65, 1.85, 0.87, false)); g.add(box(0.52, 0.06, 0.08, 0x6b4423, s * 0.65, 2.12, 0.87, false)); }
   g.add(box(2.3, 0.08, 0.7, 0x8a5a2e, 0, 1.08, 1.05)); // porch
   const pot = sph(0.24, 0xa85a38, 0.95, 0.24, 1.0, 1, 1.1, 1); g.add(pot);
+  for (let i = 0; i < 4; i++) g.add(box(0.62, 0.07, 0.26, 0x8a5a2e, 0, 0.16 + i * 0.26, 1.62 - i * 0.24)); // stairs
+  for (const sd of [-1, 1]) { g.add(box(0.06, 0.62, 0.06, 0x6b4423, sd * 0.65, 1.85, 0.9, false)); g.add(box(0.5, 0.06, 0.06, 0x6b4423, sd * 0.65, 1.85, 0.9, false)); } // window crosses
+  const line = cyl(0.012, 0.012, 1.9, 0x555555, -1.55, 1.55, 0.7, 5, false); line.rotation.z = Math.PI / 2; g.add(line); // clothesline
+  [0xc23b4e, 0x2563c9, 0xffd23f].forEach((cc, i) => g.add(box(0.42, 0.55, 0.03, cc, -2.15 + i * 0.58, 1.26, 0.7, false)));
+  const hay = cone(0.62, 1.15, 0xe3c26a, 1.75, 0.58, -0.5, 11); g.add(hay); // haystack
+  g.add(cyl(0.3, 0.36, 0.55, 0xc98a4b, -1.3, 0.28, 1.15, 10)); // basket
   return g;
 }
 function makeCloud() {
@@ -369,6 +491,7 @@ export default function Cart3DTest() {
   const saveRef = useRef(save); saveRef.current = save;
   const applyRef = useRef<((sv: Save) => void) | null>(null);
   const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '1';
+  const [driverChar] = useState(() => { try { return playerCharacter(new URLSearchParams(location.search).get('char') || equippedCharacterId()); } catch { return playerCharacter('taikpon-boy'); } });
 
   const G = useRef({
     prog: 0, speed: 0, stamina: 100, combo: 0, laneX: LANES[1], targetX: LANES[1], coins: 0, shield: false, boostT: 0,
@@ -412,9 +535,9 @@ export default function Cart3DTest() {
   useEffect(() => {
     const el = mount.current!; const W = el.clientWidth, H = el.clientHeight;
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(W, H); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+    renderer.setSize(W, H); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0xc4e2f2, 34, 95);
@@ -427,7 +550,7 @@ export default function Cart3DTest() {
       fragmentShader: 'varying vec3 vP; void main(){ float h=normalize(vP).y; vec3 top=vec3(.22,.52,.88); vec3 mid=vec3(.62,.83,.97); vec3 hor=vec3(1.0,.9,.72); vec3 c=h>0.18?mix(mid,top,smoothstep(.18,.75,h)):mix(hor,mid,smoothstep(-.05,.18,h)); vec3 sunDir=normalize(vec3(.55,.62,.35)); float s=pow(max(dot(normalize(vP),sunDir),0.0),180.0); c+=vec3(1.0,.85,.5)*s*1.4; float s2=pow(max(dot(normalize(vP),sunDir),0.0),8.0); c+=vec3(1.0,.8,.45)*s2*.18; gl_FragColor=vec4(c,1.0); }',
     }));
     scene.add(sky);
-    scene.add(new THREE.HemisphereLight(0xcfeaff, 0x8a7a52, 0.95));
+    scene.add(new THREE.HemisphereLight(0xd8efff, 0x9a7f52, 1.05));
     const sun = new THREE.DirectionalLight(0xfff0d0, 2.6);
     sun.position.set(14, 20, 8); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -455,7 +578,7 @@ export default function Cart3DTest() {
     // pothole dark discs + puddles + stones, recycled with scroll
     const holes: THREE.Object3D[] = [];
     for (const ph of POTHOLES.slice(0, 26)) {
-      const disc = mesh(new THREE.CircleGeometry(ph.r * 0.92, 18), new THREE.MeshStandardMaterial({ color: 0x6e4f2c, roughness: 0.35, metalness: 0.1 }), ph.x, 0.015, -60, false);
+      const disc = mesh(new THREE.CircleGeometry(ph.r * 0.92, 18), new THREE.MeshStandardMaterial({ color: ph.s % 3 < 1 ? 0x7fb6c9 : 0x6e4f2c, roughness: 0.08, metalness: 0.45 }), ph.x, 0.015, -60, false);
       disc.rotation.x = -Math.PI / 2; disc.userData.s = ph.s; scene.add(disc); holes.push(disc);
     }
     const ruts: THREE.Object3D[] = [];
@@ -473,7 +596,22 @@ export default function Cart3DTest() {
       const fcols = [0xffd23f, 0xff7b9e, 0xffffff, 0xff8c42];
       for (let i = 0; i < 90; i++) { const side = i % 2 ? 1 : -1; pv.set(side * rnd(7.8, 16), 0.3, -rnd(0, 75)); sc.setScalar(rnd(0.8, 1.4)); q.identity(); m4.compose(pv, q, sc); flower.setMatrixAt(i, m4); flower.setColorAt(i, col.setHex(fcols[i % 4])); }
       for (let i = 0; i < 40; i++) { pv.set((i % 2 ? 1 : -1) * 7.8, 0.4, -Math.floor(i / 2) * 3.75); sc.set(1, 1, 1); q.identity(); m4.compose(pv, q, sc); post.setMatrixAt(i, m4); }
-      tuft.receiveShadow = true; band.add(tuft, flower, post); band.position.z = -b * 75; scene.add(band); bands.push(band);
+      const rail = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.07, 3.75), M(0xa07a48, 1), 80);
+      for (let i = 0; i < 80; i++) { pv.set((i % 2 ? 1 : -1) * 7.8, i % 4 < 2 ? 0.62 : 0.34, -Math.floor(i / 4) * 3.75 - 1.87); sc.set(1, 1, 1); q.identity(); m4.compose(pv, q, sc); rail.setMatrixAt(i, m4); }
+      tuft.receiveShadow = true; band.add(tuft, flower, post, rail); band.position.z = -b * 75; scene.add(band); bands.push(band);
+    }
+    // paddy fields either side (dry + wet reflective strips) with bunds
+    const fieldBands: THREE.Group[] = [];
+    for (let b = 0; b < 2; b++) {
+      const fb = new THREE.Group();
+      for (const sd of [-1, 1]) {
+        const wet = (b + (sd > 0 ? 1 : 0)) % 2 === 0;
+        const fld = mesh(new THREE.PlaneGeometry(17, 75), new THREE.MeshStandardMaterial({ map: paddyTex(wet), roughness: wet ? 0.25 : 0.95, metalness: wet ? 0.25 : 0 }), sd * 19.5, -0.16, -37.5, false);
+        fld.rotation.x = -Math.PI / 2; fb.add(fld);
+        fb.add(box(0.4, 0.22, 75, 0x8a6f45, sd * 11.1, -0.05, -37.5, false)); // bund
+        for (let k = 0; k < 6; k++) fb.add(box(17, 0.14, 0.35, 0x7a6238, sd * 19.5, -0.08, -6 - k * 12.5, false));
+      }
+      fb.position.z = -b * 75; scene.add(fb); fieldBands.push(fb);
     }
     const scenery: THREE.Object3D[] = [], crowd: THREE.Group[] = [];
     for (let i = 0; i < 38; i++) {
@@ -506,7 +644,10 @@ export default function Cart3DTest() {
     };
     const startArch = makeArch('start', 0x2563c9), finishArch = makeArch('finish', 0xc23b4e);
 
-    const player = makeRig(saveRef.current.equip, [0xf0e6d8, 0xb98a63], '#c23b4e', true);
+    const charId = (() => { try { return new URLSearchParams(location.search).get('char') || equippedCharacterId(); } catch { return 'taikpon-boy'; } })();
+    const player = makeRig(saveRef.current.equip, [0xf0e6d8, 0xb98a63], '#c23b4e', true, charId);
+    const namePlate = nameSprite('🧑 ' + playerCharacter(charId).nameMy);
+    namePlate.position.set(0, 3.55, -0.3); player.rig.add(namePlate);
     player.rig.position.set(LANES[1], 0, 0); scene.add(player.rig);
     applyRef.current = player.applyAll; player.applyAll(saveRef.current);
     const rivalCfgs: Equip[] = [
@@ -564,7 +705,7 @@ export default function Cart3DTest() {
       let scrollSpeed = 1.4, playerSpeedVis = 2.4;
 
       if (ph === 'countdown') {
-        if (g.countT === 0) { camPos.set(g.laneX, 3.12, 0.95); camLook.set(g.laneX, 1.45, -15); }
+        if (g.countT === 0) { camPos.set(g.laneX, 3.02, 0.95); camLook.set(g.laneX, 1.28, -15); }
         g.countT += dt;
         const c = 3 - Math.floor(g.countT);
         if ((g as any).lastCount !== c && c > 0) { (g as any).lastCount = c; setCount(c); beep(440, 0.12, 'square', 0.08); }
@@ -651,6 +792,7 @@ export default function Cart3DTest() {
         for (const hd of holes) { const dz = (hd.userData.s - (g.scroll % 420 + 420) % 420); let zz = -((dz + 420) % 420); if (zz < -150) zz += 420; hd.position.z = zz; hd.position.y = 0.02 + roadH(hd.position.x, g.scroll - zz); hd.visible = zz > -95 && zz < 8; }
         for (const o of scenery) { o.position.z += scrollSpeed * dt; if (o.position.z > 16) o.position.z -= 156; }
         bands.forEach((b, i) => { b.position.z = -i * 75 + (g.scroll % 75); });
+        fieldBands.forEach((b, i) => { b.position.z = -i * 75 + (g.scroll % 75); });
         for (const cl of clouds) { cl.position.x += dt * 0.55; if (cl.position.x > 55) cl.position.x = -55; }
         birds.forEach((bd, i) => { bd.position.x += dt * (2.2 + i * 0.3); bd.position.y += Math.sin(t * 2 + i) * dt * 0.4; if (bd.position.x > 34) bd.position.x = -34; bd.children.forEach(w => { w.rotation.z = Math.sin(t * 9 + i) * 0.55 * (w.name === 'wing-1' ? -1 : 1); }); });
         crowd.forEach((v, i) => { v.position.y = Math.abs(Math.sin(t * 5.2 + i * 1.3)) * 0.14; v.children.forEach(ch => { if (ch.name === 'arm') ch.rotation.x = Math.sin(t * 6 + i) * 0.5; }); });
@@ -677,10 +819,13 @@ export default function Cart3DTest() {
         const tRoll = Math.atan2(hL - hR, 2.72) * (1.25 - st2.bumpResist * 0.55) + g.vx * -0.012;
         const tPitch = Math.atan2(hB - hF, 4.6) * (1.2 - st2.bumpResist * 0.5);
         const tHeave = (hL + hR) / 2 * (1.15 - st2.bumpResist * 0.45);
-        const spring = (cur: number, vel: number, tgt: number, k: number, c: number): [number, number] => { const a = (tgt - cur) * k - vel * c; const v = vel + a * dt; return [cur + v * dt, v]; };
+        // sub-stepped springs: stable even on slow frames / fast-forward
+        const steps = Math.max(1, Math.ceil(dt / 0.016)), sdt = dt / steps;
+        const spring = (cur: number, vel: number, tgt: number, k: number, c: number): [number, number] => { let x = cur, v = vel; for (let i = 0; i < steps; i++) { v += ((tgt - x) * k - v * c) * sdt; x += v * sdt; } return [x, v]; };
         [g.roll, g.rollV] = spring(g.roll, g.rollV, tRoll, 46, 7.5);
         [g.pitch, g.pitchV] = spring(g.pitch, g.pitchV, tPitch, 38, 7);
         [g.heave, g.heaveV] = spring(g.heave, g.heaveV, tHeave, 52, 8.5);
+        g.roll = THREE.MathUtils.clamp(g.roll, -0.35, 0.35); g.pitch = THREE.MathUtils.clamp(g.pitch, -0.3, 0.3); g.heave = THREE.MathUtils.clamp(g.heave, -0.45, 0.45);
         if (Math.abs(g.heaveV) > 0.55 && g.speed > 8) g.speed -= Math.abs(g.heaveV) * dt * 0.35; // bump drag
       }
       player.rig.rotation.z = inRace ? g.roll : 0;
@@ -688,7 +833,7 @@ export default function Cart3DTest() {
       player.rig.rotation.y = inRace ? THREE.MathUtils.clamp(-g.vx * 0.045, -0.22, 0.22) : 0;
       player.rig.position.y = inRace ? g.heave : 0;
       const fpHide = ph === 'race' || ph === 'countdown' || ph === 'paused';
-      player.headG.visible = !fpHide; // first-person: own head/torso hidden, hands/whip/reins visible
+      player.headG.visible = !fpHide; namePlate.visible = !fpHide; // first-person: own head/torso hidden, hands/arms/legs/whip/reins visible
       player.driver.children.forEach(ch => { if (ch.name === 'fpHide') ch.visible = !fpHide; });
       animateRig(player, t, playerSpeedVis, ph === 'paused' ? 0 : dt, 0);
       if (g.whipT < 0.55) { const f = g.whipT / 0.55; player.armR.rotation.x = -2.1 - Math.sin(f * Math.PI) * 1.15; player.whip.rotation.x = -Math.sin(f * Math.PI) * 1.5; }
@@ -720,8 +865,8 @@ export default function Cart3DTest() {
         camPos.lerp(wantPos, Math.min(1, dt * 2.6)); camLook.lerp(wantLook, Math.min(1, dt * 3.2));
       } else {
         // driver-eye: seated on cart, oxen backs/yoke/reins ahead, head bob from physics
-        wantPos.set(g.laneX + Math.sin(t * 7.3) * 0.012, 3.12 + g.heave * 0.92 + Math.abs(Math.sin(t * (4 + g.speed * 0.4))) * 0.02, 0.95);
-        wantLook.set(g.laneX + g.vx * 0.55, 1.45 + g.heave * 0.5, -15);
+        wantPos.set(g.laneX + Math.sin(t * 7.3) * 0.012, 3.02 + g.heave * 0.92 + Math.abs(Math.sin(t * (4 + g.speed * 0.4))) * 0.02, 0.95);
+        wantLook.set(g.laneX + g.vx * 0.55, 1.28 + g.heave * 0.5, -15);
         camPos.lerp(wantPos, Math.min(1, dt * 22)); camLook.lerp(wantLook, Math.min(1, dt * 18));
       }
       g.shake = Math.max(0, g.shake - dt);
@@ -809,6 +954,7 @@ export default function Cart3DTest() {
       <div style={{ position: 'absolute', top: 'max(12px, env(safe-area-inset-top))', left: 12, right: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', pointerEvents: 'none', gap: 8 }}>
         <div style={{ ...panel, padding: '9px 14px', borderRadius: 14 }}>
           <div style={{ fontWeight: 900, fontSize: 16 }}>🐂 နွားလှည်း ပြိုင်ပွဲ 3D</div>
+          <div style={{ fontSize: 12.5, color: '#ffd23f', fontWeight: 800 }}>🧑 မောင်းသူ — {driverChar.nameMy} ({driverChar.tierMy})</div>
           <div style={{ fontSize: 12, opacity: 0.85 }}>🪙 {save.coins}{save.best ? ` · အကောင်းဆုံး ${save.best}s` : ''}</div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -875,7 +1021,7 @@ export default function Cart3DTest() {
           <div style={{ ...panel, maxWidth: 520, width: '100%', textAlign: 'center' }}>
             <div style={{ fontSize: 19, fontWeight: 900, marginBottom: 6 }}>🏁 {TRACK}m ပြိုင်ပွဲ — ပြိုင်ဘက် ၃ စီးကို ကျော်ပြီး ပန်းဝင်ပါ!</div>
             <div style={{ fontSize: 14, lineHeight: 1.65, opacity: 0.95 }}>
-              👀 လှည်းမောင်းသူ မျက်လုံးမြင်ကွင်း — နွားကျော၊ ထမ်းပိုး၊ ကြိုးတွေ မြင်ရမယ်<br />
+              👀 လှည်းမောင်းသူ <b>{driverChar.nameMy}</b> (Bag မှာ ရွေးထားတဲ့ character) မျက်လုံးမြင်ကွင်း — လက်/ခြေထောက်၊ နွားကျော၊ ထမ်းပိုး၊ ကြိုးတွေ မြင်ရမယ်<br />
               🪢 ဘယ်ဘက် <b>«ကြိမ်တို့!»</b> နှိပ်ရင် နွားအရှိန်တက် (အားကုန်မယ်)<br />
               ◀ ▶ ညာဘက် ခလုတ် <b>ဖိထား</b>ပြီး ထိန်း — လမ်းချိုင့်ခွက်/ကောက်ရိုးထုပ် ရှောင်<br />
               🪙 ဒင်္ဂါးကောက် · 🌶️ အရှိန် · 💧 အားဖြည့် · 🛡️ အကာအကွယ်
