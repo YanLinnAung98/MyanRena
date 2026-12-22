@@ -10,7 +10,16 @@ type Equip = { bells: string; garland: string; flags: string; wheel: string; car
 type Parts = { wheels: string; body: string; yoke: string };
 type Save = { coins: number; owned: string[]; equip: Equip; up: { speed: number; stamina: number; grip: number }; best: number | null; ox: string; parts: Parts };
 const DEF: Save = { coins: 650, owned: ['bells-gold', 'garland-sunset', 'flags-green', 'wheel-red', 'cart-red', 'ox-shwe', 'pw-wood', 'pb-wood', 'py-wood'], equip: { bells: 'bells-gold', garland: 'garland-sunset', flags: 'flags-green', wheel: 'wheel-red', cart: 'cart-red' }, up: { speed: 0, stamina: 0, grip: 0 }, best: null, ox: 'ox-shwe', parts: { wheels: 'pw-wood', body: 'pb-wood', yoke: 'py-wood' } };
-const loadSave = (): Save => { try { const s = JSON.parse(localStorage.getItem('cart3d-save') || 'null'); return s ? { ...DEF, ...s, equip: { ...DEF.equip, ...s.equip }, up: { ...DEF.up, ...s.up }, parts: { ...DEF.parts, ...s.parts } } : DEF; } catch { return DEF; } };
+const loadSave = (): Save => { try { const s = JSON.parse(localStorage.getItem('cart3d-save') || 'null'); if (!s) return DEF;
+  const out: Save = { ...DEF, ...s, equip: { ...DEF.equip, ...s.equip }, up: { ...DEF.up, ...s.up }, parts: { ...DEF.parts, ...s.parts } };
+  out.coins = Math.max(0, Math.floor(+out.coins) || 0);
+  out.owned = Array.isArray(out.owned) ? [...new Set([...DEF.owned, ...out.owned.filter((x: unknown) => typeof x === 'string')])] : DEF.owned;
+  (Object.keys(out.up) as (keyof Save['up'])[]).forEach(k => { out.up[k] = Math.min(5, Math.max(0, Math.floor(+out.up[k]) || 0)); });
+  if (!OXEN.some(o => o.id === out.ox)) out.ox = DEF.ox;
+  (Object.keys(PARTS) as (keyof Parts)[]).forEach(k => { if (!PARTS[k].items.some(i => i.id === out.parts[k])) out.parts[k] = DEF.parts[k]; });
+  (Object.keys(CATALOG) as (keyof Equip)[]).forEach(k => { if (!CATALOG[k].items.some(i => i.id === out.equip[k])) out.equip[k] = DEF.equip[k]; });
+  out.best = typeof out.best === 'number' && out.best > 0 ? out.best : null;
+  return out; } catch { return DEF; } };
 
 /* ox breeds: strengths/weaknesses — spd cruise, sta stamina, str pull/accel+whip, tmp temper (whip cost/steer calm) */
 const OXEN = [
@@ -147,6 +156,7 @@ function makeOx(color: number, accent: string, detail: boolean) {
   g.add(sph(0.34, color, 0, 1.76, -0.6, 0.85, 0.82, 1.05));                       // hump
   const neck = cyl(0.3, 0.42, 0.7, color, 0, 1.45, -1.02, 12); neck.rotation.x = 0.7; g.add(neck);
   const dew = cone(0.2, 0.75, color, 0, 0.95, -0.95, 8); dew.scale.set(0.55, 1, 1); dew.rotation.x = Math.PI; g.add(dew); // dewlap
+  const ears: THREE.Mesh[] = [];
   const head = new THREE.Group(); head.position.set(0, 1.56, -1.28); g.add(head);
   head.add(sph(0.35, color, 0, 0.02, 0.05, 0.84, 0.98, 1.02));
   head.add(sph(0.27, color, 0, 0.2, -0.08, 0.95, 0.7, 0.9));                      // forehead
@@ -159,7 +169,7 @@ function makeOx(color: number, accent: string, detail: boolean) {
     // horn: tapered segments along a curve out then up
     const hp: [number, number][] = [[s * 0.2, 0.3], [s * 0.44, 0.4], [s * 0.56, 0.66], [s * 0.5, 0.92]];
     for (let i = 0; i < 3; i++) { const [x1, y1] = hp[i], [x2, y2] = hp[i + 1]; const len = Math.hypot(x2 - x1, y2 - y1); const seg = cyl(0.055 - i * 0.014, 0.068 - i * 0.014, len + 0.04, i === 2 ? 0x8a6a42 : 0xf3e5c8, (x1 + x2) / 2, (y1 + y2) / 2, 0.02, 8); seg.rotation.z = -Math.atan2(x2 - x1, y2 - y1); head.add(seg); }
-    const ear = sph(0.15, color, s * 0.42, 0.02, 0.1, 1.55, 0.42, 0.8); ear.rotation.z = s * -0.45; ear.name = 'ear' + s; head.add(ear);
+    const ear = sph(0.15, color, s * 0.42, 0.02, 0.1, 1.55, 0.42, 0.8); ear.rotation.z = s * -0.45; ear.name = 'ear' + s; head.add(ear); ears.push(ear);
     head.add(sph(0.1, 0xe8b7a0, s * 0.46, 0.0, 0.12, 1.4, 0.3, 0.65, false));
   }
   const garland: THREE.Mesh[] = [], bells: THREE.Mesh[] = [];
@@ -193,7 +203,7 @@ function makeOx(color: number, accent: string, detail: boolean) {
   }
   const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true });
   g.traverse(o => { const mm = o as THREE.Mesh; const mt = mm.material as THREE.MeshStandardMaterial; if (mt && mt.color && mt.color.getHex() === color) mm.material = bodyMat; });
-  return { g, legs, head, tail, garland, bells, bodyMat };
+  return { g, legs, head, tail, garland, bells, bodyMat, ears };
 }
 
 function makeWheel(r: number, rimC: number, spokeC: number) {
@@ -247,6 +257,8 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
   }
   for (const s of [-1, 1]) { rig.add(sph(0.1, 0xffc93c, s * 1.22, 1.82, -3.55, 1, 1, 1, false)); const shaft = mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.7, 8), wood, s * 0.8, 1.38, -1.2); shaft.rotation.x = Math.PI / 2 - 0.15; rig.add(shaft); }
   const cart = new THREE.Group(); cart.position.set(0, 0, 0.55); rig.add(cart);
+  const blob = mesh(new THREE.CircleGeometry(2.5, 24), new THREE.MeshBasicMaterial({ color: 0x2a1c0c, transparent: true, opacity: 0.2, depthWrite: false }), 0, 0.03, -1.1, false);
+  blob.rotation.x = -Math.PI / 2; blob.scale.set(0.85, 1.55, 1); blob.receiveShadow = false; rig.add(blob);
   for (let i = 0; i < 6; i++) cart.add(mesh(new THREE.BoxGeometry(0.35, 0.09, 2.55), wood, -0.92 + i * 0.37, 1.32, 0));
   const panelMat = new THREE.MeshStandardMaterial({ color: itemOf('cart', cfg.cart).c1, roughness: 0.65, flatShading: true });
   const trimMat = new THREE.MeshStandardMaterial({ color: itemOf('cart', cfg.cart).c2, roughness: 0.5, flatShading: true });
@@ -289,10 +301,11 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
     cloth.rotation.y = Math.PI / 2; cart.add(cloth); flags.push(cloth);
   }
   const axle = cyl(0.07, 0.07, 2.8, 0x5a3a1e, 0, 1.02, 0.28, 9); axle.rotation.z = Math.PI / 2; cart.add(axle);
-  const wl = makeWheel(1.02, itemOf('wheel', cfg.wheel).c1, itemOf('wheel', cfg.wheel).c2);
-  const wr2 = makeWheel(1.02, itemOf('wheel', cfg.wheel).c1, itemOf('wheel', cfg.wheel).c2);
-  wl.w.position.set(-1.36, 1.02, 0.28); wl.w.rotation.y = Math.PI / 2; cart.add(wl.w);
-  wr2.w.position.set(1.36, 1.02, 0.28); wr2.w.rotation.y = Math.PI / 2; cart.add(wr2.w);
+  const mkWheelAt = (x: number) => { const inner = makeWheel(1.02, itemOf('wheel', cfg.wheel).c1, itemOf('wheel', cfg.wheel).c2);
+    const holder = new THREE.Group(); holder.position.set(x, 1.02, 0.28); holder.rotation.y = Math.PI / 2; holder.add(inner.w); cart.add(holder);
+    const mud = mesh(new THREE.TorusGeometry(1.14, 0.045, 6, 18, Math.PI * 0.85), panelMat, x, 1.05, 0.28, false); mud.rotation.y = Math.PI / 2; mud.rotation.x = 0.15; cart.add(mud);
+    return { w: holder, spin: inner.w, rimMat: inner.rimMat, spokeMat: inner.spokeMat }; };
+  const wl = mkWheelAt(-1.36), wr2 = mkWheelAt(1.36);
   // driver = player's equipped Bag character (outfit/hair/accessory per character)
   const ds = driverStyle(driverId);
   const driver = new THREE.Group(); driver.position.set(0, 1.42, -0.88); cart.add(driver);
@@ -373,8 +386,8 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
   const parts = { bells, garland, flagMat, flagMat2, panelMat, trimMat, wheelMats: [wl, wr2] };
   const apply = (c: Equip) => {
     const b = itemOf('bells', c.bells), gI = itemOf('garland', c.garland), f = itemOf('flags', c.flags), wh = itemOf('wheel', c.wheel), ct = itemOf('cart', c.cart);
-    bells.forEach((m, i) => { m.visible = c.bells !== 'bells-none'; (m.material as THREE.MeshStandardMaterial) = new THREE.MeshStandardMaterial({ color: i % 3 === 2 ? b.c2 : b.c1, roughness: 0.3, metalness: 0.65 }); });
-    garland.forEach((m, i) => { (m.material as THREE.MeshStandardMaterial) = new THREE.MeshStandardMaterial({ color: i % 2 ? gI.c2 : gI.c1, roughness: 0.7 }); });
+    bells.forEach((m, i) => { m.visible = c.bells !== 'bells-none'; const mt = m.material as THREE.MeshStandardMaterial; if (mt === M(0xffc93c) || !(mt as any).userData?.own) { m.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.65 }); (m.material as any).userData.own = 1; } (m.material as THREE.MeshStandardMaterial).color.setHex(i % 3 === 2 ? b.c2 : b.c1); });
+    garland.forEach((m, i) => { const mt = m.material as THREE.MeshStandardMaterial; if (!(mt as any).userData?.own) { m.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }); (m.material as any).userData.own = 1; } (m.material as THREE.MeshStandardMaterial).color.setHex(i % 2 ? gI.c2 : gI.c1); });
     flagMat.color.setHex(f.c1); flagMat2.color.setHex(f.c2);
     panelMat.color.setHex(ct.c1); trimMat.color.setHex(ct.c2);
     for (const w of [wl, wr2]) { w.rimMat.color.setHex(wh.c1); w.spokeMat.color.setHex(wh.c2); }
@@ -389,29 +402,46 @@ function makeRig(cfg: Equip, oxColors: [number, number], accent: string, detail 
     cart.scale.set(pb.scale, 1, pb.scale); panelMat.color.setHex(pb.c1);
     yoke.scale.set(py.scale, 1, py.scale); yokeMat.color.setHex(py.c1);
   };
-  return { rig, cart, oxen: [oxA, oxB], wheels: [wl.w, wr2.w], flags, driver, armR, armL, headG, whip, apply, applyAll, parts };
+  return { rig, cart, oxen: [oxA, oxB], wheels: [wl.spin, wr2.spin], flags, driver, armR, armL, headG, whip, apply, applyAll, parts, gait: Math.random() * 6, amp: 0, bellSwing: 0 };
 }
 
 function animateRig(r: Rig, t: number, speed: number, dt: number, phaseOff = 0) {
-  const trot = t * (4.2 + speed * 0.42) + phaseOff;
+  const targetAmp = THREE.MathUtils.clamp(speed / 6.5, 0, 1);
+  r.amp += (targetAmp - r.amp) * Math.min(1, dt * 3.2);
+  r.gait += dt * speed * 0.86;                       // stride phase integrated from speed: no phase jumps, legs still at standstill
+  const trot = r.gait + phaseOff, amp = r.amp;
   r.oxen.forEach((ox, oi) => {
-    for (const leg of ox.legs) { const p = trot + leg.phase + oi * 0.35; leg.hip.rotation.x = Math.sin(p) * 0.52; leg.knee.rotation.x = Math.max(0, Math.sin(p + 0.9)) * 0.68; }
-    ox.g.position.y = Math.abs(Math.sin(trot + oi * 0.35)) * 0.055;
-    ox.head.rotation.x = Math.sin(trot * 0.5 + oi) * 0.07; ox.head.rotation.y = Math.sin(t * 0.7 + oi * 2) * 0.13;
-    ox.tail.rotation.z = Math.sin(t * 3.1 + oi * 1.4) * 0.45;
-    ox.g.children.forEach(ch => { if (ch.name.startsWith('ear')) ch.rotation.x = Math.sin(t * 5 + oi) * 0.18; });
+    for (const leg of ox.legs) { const ph = trot + leg.phase + oi * 0.35;
+      leg.hip.rotation.x = Math.sin(ph) * 0.54 * amp;
+      leg.knee.rotation.x = (Math.max(0, Math.sin(ph + 0.9)) * 0.72 - Math.max(0, -Math.sin(ph)) * 0.12) * amp; }
+    ox.g.position.y = Math.abs(Math.sin(trot + oi * 0.35)) * 0.06 * amp;
+    ox.g.rotation.x = Math.sin(trot * 2 + oi * 0.35) * 0.012 * amp;
+    const breathe = 1 + Math.sin(t * (1.6 + speed * 0.14) + oi * 2) * 0.012;
+    ox.g.scale.y = (ox.g.scale.x) * breathe;
+    ox.head.rotation.x = (Math.sin(trot * 0.5 + oi) * 0.07 * amp) + Math.sin(t * 1.1 + oi) * 0.03 - amp * 0.06;
+    ox.head.rotation.y = Math.sin(t * 0.55 + oi * 2.1) * 0.13 * (1 - amp * 0.55);
+    ox.tail.rotation.z = Math.sin(t * (2.2 + amp * 2.4) + oi * 1.4) * (0.3 + amp * 0.3);
+    ox.tail.rotation.x = Math.sin(trot + oi) * 0.12 * amp;
+    ox.ears.forEach((ear, ei) => { const flick = Math.max(0, Math.sin(t * 0.9 + oi * 3 + ei * 1.7)) > 0.965 ? Math.sin(t * 42) * 0.3 : 0;
+      ear.rotation.x = Math.sin(trot * 2 + ei) * 0.1 * amp + flick; });
+    ox.bells.forEach((b, bi) => { b.rotation.x = Math.sin(trot * 2 + bi * 0.7 + oi) * 0.4 * amp; });
+    ox.garland.forEach((f, fi) => { f.position.y += Math.sin(t * 6 + fi) * 0.0006 * amp; });
   });
-  const wr = (speed * 0.45 / 1.02) * dt * 2.2;
-  r.wheels.forEach(w => { w.rotation.x -= wr; });
-  r.cart.position.y = Math.sin(t * 13 + phaseOff) * 0.02 * Math.min(1, speed / 8);
-  r.cart.rotation.z = Math.sin(t * 6.5 + phaseOff) * 0.013; r.cart.rotation.x = Math.sin(t * 9 + phaseOff) * 0.01;
-  r.armR.rotation.x = -2.5 + Math.sin(t * 3.6 + phaseOff) * 0.38;
-  r.driver.position.y = 1.42 + Math.abs(Math.sin(trot)) * 0.035;
-  r.headG.rotation.y = Math.sin(t * 0.9 + phaseOff) * 0.2;
+  const ground = speed * 0.45;                        // visual ground speed (world units/s)
+  r.wheels.forEach(w => { w.rotation.z += (ground / 1.02) * dt; });  // roll about axle, matched to ground
+  r.cart.position.y = Math.sin(t * 13 + phaseOff) * 0.02 * amp;
+  r.cart.rotation.z = Math.sin(t * 6.5 + phaseOff) * 0.013 * (0.3 + amp);
+  r.cart.rotation.x = Math.sin(t * 9 + phaseOff) * 0.01 * (0.3 + amp);
+  r.armR.rotation.x = -2.5 + Math.sin(t * 3.6 + phaseOff) * 0.38 * (0.25 + amp);
+  r.driver.position.y = 1.42 + Math.abs(Math.sin(trot)) * 0.04 * amp + Math.sin(t * 1.8 + phaseOff) * 0.008;
+  r.driver.rotation.x = Math.sin(trot * 2) * 0.03 * amp;
+  r.headG.rotation.y = Math.sin(t * 0.8 + phaseOff) * 0.18 * (1 - amp * 0.4);
+  r.headG.rotation.x = Math.sin(trot * 2 + 0.6) * 0.035 * amp;
   r.flags.forEach((f, i) => {
     const pos = (f.geometry as THREE.PlaneGeometry).attributes.position as THREE.BufferAttribute;
-    for (let v = 0; v < pos.count; v++) { const x = pos.getX(v); pos.setZ(v, Math.sin(t * 11 + x * 6 + i * 2) * 0.07 * (x + 0.36)); }
-    pos.needsUpdate = true;
+    const base = (f.geometry as any).userData.base || ((f.geometry as any).userData.base = Float32Array.from(pos.array as Float32Array));
+    for (let v = 0; v < pos.count; v++) { const x = base[v * 3]; pos.setZ(v, Math.sin(t * (7 + speed * 0.7) + x * 6 + i * 2) * (0.03 + amp * 0.055) * (x + 0.36)); }
+    pos.needsUpdate = true; f.geometry.computeVertexNormals();
   });
 }
 
@@ -464,6 +494,44 @@ function makeHouse(c: number) {
   g.add(cyl(0.3, 0.36, 0.55, 0xc98a4b, -1.3, 0.28, 1.15, 10)); // basket
   return g;
 }
+function makeStall(c: number) {
+  const g = new THREE.Group();
+  for (const [x, z] of [[-0.9, -0.5], [0.9, -0.5], [-0.9, 0.5], [0.9, 0.5]] as const) g.add(cyl(0.05, 0.05, 1.7, 0x7a4a22, x, 0.85, z, 7));
+  const canopy = box(2.3, 0.07, 1.5, c, 0, 1.82, 0); canopy.rotation.z = 0.1; g.add(canopy);
+  for (let i = 0; i < 5; i++) g.add(box(0.34, 0.09, 1.52, i % 2 ? 0xffffff : c, -0.92 + i * 0.46, 1.86, 0, false));
+  g.add(box(2.0, 0.12, 1.0, 0x8a5a2e, 0, 0.78, 0));
+  const goods = [0xff8c42, 0xffd23f, 0x7fae4c, 0xc23b4e, 0xff7b9e];
+  for (let i = 0; i < 14; i++) g.add(sph(0.13, goods[i % 5], -0.85 + (i % 7) * 0.28, 0.95 + Math.floor(i / 7) * 0.18, (i % 3 - 1) * 0.26, 1, 0.9, 1, false));
+  for (const sd of [-1, 1]) { g.add(cyl(0.3, 0.22, 0.45, 0xc98a4b, sd * 0.75, 0.23, 0.75, 10)); g.add(sph(0.26, goods[sd > 0 ? 1 : 3], sd * 0.75, 0.5, 0.75, 1, 0.6, 1, false)); }
+  return g;
+}
+function makeBanana(s = 1) {
+  const g = new THREE.Group();
+  g.add(cyl(0.11 * s, 0.16 * s, 1.9 * s, 0x6fae4e, 0, 0.95 * s, 0, 8));
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2;
+    const leaf = box(0.34 * s, 0.03 * s, 1.7 * s, i % 2 ? 0x4c9a3e : 0x5db84e, Math.cos(a) * 0.8 * s, 2.05 * s, Math.sin(a) * 0.8 * s);
+    leaf.rotation.y = -a + Math.PI / 2; leaf.rotateX(0.55 + (i % 3) * 0.14); g.add(leaf); }
+  g.add(sph(0.16 * s, 0x8c2a4a, 0.25 * s, 1.55 * s, 0.2 * s, 0.8, 1.3, 0.8, false));
+  return g;
+}
+function makeBamboo(s = 1) {
+  const g = new THREE.Group();
+  for (let i = 0; i < 7; i++) { const x = rnd(-0.45, 0.45) * s, z = rnd(-0.45, 0.45) * s, h = rnd(2.6, 3.9) * s;
+    g.add(cyl(0.045 * s, 0.06 * s, h, i % 2 ? 0x7fae4c : 0x5d9c46, x, h / 2, z, 7));
+    for (let k = 0; k < 4; k++) g.add(sph(rnd(0.3, 0.48) * s, 0x4c9a3e, x + rnd(-0.3, 0.3) * s, h * rnd(0.55, 1), z + rnd(-0.3, 0.3) * s, 1.2, 0.55, 1.2, false)); }
+  return g;
+}
+function makeChicken(c: number) {
+  const g = new THREE.Group();
+  g.add(sph(0.16, c, 0, 0.24, 0, 0.9, 0.95, 1.2));
+  const head = new THREE.Group(); head.position.set(0, 0.42, -0.16); g.add(head); g.userData.head = head;
+  head.add(sph(0.09, c, 0, 0, 0)); head.add(cone(0.04, 0.12, 0xffb84d, 0, -0.02, -0.13, 6)).children;
+  const beak = head.children[head.children.length - 1]; beak.rotation.x = -Math.PI / 2;
+  head.add(sph(0.045, 0xd92b2b, 0, 0.1, 0, 0.6, 1, 1, false));
+  const tail = cone(0.12, 0.34, c, 0, 0.42, 0.2, 7); tail.rotation.x = 0.8; g.add(tail);
+  for (const sd of [-1, 1]) g.add(cyl(0.014, 0.014, 0.2, 0xffb84d, sd * 0.06, 0.08, 0, 5, false));
+  return g;
+}
 function makeCloud() {
   const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.92, flatShading: true });
   for (let i = 0; i < 5; i++) { const s = mesh(new THREE.SphereGeometry(rnd(0.9, 1.7), 12, 9), m, i * 1.15 - 2.3, rnd(-0.25, 0.35), rnd(-0.5, 0.5), false); s.scale.y = 0.55; s.receiveShadow = false; g.add(s); }
@@ -473,9 +541,47 @@ function makeCloud() {
 type Phase = 'intro' | 'shop' | 'countdown' | 'race' | 'paused' | 'finish';
 type Ent = { o: THREE.Group; kind: 'coin' | 'obstacle' | 'boost' | 'water' | 'shield'; x: number; dist: number; taken: boolean; spin: number };
 
-const beep = (f: number, d = 0.12, type: OscillatorType = 'sine', vol = 0.12) => {
-  try { const ctx = (beep as any).ctx || ((beep as any).ctx = new AudioContext()); const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d); o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + d); } catch { /* no audio */ }
+/* ---------- procedural audio: pentatonic music, wind, hoofbeats, bells (no assets) ---------- */
+let audioMuted = typeof localStorage !== 'undefined' && localStorage.getItem('cart3d-muted') === '1';
+let windGain: GainNode | null = null, musicTimer: ReturnType<typeof setInterval> | null = null, musicStep = 0;
+const audioCtx = (): AudioContext | null => {
+  try { const C = (beep as any); if (!C.ctx) C.ctx = new AudioContext(); if (C.ctx.state === 'suspended') C.ctx.resume(); return C.ctx; } catch { return null; }
 };
+const beep = (f: number, d = 0.12, type: OscillatorType = 'sine', vol = 0.12) => {
+  if (audioMuted) return;
+  try { const ctx = audioCtx(); if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d); o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + d); } catch { /* no audio */ }
+};
+const thump = (vol = 0.1, freq = 90) => {           // hoofbeat / bump
+  if (audioMuted) return;
+  try { const ctx = audioCtx(); if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, ctx.currentTime); o.frequency.exponentialRampToValueAtTime(45, ctx.currentTime + 0.1);
+    g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.13); } catch { /* */ }
+};
+const jingle = (vol = 0.035) => { [2637, 3136, 3520].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'sine', vol), i * 38)); };
+function startAmbience() {
+  const ctx = audioCtx(); if (!ctx) return;
+  if (!windGain) {
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; d[i] = last * 3.2; }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 420;
+    windGain = ctx.createGain(); windGain.gain.value = 0;
+    src.connect(filt).connect(windGain).connect(ctx.destination); src.start();
+  }
+  if (!musicTimer) {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];      // C pentatonic, pattala-like pluck
+    const melody = [0, 2, 4, 3, 2, 1, 2, 0, 2, 4, 5, 4, 3, 2, 1, 2, 0, -1, 1, 2, 3, 2, 1, 0];
+    musicTimer = setInterval(() => {
+      if (audioMuted) return;
+      const n = melody[musicStep % melody.length];
+      if (n >= 0) { beep(scale[n], 0.34, 'triangle', 0.05); beep(scale[n] * 2, 0.16, 'sine', 0.016); }
+      if (musicStep % 4 === 0) beep(130.81, 0.7, 'sine', 0.055);        // soft bass
+      if (musicStep % 8 === 4) jingle(0.012);
+      musicStep++;
+    }, 340);
+  }
+}
 
 export default function Cart3DTest() {
   const mount = useRef<HTMLDivElement>(null);
@@ -484,8 +590,14 @@ export default function Cart3DTest() {
   const [fps, setFps] = useState(0);
   const [count, setCount] = useState(3);
   const [popup, setPopup] = useState<{ text: string; color: string; key: number } | null>(null);
-  const [hud, setHud] = useState({ prog: 0, place: 4, speed: 0, stamina: 100, combo: 0, coins: 0, shield: false });
-  const [result, setResult] = useState<{ place: number; time: number; earned: number; collected: number } | null>(null);
+  const [hud, setHud] = useState({ prog: 0, place: 4, speed: 0, stamina: 100, combo: 0, coins: 0, shield: false, gap: 0, draft: false, rivals: [0, 0, 0] });
+  const [muted, setMuted] = useState(audioMuted);
+  const [quality, setQuality] = useState<'auto' | 'high' | 'low'>(() => (localStorage.getItem('cart3d-quality') as any) || 'auto');
+  const [camMode, setCamMode] = useState<'fp' | 'chase'>('fp');
+  const [steerVis, setSteerVis] = useState(0);
+  const qualityRef = useRef(quality); qualityRef.current = quality;
+  const camRef = useRef(camMode); camRef.current = camMode;
+  const [result, setResult] = useState<{ place: number; time: number; earned: number; collected: number; nearMiss: number; topSpeed: number; whips: number } | null>(null);
   const [shopTab, setShopTab] = useState<'ox' | 'parts' | 'decor' | 'upgrade'>('ox');
   const phaseRef = useRef(phase); phaseRef.current = phase;
   const saveRef = useRef(save); saveRef.current = save;
@@ -495,9 +607,9 @@ export default function Cart3DTest() {
 
   const G = useRef({
     prog: 0, speed: 0, stamina: 100, combo: 0, laneX: LANES[1], targetX: LANES[1], coins: 0, shield: false, boostT: 0,
-    rivals: [] as { prog: number; base: number; lane: number; wob: number }[],
+    rivals: [] as { prog: number; base: number; lane: number; wob: number; targetLane: number; burst: number; whipT: number; name: string }[],
     ents: [] as Ent[], plan: [] as { kind: Ent['kind']; x: number; dist: number }[],
-    beatStart: 0, raceStart: 0, countT: 0, shake: 0, finished: false, lastBeat: -1, scroll: 0, vx: 0, steer: 0, whipT: 9, whipCd: 0, roll: 0, pitch: 0, heave: 0, rollV: 0, pitchV: 0, heaveV: 0, whipCount: 0,
+    beatStart: 0, raceStart: 0, countT: 0, shake: 0, finished: false, lastBeat: -1, scroll: 0, vx: 0, steer: 0, steerSm: 0, whipT: 9, whipCd: 0, roll: 0, pitch: 0, heave: 0, rollV: 0, pitchV: 0, heaveV: 0, whipCount: 0, nearMiss: 0, topSpeed: 0, draft: false, draftMsg: 0, collideCd: 0, halfMsg: false, finalMsg: false, hoofPhase: 0, gustT: 6, gust: 0,
   });
 
   const persist = (s: Save) => { setSave(s); localStorage.setItem('cart3d-save', JSON.stringify(s)); };
@@ -505,7 +617,8 @@ export default function Cart3DTest() {
   const startRace = useCallback(() => {
     const g = G.current;
     g.prog = 0; g.speed = 0; g.stamina = 100; g.combo = 0; g.laneX = LANES[1]; g.targetX = LANES[1]; g.vx = 0; g.steer = 0; g.whipT = 9; g.whipCd = 0; g.roll = g.pitch = g.heave = g.rollV = g.pitchV = g.heaveV = 0; g.whipCount = 0; g.coins = 0; g.shield = false; g.boostT = 0; g.shake = 0; g.finished = false; g.countT = 0; g.lastBeat = -1;
-    g.rivals = [{ prog: 0, base: 9.7, lane: LANES[0], wob: 0 }, { prog: 0, base: 10.3, lane: LANES[2], wob: 2.1 }, { prog: 0, base: 10.9, lane: LANES[3], wob: 4.2 }];
+    g.nearMiss = 0; g.topSpeed = 0; g.draft = false; g.collideCd = 0; g.halfMsg = false; g.finalMsg = false; g.steerSm = 0; g.gustT = 7; g.gust = 0;
+    g.rivals = [{ prog: 0, base: 9.35, lane: LANES[0], wob: 0, targetLane: LANES[0], burst: 0, whipT: 2, name: 'ကိုဖိုးသား' }, { prog: 0, base: 9.9, lane: LANES[2], wob: 2.1, targetLane: LANES[2], burst: 0, whipT: 4, name: 'မခင်စု' }, { prog: 0, base: 10.45, lane: LANES[3], wob: 4.2, targetLane: LANES[3], burst: 0, whipT: 6, name: 'ဦးရွှေမောင်' }];
     g.ents.forEach(e => e.o.parent?.remove(e.o)); g.ents = [];
     g.plan = [];
     let seed = 42; const srnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -515,7 +628,7 @@ export default function Cart3DTest() {
       else if (roll < 0.78) g.plan.push({ kind: 'obstacle', x: lane, dist: d });
       else g.plan.push({ kind: (['boost', 'water', 'shield'] as const)[Math.floor(srnd() * 3)], x: lane, dist: d });
     }
-    setResult(null); setCount(3); setPhase('countdown');
+    setResult(null); setCount(3); setPhase('countdown'); startAmbience();
   }, []);
 
   const whipTap = useCallback(() => {
@@ -529,7 +642,7 @@ export default function Cart3DTest() {
     g.stamina = Math.max(0, g.stamina - st.whipCost);
     g.combo = tired ? 0 : g.combo + 1;
     setPopup({ text: tired ? '😮‍💨 နွားမောနေပြီ!' : `🪢 ကြိမ်တို့!${g.combo > 2 ? ' ×' + g.combo : ''}`, color: tired ? '#ff9a8a' : '#ffd23f', key: Date.now() });
-    beep(2100, 0.05, 'square', 0.1); setTimeout(() => beep(340, 0.09, 'sawtooth', 0.07), 45); // whip crack
+    beep(2100, 0.05, 'square', 0.1); setTimeout(() => beep(340, 0.09, 'sawtooth', 0.07), 45); jingle(0.028); // whip crack + bells
   }, []);
 
   useEffect(() => {
@@ -615,10 +728,13 @@ export default function Cart3DTest() {
     }
     const scenery: THREE.Object3D[] = [], crowd: THREE.Group[] = [];
     for (let i = 0; i < 38; i++) {
-      const side = i % 2 ? 1 : -1, z = -i * 4.1 - 3, kind = i % 6;
+      const side = i % 2 ? 1 : -1, z = -i * 4.1 - 3, kind = i % 9;
       let o: THREE.Object3D;
       if (kind === 0) o = makeHouse([0xf2d492, 0xe8b4a0, 0xb8d4e8, 0xf7e3b0][i % 4]);
       else if (kind === 1 || kind === 4) o = makePalm(1 + (i % 3) * 0.16);
+      else if (kind === 6) o = makeStall([0xc23b4e, 0x2563c9, 0x0e7a4a, 0xe07b2a][i % 4]);
+      else if (kind === 7) o = makeBanana(0.95 + (i % 3) * 0.18);
+      else if (kind === 8) o = makeBamboo(0.9 + (i % 3) * 0.2);
       else if (kind === 5) { // cheering villager
         const v = new THREE.Group(); const c = [0xc23b4e, 0x2563c9, 0x0e7a4a, 0xe07b2a][i % 4];
         v.add(cyl(0.16, 0.24, 0.75, c, 0, 0.55, 0, 9)); v.add(sph(0.17, 0xc98a5e, 0, 1.18, 0));
@@ -626,7 +742,7 @@ export default function Cart3DTest() {
         for (const s of [-1, 1]) { const a = cyl(0.045, 0.04, 0.55, 0xc98a5e, s * 0.3, 1.15, 0, 6); a.rotation.z = s * -2.5; a.name = 'arm'; v.add(a); }
         o = v; crowd.push(v);
       } else o = makeTree(0.95 + (i % 4) * 0.22);
-      o.position.set(side * (kind === 5 ? 8.4 : 9.4 + (i % 4) * 1.9), 0, z); o.rotation.y = side > 0 ? -0.5 + (i % 3) * 0.3 : 0.5 - (i % 3) * 0.3;
+      o.position.set(side * (kind === 5 ? 8.4 : kind === 6 ? 9.2 : 9.4 + (i % 4) * 1.9), 0, z); if (kind === 6) o.rotation.y = side > 0 ? Math.PI : 0; o.rotation.y = side > 0 ? -0.5 + (i % 3) * 0.3 : 0.5 - (i % 3) * 0.3;
       scene.add(o); scenery.push(o);
     }
     for (let i = 0; i < 9; i++) { const hill = sph(11 + i * 2.2, i % 2 ? 0x6fae7e : 0x5d9c74, (i % 2 ? 1 : -1) * (27 + i * 3.5), -3.2, -52 - i * 7, 1.5, 0.4, 1, false); hill.receiveShadow = false; scene.add(hill); }
@@ -634,6 +750,26 @@ export default function Cart3DTest() {
     for (let i = 0; i < 9; i++) { const cl = makeCloud(); cl.position.set(rnd(-45, 45), rnd(17, 27), rnd(-85, -25)); cl.scale.setScalar(rnd(1.2, 2.2)); scene.add(cl); clouds.push(cl); }
     const birds: THREE.Group[] = [];
     for (let i = 0; i < 5; i++) { const bd = new THREE.Group(); for (const s of [-1, 1]) { const w = box(0.55, 0.03, 0.16, 0x33506e, s * 0.28, 0, 0, false); w.name = 'wing' + s; bd.add(w); } bd.position.set(rnd(-25, 25), rnd(11, 16), rnd(-60, -20)); scene.add(bd); birds.push(bd); }
+    const critters: THREE.Group[] = [];
+    for (let i = 0; i < 9; i++) { const ch = makeChicken([0xf2ead8, 0xc98a5e, 0x8a5a3a, 0xe8dcc0][i % 4]);
+      ch.position.set((i % 2 ? 1 : -1) * rnd(8.1, 9.3), 0, -i * 17 - 6); ch.rotation.y = rnd(0, 6.3); scene.add(ch); critters.push(ch); }
+    const butterflies: THREE.Group[] = [];
+    for (let i = 0; i < 8; i++) { const bf = new THREE.Group();
+      for (const sd of [-1, 1]) { const w = box(0.2, 0.015, 0.15, [0xff7b9e, 0xffd23f, 0x7ec8f0, 0xb388ff][i % 4], sd * 0.11, 0, 0, false); w.name = 'bw' + sd; bf.add(w); }
+      bf.position.set(rnd(-9, 9), rnd(0.7, 1.8), rnd(-45, -4)); scene.add(bf); butterflies.push(bf); }
+    const signTex = canvasTex(256, 128, g2 => { g2.fillStyle = '#7a4a22'; g2.fillRect(0, 0, 256, 128); g2.strokeStyle = '#ffd23f'; g2.lineWidth = 7; g2.strokeRect(7, 7, 242, 114);
+      g2.fillStyle = '#fff'; g2.font = '900 44px sans-serif'; g2.textAlign = 'center'; g2.fillText('ပန်းတိုင် →', 128, 80); });
+    const signs: THREE.Group[] = [];
+    for (let i = 0; i < 4; i++) { const sg = new THREE.Group();
+      sg.add(cyl(0.06, 0.07, 2.1, 0x6b4423, 0, 1.05, 0, 7));
+      const board = mesh(new THREE.BoxGeometry(1.7, 0.85, 0.07), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.9 }), 0, 1.95, 0); sg.add(board);
+      sg.position.set(8.35, 0, -i * 39 - 18); sg.rotation.y = -0.28; scene.add(sg); signs.push(sg); }
+    scenery.forEach(o => o.traverse(m => { (m as THREE.Mesh).castShadow = false; }));
+    critters.forEach(o => o.traverse(m => { (m as THREE.Mesh).castShadow = false; }));
+    signs.forEach(o => o.traverse(m => { (m as THREE.Mesh).castShadow = false; }));
+    const mountains: THREE.Object3D[] = [];
+    for (let i = 0; i < 7; i++) { const mt = cone(rnd(16, 26), rnd(11, 19), i % 2 ? 0x7ba8c4 : 0x6b9c8a, (i % 3 - 1) * 42 + rnd(-8, 8), 2.5, -105 - (i % 3) * 14, 7);
+      mt.receiveShadow = false; (mt as THREE.Mesh).castShadow = false; scene.add(mt); mountains.push(mt); }
     // start / finish arch
     const makeArch = (label: string, c: number) => {
       const a = new THREE.Group();
@@ -655,7 +791,11 @@ export default function Cart3DTest() {
       { bells: 'bells-gold', garland: 'garland-jade', flags: 'flags-sky', wheel: 'wheel-royal', cart: 'cart-emerald' },
       { bells: 'bells-ruby', garland: 'garland-lotus', flags: 'flags-royal', wheel: 'wheel-gold', cart: 'cart-gold' },
     ];
-    const rivals = rivalCfgs.map((c, i) => { const r = makeRig(c, [[0xd9c8ae, 0x8a6a4e], [0xb98a63, 0xf0e6d8], [0x9c7a56, 0xd9c8ae]][i] as [number, number], ['#2563c9', '#0e7a4a', '#c9920e'][i], false); r.rig.position.set([LANES[0], LANES[2], LANES[3]][i], 0, 0); scene.add(r.rig); return r; });
+    const rivalDrivers = ['football-boy', 'thingyan-girl', 'taikpon-boy'];
+    const rivalNames = ['ကိုဖိုးသား', 'မခင်စု', 'ဦးရွှေမောင်'];
+    const rivals = rivalCfgs.map((c, i) => { const r = makeRig(c, [[0xd9c8ae, 0x8a6a4e], [0xb98a63, 0xf0e6d8], [0x9c7a56, 0xd9c8ae]][i] as [number, number], ['#2563c9', '#0e7a4a', '#c9920e'][i], false, rivalDrivers[i]);
+      const plate = nameSprite('🏁 ' + rivalNames[i]); plate.position.set(0, 3.55, -0.3); plate.scale.set(1.55, 0.39, 1); r.rig.add(plate);
+      r.rig.position.set([LANES[0], LANES[2], LANES[3]][i], 0, 0); scene.add(r.rig); return r; });
 
     // dust + confetti
     const dn = 220, dp = new Float32Array(dn * 3);
@@ -691,7 +831,17 @@ export default function Cart3DTest() {
     };
 
     const g = G.current;
-    let raf = 0, t = 0, frames = 0, fpsT = 0, hudT = 0;
+    let raf = 0, t = 0, frames = 0, fpsT = 0, hudT = 0, qT = 0, qLevel = 0, roadTick = 0, lastNow = performance.now();
+    let shadowOn = true;
+    const applyQuality = () => { const q = qualityRef.current; const dpr = Math.min(devicePixelRatio, 2);
+      const ratio = q === 'high' ? dpr : q === 'low' ? 1 : [dpr, Math.min(dpr, 1.6), 1.3, 1][qLevel];
+      renderer.setPixelRatio(ratio); dust.visible = q !== 'low' && qLevel < 3;
+      const wantShadow = q === 'high' || (q === 'auto' && qLevel < 2);
+      if (wantShadow !== shadowOn) { shadowOn = wantShadow; sun.castShadow = wantShadow;
+        scene.traverse(o => { const mt = (o as THREE.Mesh).material as THREE.Material | undefined; if (mt) mt.needsUpdate = true; }); }
+      critters.forEach(c => { c.visible = q !== 'low' && qLevel < 3; });
+      butterflies.forEach(c => { c.visible = q !== 'low' && qLevel < 3; }); };
+    applyQuality();
     const clock = new THREE.Clock();
     const camPos = new THREE.Vector3(9, 5, 10), camLook = new THREE.Vector3(0, 1.5, -1);
     if (demo) setTimeout(startRace, 600);
@@ -700,7 +850,11 @@ export default function Cart3DTest() {
       const dt = Math.min(clock.getDelta(), new URLSearchParams(location.search).get('fast') === '1' ? 0.3 : 0.05);
       const ph = phaseRef.current;
       if (ph !== 'paused') t += dt;
-      frames++; fpsT += dt; if (fpsT >= 0.5) { setFps(Math.round(frames / fpsT)); frames = 0; fpsT = 0; }
+      const nowMs = performance.now(); frames++; fpsT += (nowMs - lastNow) / 1000; lastNow = nowMs;
+      if (fpsT >= 0.5) { const f = Math.round(frames / fpsT); setFps(f); frames = 0; fpsT = 0;
+        qT += 0.5; if (qualityRef.current === 'auto' && qT >= 2 && ph === 'race') { qT = 0;
+          if (f < 42 && qLevel < 3) { qLevel++; applyQuality(); }
+          else if (f > 57 && qLevel > 0) { qLevel--; applyQuality(); } } }
       const up = saveRef.current.up;
       let scrollSpeed = 1.4, playerSpeedVis = 2.4;
 
@@ -718,11 +872,21 @@ export default function Cart3DTest() {
         g.whipCd = Math.max(0, g.whipCd - dt); g.whipT += dt;
         // --- physics: ox pull vs drag vs slope, inertia ---
         const slope = (roadH(g.laneX, g.scroll + 3) - roadH(g.laneX, g.scroll - 1)) / 4;
-        const cruise = st.cruise + (g.boostT > 0 ? 4.2 : 0) + (g.stamina < 8 ? -2.4 : 0);
+        // slipstream: tucked behind a rival = free speed
+        const draftRival = g.rivals.find(r => r.prog > g.prog + 2 && r.prog < g.prog + 15 && Math.abs(r.lane - g.laneX) < 1.5);
+        g.draft = !!draftRival;
+        if (g.draft && t - g.draftMsg > 6) { g.draftMsg = t; setPopup({ text: '💨 လေကပ်စီးနေပြီ!', color: '#aee6ff', key: Date.now() }); }
+        const edgeDrag = Math.abs(g.laneX) > 5.15 ? (Math.abs(g.laneX) - 5.15) * 1.5 : 0;  // grass verge slows you
+        const cruise = st.cruise + (g.boostT > 0 ? 4.2 : 0) + (g.stamina < 8 ? -2.4 : 0) + (g.draft ? 1.15 : 0) - edgeDrag;
         const pull = st.pull * (cruise - g.speed) - slope * 9 - Math.max(0, g.speed - cruise) * 0.55;
         g.speed = THREE.MathUtils.clamp(g.speed + pull * dt, 3.5, 17.5);
         g.stamina = THREE.MathUtils.clamp(g.stamina + dt * st.staRegen - (g.speed > cruise + 0.8 ? dt * 2.6 : 0), 0, 100);
-        g.prog += g.speed * dt;
+        g.prog += g.speed * dt; g.topSpeed = Math.max(g.topSpeed, g.speed);
+        g.hoofPhase += dt * g.speed * 0.86;
+        if (g.hoofPhase > Math.PI) { g.hoofPhase -= Math.PI; thump(0.028 + Math.min(0.05, g.speed / 220), 82 + Math.random() * 22); if (Math.random() < 0.4) jingle(0.008); }
+        if (windGain) windGain.gain.value += ((audioMuted ? 0 : Math.min(0.16, Math.max(0, g.speed - 6) * 0.016)) - windGain.gain.value) * Math.min(1, dt * 3);
+        if (!g.halfMsg && g.prog > TRACK / 2) { g.halfMsg = true; setPopup({ text: '🏁 တစ်ဝက် ရောက်ပြီ!', color: '#aee6ff', key: Date.now() }); }
+        if (!g.finalMsg && TRACK - g.prog < 100 && TRACK > 150) { g.finalMsg = true; setPopup({ text: '🔥 နောက်ဆုံး 100m!', color: '#ffb35e', key: Date.now() }); beep(660, 0.18, 'square', 0.09); }
         if (demo) {
           if (g.whipCd <= 0 && g.stamina > 30) whipTap();
           let want = LANES[1];
@@ -733,14 +897,32 @@ export default function Cart3DTest() {
           g.steer = Math.abs(want - g.laneX) < 0.35 ? 0 : Math.sign(want - g.laneX);
         }
         // steering torque -> lateral velocity with inertia + grip damping
-        const steerAcc = g.steer * st.grip * (0.55 + Math.min(1, g.speed / 13) * 0.7);
+        g.steerSm += (g.steer - g.steerSm) * Math.min(1, dt * 9);   // ramped input: no jerky snap
+        g.gustT -= dt; if (g.gustT < 0) { g.gustT = 6 + Math.random() * 7; g.gust = (Math.random() - 0.5) * 0.55; }
+        g.gust *= Math.exp(-dt * 0.5);
+        const steerAcc = g.steerSm * st.grip * (0.55 + Math.min(1, g.speed / 13) * 0.7) + g.gust;
         g.vx += (steerAcc - g.vx * 2.1) * dt;
         g.laneX = THREE.MathUtils.clamp(g.laneX + g.vx * dt, -5.7, 5.7);
         if (Math.abs(g.laneX) >= 5.69) g.vx *= 0.4;
         g.targetX = g.laneX;
+        g.collideCd = Math.max(0, g.collideCd - dt);
         for (const r of g.rivals) {
-          const rubber = THREE.MathUtils.clamp((g.prog - r.prog) * 0.012, -0.9, 1.1);
-          r.prog += (r.base + rubber + Math.sin(t * 0.6 + r.wob) * 0.45) * dt;
+          const rubber = THREE.MathUtils.clamp((g.prog - r.prog) * 0.008, -0.65, 0.8);
+          r.whipT -= dt; if (r.whipT < 0) { r.whipT = 3.5 + Math.random() * 4.5; r.burst = 1.5 + Math.random(); }
+          r.burst = Math.max(0, r.burst - dt * 0.55);
+          // AI: dodge obstacles ahead, overtake the player, otherwise drift between lanes
+          const danger = g.plan.find(pl => pl.kind === 'obstacle' && pl.dist > r.prog + 3 && pl.dist < r.prog + 34 && Math.abs(pl.x - r.lane) < 1.7);
+          if (danger) r.targetLane = LANES.reduce((a, b) => Math.abs(b - danger.x) > Math.abs(a - danger.x) ? b : a, LANES[0]);
+          else if (r.prog < g.prog && g.prog - r.prog < 18 && Math.abs(r.lane - g.laneX) < 1.8)
+            r.targetLane = LANES.reduce((a, b) => Math.abs(b - g.laneX) > 1.6 && Math.abs(b - r.lane) < Math.abs(a - r.lane) ? b : a, r.targetLane);
+          else if (Math.random() < dt * 0.08) r.targetLane = LANES[Math.floor(Math.random() * 4)];
+          r.lane += THREE.MathUtils.clamp(r.targetLane - r.lane, -dt * 1.35, dt * 1.35);
+          r.prog += (r.base + rubber + r.burst + Math.sin(t * 0.6 + r.wob) * 0.35) * dt;
+          // gentle cart-to-cart contact
+          if (g.collideCd <= 0 && Math.abs(r.prog - g.prog) < 4.2 && Math.abs(r.lane - g.laneX) < 1.85) {
+            g.collideCd = 1.1; g.vx += Math.sign(g.laneX - r.lane || 1) * 1.15; g.speed = Math.max(5, g.speed * 0.93); g.shake = Math.max(g.shake, 0.22);
+            setPopup({ text: `💢 ${r.name} နဲ့ ထိမိပြီ!`, color: '#ffcf8a', key: Date.now() }); thump(0.14, 70);
+          }
         }
         // spawn / move entities
         for (const p of g.plan) {
@@ -751,7 +933,7 @@ export default function Cart3DTest() {
         }
         for (const e of [...g.ents]) {
           e.o.position.z = -(e.dist - g.prog) * 0.45;
-          e.o.position.y = e.kind === 'obstacle' ? 0 : Math.sin(t * 3 + e.spin) * 0.12;
+          e.o.position.y = e.kind === 'obstacle' ? roadH(e.x, g.scroll - e.o.position.z) : Math.sin(t * 3 + e.spin) * 0.12;
           if (e.kind !== 'obstacle') e.o.rotation.y = t * 2.6 + e.spin;
           if (!e.taken && Math.abs(e.dist - g.prog) < 1.7 && Math.abs(e.x - g.laneX) < 1.25) {
             e.taken = true; entGroup.remove(e.o); g.ents.splice(g.ents.indexOf(e), 1);
@@ -760,8 +942,12 @@ export default function Cart3DTest() {
             else if (e.kind === 'water') { g.stamina = Math.min(100, g.stamina + 38); setPopup({ text: '💧 အားပြည့်!', color: '#6fd3ff', key: Date.now() }); beep(740, 0.18, 'sine', 0.1); }
             else if (e.kind === 'shield') { g.shield = true; setPopup({ text: '🛡️ အကာအကွယ်!', color: '#7dff9a', key: Date.now() }); beep(980, 0.18, 'triangle', 0.1); }
             else if (g.shield) { g.shield = false; setPopup({ text: '🛡️ ကာကွယ်လိုက်ပြီ!', color: '#7dff9a', key: Date.now() }); beep(700, 0.15, 'triangle', 0.1); }
-            else { g.speed = Math.max(5, g.speed * 0.45); g.combo = 0; g.shake = 0.55; setPopup({ text: '💥 တိုက်မိပြီ!', color: '#ff7b6b', key: Date.now() }); beep(140, 0.3, 'sawtooth', 0.14); }
+            else { g.speed = Math.max(5, g.speed * 0.45); g.combo = 0; g.shake = 0.55; setPopup({ text: '💥 တိုက်မိပြီ!', color: '#ff7b6b', key: Date.now() }); beep(140, 0.3, 'sawtooth', 0.14); thump(0.22, 60); }
             continue;
+          }
+          if (!e.taken && e.kind === 'obstacle' && e.dist < g.prog - 1.8 && e.dist > g.prog - 3.4 && Math.abs(e.x - g.laneX) >= 1.25 && Math.abs(e.x - g.laneX) < 2.15) {
+            e.taken = true; g.nearMiss++; g.combo += 1; g.coins += 1;
+            setPopup({ text: '😲 ကပ်လွတ်သွားပြီ! +1 🪙', color: '#aee6ff', key: Date.now() }); beep(1560, 0.1, 'sine', 0.08);
           }
           if (e.o.position.z > 12) { entGroup.remove(e.o); g.ents.splice(g.ents.indexOf(e), 1); }
         }
@@ -770,10 +956,11 @@ export default function Cart3DTest() {
           g.finished = true;
           const place = 1 + g.rivals.filter(r => r.prog >= TRACK).length;
           const time = (performance.now() - g.raceStart) / 1000;
-          const earned = [320, 220, 150, 100][place - 1] + g.coins * 10;
+          const earned = [320, 220, 150, 100][place - 1] + g.coins * 10 + g.nearMiss * 5;
           const s = saveRef.current;
           persist({ ...s, coins: s.coins + earned, best: s.best === null || time < s.best ? Math.round(time * 10) / 10 : s.best });
-          setResult({ place, time: Math.round(time * 10) / 10, earned, collected: g.coins });
+          setResult({ place, time: Math.round(time * 10) / 10, earned, collected: g.coins, nearMiss: g.nearMiss, topSpeed: Math.round(g.topSpeed * 3.6), whips: g.whipCount });
+          if (windGain) windGain.gain.value = 0;
           setPhase('finish'); confetti.visible = true; confT = 0;
           for (let i = 0; i < cn; i++) { cp[i * 3] = g.laneX + rnd(-2, 2); cp[i * 3 + 1] = rnd(2.5, 5); cp[i * 3 + 2] = rnd(-3, 2); }
           confGeo.attributes.position.needsUpdate = true;
@@ -786,11 +973,18 @@ export default function Cart3DTest() {
       // world scroll
       if (ph !== 'paused') {
         g.scroll += scrollSpeed * dt;
-        dTex.offset.y = (g.scroll / 180) * 40; gTex.offset.y = (g.scroll / 180) * 40;
+        dTex.offset.y = (g.scroll * 46) / 180; gTex.offset.y = (g.scroll * 44) / 180; // offset matched to texture repeat: ground does not slide
         for (const r of ruts) { r.position.z += scrollSpeed * dt; r.position.y = 0.05 + roadH(r.position.x, g.scroll - r.position.z); if (r.position.z > 10) { r.position.z -= 144; r.position.x = rnd(-6.8, 6.8); } }
-        updateRoad(g.scroll);
+        if (scrollSpeed > 0.01 && (++roadTick % (qualityRef.current === 'low' ? 3 : 2) === 0)) updateRoad(g.scroll);
         for (const hd of holes) { const dz = (hd.userData.s - (g.scroll % 420 + 420) % 420); let zz = -((dz + 420) % 420); if (zz < -150) zz += 420; hd.position.z = zz; hd.position.y = 0.02 + roadH(hd.position.x, g.scroll - zz); hd.visible = zz > -95 && zz < 8; }
         for (const o of scenery) { o.position.z += scrollSpeed * dt; if (o.position.z > 16) o.position.z -= 156; }
+        for (const sg of signs) { sg.position.z += scrollSpeed * dt; if (sg.position.z > 14) sg.position.z -= 156; }
+        critters.forEach((ch, i) => { ch.position.z += scrollSpeed * dt; if (ch.position.z > 14) ch.position.z -= 156;
+          ch.position.y = Math.abs(Math.sin(t * 7 + i * 2.2)) * 0.05; ch.rotation.y += Math.sin(t * 0.7 + i) * dt * 0.5;
+          const hd = ch.userData.head as THREE.Group; if (hd) hd.rotation.x = Math.max(0, Math.sin(t * 2.4 + i * 1.9)) * 0.75; });
+        butterflies.forEach((bf, i) => { bf.position.x += Math.sin(t * 0.9 + i * 2.4) * dt * 1.1; bf.position.y += Math.cos(t * 2.2 + i) * dt * 0.35;
+          bf.position.z += scrollSpeed * dt * 0.55; if (bf.position.z > 8) bf.position.z = -50;
+          bf.children.forEach(w => { w.rotation.z = Math.sin(t * 16 + i) * 0.85 * (w.name === 'bw-1' ? -1 : 1); }); });
         bands.forEach((b, i) => { b.position.z = -i * 75 + (g.scroll % 75); });
         fieldBands.forEach((b, i) => { b.position.z = -i * 75 + (g.scroll % 75); });
         for (const cl of clouds) { cl.position.x += dt * 0.55; if (cl.position.x > 55) cl.position.x = -55; }
@@ -832,7 +1026,7 @@ export default function Cart3DTest() {
       player.rig.rotation.x = inRace ? g.pitch : 0;
       player.rig.rotation.y = inRace ? THREE.MathUtils.clamp(-g.vx * 0.045, -0.22, 0.22) : 0;
       player.rig.position.y = inRace ? g.heave : 0;
-      const fpHide = ph === 'race' || ph === 'countdown' || ph === 'paused';
+      const fpHide = (ph === 'race' || ph === 'countdown' || ph === 'paused') && camRef.current === 'fp';
       player.headG.visible = !fpHide; namePlate.visible = !fpHide; // first-person: own head/torso hidden, hands/arms/legs/whip/reins visible
       player.driver.children.forEach(ch => { if (ch.name === 'fpHide') ch.visible = !fpHide; });
       animateRig(player, t, playerSpeedVis, ph === 'paused' ? 0 : dt, 0);
@@ -847,7 +1041,8 @@ export default function Cart3DTest() {
           r.rig.position.set(rx, roadH(rx, g.scroll - dz), THREE.MathUtils.clamp(dz, -75, 18));
           r.rig.rotation.z = Math.atan2(roadH(rx - 1.36, g.scroll - dz) - roadH(rx + 1.36, g.scroll - dz), 2.72);
           r.rig.visible = dz > -78 && dz < 20;
-          animateRig(r, t, ph === 'countdown' || ph === 'paused' ? 0 : g.rivals[i].base, ph === 'paused' ? 0 : dt, i * 1.7);
+          animateRig(r, t, ph === 'countdown' || ph === 'paused' ? 0 : g.rivals[i].base + g.rivals[i].burst, ph === 'paused' ? 0 : dt, i * 1.7);
+          if (g.rivals[i].burst > 1.1) r.armR.rotation.x = -2.1 - Math.sin((g.rivals[i].burst - 1.1) * 4) * 0.9;
         }
       });
       startArch.position.z = inRace ? g.prog * 0.45 - 9 : -14;
@@ -863,6 +1058,10 @@ export default function Cart3DTest() {
         wantPos.set(Math.sin(th) * 10.6, 4.7 + Math.sin(t * 0.3) * 0.4, Math.cos(th) * 10.6 - 0.6);
         wantLook.set(0, 1.1, -0.9);
         camPos.lerp(wantPos, Math.min(1, dt * 2.6)); camLook.lerp(wantLook, Math.min(1, dt * 3.2));
+      } else if (camRef.current === 'chase') {
+        wantPos.set(g.laneX * 0.82, 5.4 + g.heave * 0.4, 9.6);
+        wantLook.set(g.laneX, 1.35, -9);
+        camPos.lerp(wantPos, Math.min(1, dt * 4.5)); camLook.lerp(wantLook, Math.min(1, dt * 6));
       } else {
         // driver-eye: seated on cart, oxen backs/yoke/reins ahead, head bob from physics
         wantPos.set(g.laneX + Math.sin(t * 7.3) * 0.012, 3.02 + g.heave * 0.92 + Math.abs(Math.sin(t * (4 + g.speed * 0.4))) * 0.02, 0.95);
@@ -873,34 +1072,40 @@ export default function Cart3DTest() {
       camera.position.copy(camPos);
       if (g.shake > 0) camera.position.y += Math.sin(t * 55) * g.shake * 0.14;
       camera.lookAt(camLook);
-      if (fp) { camera.rotation.z += g.roll * 0.72; camera.rotation.x += g.pitch * 0.55; }
-      const targetFov = ph === 'race' ? 63 + Math.max(0, g.speed - 11) * 1.1 : fp ? 63 : 54;
+      if (fp && camRef.current === 'fp') { camera.rotation.z += g.roll * 0.72; camera.rotation.x += g.pitch * 0.55; }
+      const targetFov = ph === 'race' ? (camRef.current === 'fp' ? 63 : 56) + Math.max(0, g.speed - 11) * 1.1 : fp ? 63 : 54;
       if (Math.abs(camera.fov - targetFov) > 0.05) { camera.fov += (targetFov - camera.fov) * dt * 3; camera.updateProjectionMatrix(); }
       hudT += dt;
       if (hudT > 0.12 && (ph === 'race' || ph === 'countdown')) {
         hudT = 0;
-        setHud({ prog: Math.min(TRACK, Math.floor(g.prog)), place: 1 + g.rivals.filter(r => r.prog > g.prog).length, speed: Math.round(g.speed * 3.6), stamina: Math.round(g.stamina), combo: g.combo, coins: g.coins, shield: g.shield });
+        const ahead = g.rivals.filter(r => r.prog > g.prog).sort((a, b) => a.prog - b.prog)[0];
+        setHud({ prog: Math.min(TRACK, Math.floor(g.prog)), place: 1 + g.rivals.filter(r => r.prog > g.prog).length, speed: Math.round(g.speed * 3.6), stamina: Math.round(g.stamina), combo: g.combo, coins: g.coins, shield: g.shield, gap: ahead ? Math.max(1, Math.round(ahead.prog - g.prog)) : 0, draft: g.draft, rivals: g.rivals.map(r => Math.min(1, r.prog / TRACK)) });
       }
       renderer.render(scene, camera);
     };
     tick();
     const onResize = () => { camera.aspect = el.clientWidth / el.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(el.clientWidth, el.clientHeight); };
     addEventListener('resize', onResize);
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', onResize); renderer.dispose(); if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement); };
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', onResize);
+      scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mt = m.material as THREE.Material | THREE.Material[] | undefined;
+        (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(x => { (x as THREE.MeshStandardMaterial).map?.dispose?.(); x.dispose?.(); }); });
+      renderer.dispose(); if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const steerHold = (v: number) => (e: React.PointerEvent) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); G.current.steer = v; };
-  const steerRelease = (v: number) => () => { if (G.current.steer === v) G.current.steer = 0; };
+  const steerHold = (v: number) => (e: React.PointerEvent) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); G.current.steer = v; setSteerVis(v); };
+  const steerRelease = (v: number) => () => { if (G.current.steer === v) { G.current.steer = 0; setSteerVis(0); } };
   useEffect(() => {
     const dn = (e: KeyboardEvent) => {
       if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) whipTap(); }
-      if (e.code === 'ArrowLeft') G.current.steer = -1;
-      if (e.code === 'ArrowRight') G.current.steer = 1;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') { G.current.steer = -1; setSteerVis(-1); }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') { G.current.steer = 1; setSteerVis(1); }
+      if (e.code === 'KeyC' && !e.repeat) setCamMode(m => m === 'fp' ? 'chase' : 'fp');
+      if (e.code === 'KeyM' && !e.repeat) toggleMute();
     };
     const up2 = (e: KeyboardEvent) => {
-      if (e.code === 'ArrowLeft' && G.current.steer === -1) G.current.steer = 0;
-      if (e.code === 'ArrowRight' && G.current.steer === 1) G.current.steer = 0;
+      if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && G.current.steer === -1) { G.current.steer = 0; setSteerVis(0); }
+      if ((e.code === 'ArrowRight' || e.code === 'KeyD') && G.current.steer === 1) { G.current.steer = 0; setSteerVis(0); }
     };
     addEventListener('keydown', dn); addEventListener('keyup', up2);
     return () => { removeEventListener('keydown', dn); removeEventListener('keyup', up2); };
@@ -938,6 +1143,8 @@ export default function Cart3DTest() {
     if (lv >= 5 || s.coins < cost) { if (lv < 5) setPopup({ text: '🪙 ဒင်္ဂါး မလောက်ဘူး', color: '#ff7b6b', key: Date.now() }); return; }
     persist({ ...s, coins: s.coins - cost, up: { ...s.up, [k]: lv + 1 } }); beep(1180, 0.15, 'triangle', 0.12);
   };
+  const toggleMute = () => { audioMuted = !audioMuted; localStorage.setItem('cart3d-muted', audioMuted ? '1' : '0'); setMuted(audioMuted); if (!audioMuted) startAmbience(); };
+  const cycleQuality = () => { const next = quality === 'auto' ? 'high' : quality === 'high' ? 'low' : 'auto'; setQuality(next); localStorage.setItem('cart3d-quality', next); };
   const pauseToggle = () => {
     if (phase === 'race') { setPhase('paused'); (G.current as any).pauseAt = performance.now(); }
     else if (phase === 'paused') { const shift = performance.now() - ((G.current as any).pauseAt || performance.now()); G.current.beatStart += shift; G.current.raceStart += shift; setPhase('race'); }
@@ -952,26 +1159,30 @@ export default function Cart3DTest() {
       <div ref={mount} style={{ position: 'absolute', inset: 0 }} />
       {/* top HUD */}
       <div style={{ position: 'absolute', top: 'max(12px, env(safe-area-inset-top))', left: 12, right: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', pointerEvents: 'none', gap: 8 }}>
-        <div style={{ ...panel, padding: '9px 14px', borderRadius: 14 }}>
-          <div style={{ fontWeight: 900, fontSize: 16 }}>🐂 နွားလှည်း ပြိုင်ပွဲ 3D</div>
-          <div style={{ fontSize: 12.5, color: '#ffd23f', fontWeight: 800 }}>🧑 မောင်းသူ — {driverChar.nameMy} ({driverChar.tierMy})</div>
+        <div style={{ ...panel, padding: '8px 12px', borderRadius: 14, minWidth: 0 }}>
+          <div style={{ fontWeight: 900, fontSize: 15, whiteSpace: 'nowrap' }}>🐂 နွားလှည်း ပြိုင်ပွဲ 3D</div>
+          <div style={{ fontSize: 12, color: '#ffd23f', fontWeight: 800, whiteSpace: 'nowrap' }}>🧑 {driverChar.nameMy} ({driverChar.tierMy})</div>
           <div style={{ fontSize: 12, opacity: 0.85 }}>🪙 {save.coins}{save.best ? ` · အကောင်းဆုံး ${save.best}s` : ''}</div>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-          {(phase === 'race' || phase === 'paused') && <button onPointerDown={e => e.stopPropagation()} onClick={pauseToggle} style={{ ...btn, padding: '9px 16px', fontSize: 15, background: 'rgba(18,30,50,.88)', color: '#fff' }}>{phase === 'paused' ? '▶ ဆက်' : '⏸'}</button>}
-          <div style={{ background: 'rgba(18,30,50,.85)', color: '#7dff9a', borderRadius: 14, padding: '9px 13px', fontWeight: 800, fontSize: 14 }}>{fps} FPS</div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', flexShrink: 0 }}>
+          {(phase === 'race' || phase === 'paused') && <button onPointerDown={e => e.stopPropagation()} onClick={pauseToggle} style={{ ...btn, padding: '9px 13px', fontSize: 15, background: 'rgba(18,30,50,.88)', color: '#fff', whiteSpace: 'nowrap' }}>{phase === 'paused' ? '▶' : '⏸'}</button>}
+          {(phase === 'race' || phase === 'countdown') && <button onPointerDown={e => e.stopPropagation()} onClick={() => setCamMode(m => m === 'fp' ? 'chase' : 'fp')} style={{ ...btn, padding: '9px 13px', fontSize: 15, background: 'rgba(18,30,50,.88)', color: '#fff', whiteSpace: 'nowrap' }} title={camMode === 'fp' ? 'မောင်းသူမြင်ကွင်း' : 'နောက်ကမြင်ကွင်း'}>{camMode === 'fp' ? '👀' : '🎥'}</button>}
+          <button onPointerDown={e => e.stopPropagation()} onClick={toggleMute} style={{ ...btn, padding: '9px 14px', fontSize: 15, background: 'rgba(18,30,50,.88)', color: '#fff' }}>{muted ? '🔇' : '🔊'}</button>
+          <div style={{ background: 'rgba(18,30,50,.85)', color: '#7dff9a', borderRadius: 14, padding: '9px 11px', fontWeight: 800, fontSize: 12.5, whiteSpace: 'nowrap' }}>{fps} FPS</div>
         </div>
       </div>
 
       {(phase === 'race' || phase === 'countdown' || phase === 'paused') && (
-        <div style={{ position: 'absolute', top: 86, left: 12, right: 12, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', top: 98, left: 12, right: 12, pointerEvents: 'none' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,.55)', fontWeight: 900 }}>
-            <span style={{ fontSize: 24 }}>အဆင့် {placeLabel}</span>
-            <span style={{ fontSize: 15 }}>{hud.prog} / {TRACK}m</span>
-            <span style={{ fontSize: 16 }}>{hud.speed} km/h {hud.shield ? '🛡️' : ''}</span>
+            <span style={{ fontSize: 21, whiteSpace: 'nowrap' }}>အဆင့် {placeLabel}</span>
+            <span style={{ fontSize: 13.5, whiteSpace: 'nowrap' }}>{hud.prog} / {TRACK}m{hud.gap > 0 ? ` · ရှေ့လူ +${hud.gap}m` : hud.prog > 5 ? ' · 🥇 ဦးဆောင်!' : ''}{hud.draft ? ' · 💨' : ''}</span>
+            <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{hud.speed} km/h {hud.shield ? '🛡️' : ''}</span>
           </div>
-          <div style={{ height: 12, borderRadius: 999, background: 'rgba(0,0,0,.4)', marginTop: 5, position: 'relative', overflow: 'hidden' }}>
+          <div style={{ height: 12, borderRadius: 999, background: 'rgba(0,0,0,.4)', marginTop: 5, position: 'relative' }}>
             <div style={{ height: '100%', width: `${(hud.prog / TRACK) * 100}%`, background: 'linear-gradient(90deg,#3fae5a,#ffd23f)', borderRadius: 999, transition: 'width .15s linear' }} />
+            {hud.rivals.map((rp, i) => <span key={i} style={{ position: 'absolute', top: 1, left: `calc(${rp * 100}% - 5px)`, width: 10, height: 10, borderRadius: '50%', background: ['#4db8f0', '#ff7b9e', '#ffb35e'][i], border: '2px solid #fff' }} />)}
+            <span style={{ position: 'absolute', top: 0, left: `calc(${(hud.prog / TRACK) * 100}% - 6px)`, width: 12, height: 12, borderRadius: '50%', background: '#ffd23f', border: '2px solid #231a05' }} />
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 7, alignItems: 'center' }}>
             <span style={{ color: '#fff', fontSize: 12.5, fontWeight: 800, textShadow: '0 1px 4px rgba(0,0,0,.6)' }}>💪 အား</span>
@@ -1009,7 +1220,7 @@ export default function Cart3DTest() {
           <div style={{ position: 'absolute', bottom: 'max(18px, env(safe-area-inset-bottom))', right: 16, display: 'flex', gap: 12 }}>
             {([[-1, '◀'], [1, '▶']] as const).map(([v, label]) => (
               <button key={label} onPointerDown={steerHold(v)} onPointerUp={steerRelease(v)} onPointerCancel={steerRelease(v)} onContextMenu={e => e.preventDefault()}
-                style={{ width: 84, height: 108, borderRadius: 22, border: '3px solid rgba(255,255,255,.75)', background: 'rgba(18,30,50,.72)', color: '#fff', fontSize: 38, fontWeight: 900, cursor: 'pointer', boxShadow: '0 6px 20px rgba(0,0,0,.4)', touchAction: 'none', backdropFilter: 'blur(4px)' }}>{label}</button>
+                style={{ width: 84, height: 108, borderRadius: 22, border: steerVis === v ? '3px solid #ffd23f' : '3px solid rgba(255,255,255,.75)', background: steerVis === v ? 'rgba(245,185,33,.85)' : 'rgba(18,30,50,.72)', color: steerVis === v ? '#231a05' : '#fff', fontSize: 38, fontWeight: 900, cursor: 'pointer', boxShadow: '0 6px 20px rgba(0,0,0,.4)', touchAction: 'none', backdropFilter: 'blur(4px)', transform: steerVis === v ? 'scale(.94)' : 'scale(1)', transition: 'background .1s, transform .1s' }}>{label}</button>
             ))}
           </div>
           <div style={{ position: 'absolute', bottom: 'max(18px, env(safe-area-inset-bottom))', right: 16, transform: 'translateY(128px)', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 4px rgba(0,0,0,.7)', pointerEvents: 'none' }}>ဖိထားပြီး ဘယ်/ညာ ထိန်း</div>
@@ -1018,17 +1229,22 @@ export default function Cart3DTest() {
 
       {phase === 'intro' && (
         <div style={{ position: 'absolute', bottom: 'max(16px, env(safe-area-inset-bottom))', left: 12, right: 12, display: 'flex', justifyContent: 'center' }}>
-          <div style={{ ...panel, maxWidth: 520, width: '100%', textAlign: 'center' }}>
-            <div style={{ fontSize: 19, fontWeight: 900, marginBottom: 6 }}>🏁 {TRACK}m ပြိုင်ပွဲ — ပြိုင်ဘက် ၃ စီးကို ကျော်ပြီး ပန်းဝင်ပါ!</div>
-            <div style={{ fontSize: 14, lineHeight: 1.65, opacity: 0.95 }}>
-              👀 လှည်းမောင်းသူ <b>{driverChar.nameMy}</b> (Bag မှာ ရွေးထားတဲ့ character) မျက်လုံးမြင်ကွင်း — လက်/ခြေထောက်၊ နွားကျော၊ ထမ်းပိုး၊ ကြိုးတွေ မြင်ရမယ်<br />
-              🪢 ဘယ်ဘက် <b>«ကြိမ်တို့!»</b> နှိပ်ရင် နွားအရှိန်တက် (အားကုန်မယ်)<br />
-              ◀ ▶ ညာဘက် ခလုတ် <b>ဖိထား</b>ပြီး ထိန်း — လမ်းချိုင့်ခွက်/ကောက်ရိုးထုပ် ရှောင်<br />
-              🪙 ဒင်္ဂါးကောက် · 🌶️ အရှိန် · 💧 အားဖြည့် · 🛡️ အကာအကွယ်
+          <div style={{ ...panel, maxWidth: 520, width: '100%', textAlign: 'center', padding: '12px 14px' }}>
+            <div style={{ fontSize: 17, fontWeight: 900, marginBottom: 4 }}>🏁 {TRACK}m ပြိုင်ပွဲ — ပြိုင်ဘက် ၃ စီးကို ကျော်ပြီး ပန်းဝင်ပါ!</div>
+            <div style={{ fontSize: 13, lineHeight: 1.55, opacity: 0.95 }}>
+              👀 <b>{driverChar.nameMy}</b> မျက်လုံးမြင်ကွင်း · 🪢 ဘယ် <b>«ကြိမ်တို့!»</b> = အရှိန်တက်<br />
+              ◀ ▶ ညာ ဖိထိန်းပြီး ချိုင့်ခွက်/အတားအဆီး ရှောင် · 🪙🌶️💧🛡️ ကောက်
             </div>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 14, flexWrap: 'wrap' }}>
-              <button onClick={startRace} style={{ ...btn, background: 'linear-gradient(180deg,#ffd95e,#f09a1d)', color: '#4a2c05', fontSize: 19 }}>🏁 ပြိုင်ပွဲ စမယ်</button>
-              <button onClick={() => setPhase('shop')} style={{ ...btn, background: '#2a6db0', color: '#fff' }}>🐂 နွား/အစိတ်အပိုင်း Shop</button>
+            <div style={{ display: 'flex', gap: 7, justifyContent: 'center', marginTop: 8, flexWrap: 'wrap', fontSize: 12, fontWeight: 800 }}>
+              <span style={{ background: 'rgba(255,210,63,.18)', border: '1px solid rgba(255,210,63,.5)', borderRadius: 999, padding: '4px 11px' }}>🐂 {oxOf(save.ox).name}</span>
+              <span style={{ background: 'rgba(255,255,255,.12)', borderRadius: 999, padding: '4px 11px' }}>🚀 {Math.round(rigStats(save).cruise * 3.6)} km/h</span>
+              <span style={{ background: 'rgba(255,255,255,.12)', borderRadius: 999, padding: '4px 11px' }}>🎯 ထိန်း {rigStats(save).grip.toFixed(1)}</span>
+              <span style={{ background: 'rgba(255,255,255,.12)', borderRadius: 999, padding: '4px 11px' }}>💨 ပြိုင်ဘက်နောက် ကပ်စီးရင် အရှိန်ရ</span>
+            </div>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 10, flexWrap: 'wrap' }}>
+              <button onClick={startRace} style={{ ...btn, background: 'linear-gradient(180deg,#ffd95e,#f09a1d)', color: '#4a2c05', fontSize: 17, padding: '12px 18px', flex: '1 1 150px' }}>🏁 ပြိုင်ပွဲ စမယ်</button>
+              <button onClick={() => setPhase('shop')} style={{ ...btn, background: '#2a6db0', color: '#fff', padding: '12px 14px', fontSize: 15, flex: '1 1 150px' }}>🐂 Shop</button>
+              <button onClick={cycleQuality} style={{ ...btn, background: 'rgba(255,255,255,.16)', color: '#fff', padding: '12px 14px', fontSize: 13.5 }}>⚙️ {quality === 'auto' ? 'Auto' : quality === 'high' ? 'High' : 'Low'}</button>
             </div>
           </div>
         </div>
@@ -1039,6 +1255,12 @@ export default function Cart3DTest() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <div style={{ fontSize: 19, fontWeight: 900 }}>🎨 အလှဆင် Shop · 🪙 {save.coins}</div>
             <button onClick={() => setPhase('intro')} style={{ ...btn, padding: '8px 18px', fontSize: 14, background: 'rgba(255,255,255,.16)', color: '#fff' }}>✕ ပိတ်</button>
+          </div>
+          <div style={{ display: 'flex', gap: 7, marginBottom: 11, flexWrap: 'wrap', fontSize: 12.5, fontWeight: 800 }}>
+            <span style={{ background: 'rgba(255,210,63,.16)', borderRadius: 999, padding: '4px 11px' }}>🐂 {oxOf(save.ox).name} · {partOf('wheels', save.parts.wheels).name} · {partOf('body', save.parts.body).name}</span>
+            <span style={{ background: 'rgba(255,255,255,.1)', borderRadius: 999, padding: '4px 11px' }}>🚀 {Math.round(rigStats(save).cruise * 3.6)} km/h</span>
+            <span style={{ background: 'rgba(255,255,255,.1)', borderRadius: 999, padding: '4px 11px' }}>🪢 ကြိမ်အား {rigStats(save).whip.toFixed(1)}</span>
+            <span style={{ background: 'rgba(255,255,255,.1)', borderRadius: 999, padding: '4px 11px' }}>💪 အားပြည့် {rigStats(save).staRegen.toFixed(1)}/s</span>
           </div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 12, overflowX: 'auto' }}>
             {([['ox', '🐂 နွားလဲ'], ['parts', '🔧 အစိတ်အပိုင်း'], ['decor', '🎨 အလှဆင်'], ['upgrade', '⬆️ အဆင့်မြှင့်']] as const).map(([k, label]) => (
@@ -1122,7 +1344,8 @@ export default function Cart3DTest() {
             <div style={{ fontSize: 30, fontWeight: 900 }}>{['🏆 ပထမ ရပြီ!', '🥈 ဒုတိယ!', '🥉 တတိယ!', '🏁 ပန်းဝင်ပြီ!'][result.place - 1]}</div>
             <div style={{ fontSize: 15.5, lineHeight: 1.8, marginTop: 6 }}>
               ⏱️ အချိန် <b>{result.time}s</b>{save.best ? ` · အကောင်းဆုံး ${save.best}s` : ''}<br />
-              🪙 ကောက်ရ {result.collected} · ဆုကြေး အပါအဝင် <b style={{ color: '#ffd23f' }}>+{result.earned} ဒင်္ဂါး</b>
+              🪙 ကောက်ရ {result.collected} · 😲 ကပ်လွတ် {result.nearMiss} ကြိမ် · 🚀 အမြန်ဆုံး {result.topSpeed} km/h<br />
+              🪢 ကြိမ်တို့ {result.whips} ကြိမ် · ဆုကြေး အပါအဝင် <b style={{ color: '#ffd23f' }}>+{result.earned} ဒင်္ဂါး</b>
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 14, flexWrap: 'wrap' }}>
               <button onClick={startRace} style={{ ...btn, background: 'linear-gradient(180deg,#ffd95e,#f09a1d)', color: '#4a2c05' }}>🔁 ထပ်ပြိုင်</button>
