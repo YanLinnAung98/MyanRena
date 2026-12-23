@@ -11,9 +11,9 @@ type Phase = 'hangar' | 'aim' | 'fly' | 'report';
 type Save = { coins: number; sling: number; plane: number; income: number; best: number; flights: number;
   lastDay: string; streak: number; lastSeen: number; missions: Record<string, number>; claimed: string[];
   chest: number; ach: string[]; totalCoins: number; totalRings: number;
-  challenge: number; board: { d: number; date: string }[] };
+  challenge: number; board: { d: number; date: string }[]; chapter: number; parcels: number; letters: number };
 const DEF: Save = { coins: 350, sling: 1, plane: 1, income: 1, best: 0, flights: 0, lastDay: '', streak: 0,
-  lastSeen: Date.now(), missions: {}, claimed: [], chest: 0, ach: [], totalCoins: 0, totalRings: 0, challenge: 0, board: [] };
+  lastSeen: Date.now(), missions: {}, claimed: [], chest: 0, ach: [], totalCoins: 0, totalRings: 0, challenge: 0, board: [], chapter: 0, parcels: 0, letters: 0 };
 const load = (): Save => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('plane3d-save') || '{}') }; } catch { return DEF; } };
 const STAGES = [
   { name: 'စက္ကူလေယာဉ်', body: 0xf5f0e0, wing: 0xe8e0c8, accent: 0xd94f4f, scale: 0.8, prop: false },
@@ -47,7 +47,7 @@ const ACH = [
 ];
 const today = () => new Date().toDateString();
 /* Endless zones: 700m each, cycle forever with lap counter - the flight never 'ends'. */
-const ZONE_LEN = 700;
+const ZONE_LEN = 1500;
 const ZONES = [
   { name: 'ရွာ', icon: '🏡', fog: 0xbfe3f5, skyTop: [0.25,0.62,0.95], skyHor: [0.92,0.97,1.0], sun: 2.3, sunCol: 0xfff1d6, ground: 0xffffff, riverX: 95, riverW: 1, night: 0 },
   { name: 'မြစ်ကမ်း', icon: '🌊', fog: 0xc4ecf7, skyTop: [0.2,0.6,0.94], skyHor: [0.9,0.98,1.0], sun: 2.4, sunCol: 0xfff6dd, ground: 0xf2fff2, riverX: 34, riverW: 1.7, night: 0 },
@@ -73,6 +73,22 @@ const CHALLENGES = [
   { label: 'တစ်ကြိမ်တည်း ၅၀၀၀m ပျံပါ', reward: 2500, test: (r: any) => r.dist >= 5000 },
 ];
 const challengeOf = (n: number) => CHALLENGES[n % CHALLENGES.length];
+/* ---- Story: Myanmar Sky Post (no religious content) ---- */
+const CHAPTERS = [
+  { title:'အခန်း ၁ · ပထမစာအိတ်', place:'ရွာကလေး', need:2, dist:500, reward:400,
+    who:'မစန္ဒာ (စက်ပြင်)', line:'မောင်လင်း၊ ဒီစာအိတ်တွေကို မြစ်ကမ်းရွာဆီ ပို့ပေးပါ။ လေယာဉ်ဆီ အကန့်အသတ်ရှိတယ် — ကွင်းဖြတ်ရင် စွမ်းအင် ပြန်ရမယ်။' },
+  { title:'အခန်း ၂ · မြစ်ကမ်းစာပို့', place:'မြစ်ကမ်း', need:3, dist:1000, reward:700,
+    who:'ဦးဖိုးထောင် (ရွာလူကြီး)', line:'လှေတွေ မထွက်နိုင်လို့ ဆေးထုပ်တွေ လေယာဉ်နဲ့ပဲ ပို့ရတော့မယ်။ မြစ်ပေါ်က တံတားကို မှတ်ထားပါ။' },
+  { title:'အခန်း ၃ · တောင်ပေါ်လေ', place:'တောင်တန်း', need:3, dist:1600, reward:1100,
+    who:'မစန္ဒာ (စက်ပြင်)', line:'တောင်ပေါ်လေက ကြမ်းတယ်။ လေပူစီးကြောင်းကို သုံးပြီး အမြင့်ယူပါ၊ အရှိန်အရမ်းမတင်ပါနဲ့။' },
+  { title:'အခန်း ၄ · ပင်လယ်ကမ်းမီးပြ', place:'ပင်လယ်ကမ်း', need:4, dist:2400, reward:1700,
+    who:'ကိုမြင့် (မီးပြတိုက်စောင့်)', line:'ညဘက် လှေတွေ လမ်းမပျောက်အောင် မီးပြတိုက်အတွက် ဓာတ်ခဲထုပ်တွေ လိုနေတယ်။' },
+  { title:'အခန်း ၅ · မုန်တိုင်းကြီး', place:'နေဝင်ချိန်', need:4, dist:3200, reward:2600,
+    who:'မောင်လင်း (လေယာဉ်မှူး)', line:'မုန်တိုင်းလာနေပြီ။ ဒါပေမယ့် ရွာတွေက စာကို စောင့်နေတယ် — မုန်တိုင်းကို ဖြတ်ပြီး ပို့မယ်!' },
+  { title:'အခန်း ၆ · ကြယ်ညကောင်းကင်', place:'ကြယ်ည', need:5, dist:4200, reward:4000,
+    who:'မစန္ဒာ (စက်ပြင်)', line:'နောက်ဆုံးခရီး — ကြယ်တွေအောက်မှာ ပျံပြီး မြန်မာ့ကောင်းကင် စာပို့သူ ဒဏ္ဍာရီ ဖြစ်အောင် လုပ်ပါ။' },
+];
+const chapterOf = (n:number) => CHAPTERS[Math.min(CHAPTERS.length-1, n)];
 /* ---- Ghost race ---- */
 type GhostPt = [number, number, number, number, number, number, number]; // t,x,y,z,heading,pitch,roll
 type Ghost = { name: string; dist: number; stage: number; pts: GhostPt[] };
@@ -150,6 +166,16 @@ function buildPlane(stage: number): THREE.Group {
   const wl = wing(2.15, 1.05, -1.38, 0.12, -0.35); wl.rotation.z = 0.07;
   const wr = wing(2.15, 1.05, 1.38, 0.12, -0.35); wr.rotation.z = -0.07;
   wing(0.45, 1.05, -2.55, 0.2, -0.35, accM); wing(0.45, 1.05, 2.55, 0.2, -0.35, accM);
+  // livery stripes + cabin windows + wing roundels
+  for (const z of [-0.55, 0.75]) { const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.055, 8, 22), accM);
+    stripe.position.z = z; g.add(stripe); }
+  for (const x of [-0.4, 0.4]) for (let i = 0; i < 3; i++) {
+    const win = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), M(0xbfe6ff, 0.2, { metalness: 0.4 }));
+    win.position.set(x, 0.16, -0.15 + i * 0.42); win.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(win); }
+  for (const x of [-1.7, 1.7]) { const roundel = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20), accM);
+    roundel.rotation.x = -Math.PI / 2; roundel.position.set(x, 0.18, -0.35); g.add(roundel);
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), M(0xffd94e, 0.5));
+    dot.rotation.x = -Math.PI / 2; dot.position.set(x, 0.19, -0.35); g.add(dot); }
   wing(1.5, 0.6, 0, 0.18, 1.55); // tailplane
   const fin = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.85, 0.65), accM);
   fin.position.set(0, 0.55, 1.55); g.add(fin);
@@ -263,24 +289,34 @@ function buildCloud(): THREE.Group {
 function groundTexture(): THREE.Texture {
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const x = c.getContext('2d')!;
-  const cols = ['#7fbf57', '#84c35c', '#7ab851', '#8ac963', '#76b54e', '#90cc68', '#a8d86e', '#6fae4a', '#c9d86e', '#5f9e46'];
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-    x.fillStyle = cols[(i * 3 + j * 5) % cols.length]; x.fillRect(i * 64, j * 64, 64, 64);
-    x.strokeStyle = 'rgba(90,130,60,.55)'; x.lineWidth = 3; x.strokeRect(i * 64, j * 64, 64, 64);
-    if ((i * 7 + j * 3) % 11 === 0) { x.fillStyle = 'rgba(150,210,235,.75)'; x.fillRect(i * 64 + 5, j * 64 + 5, 54, 54); }
-  }
-  for (let i = 0; i < 4200; i++) { x.fillStyle = `rgba(${40 + Math.random() * 60},${130 + Math.random() * 70},40,.5)`;
-    x.fillRect(Math.random() * 512, Math.random() * 512, 2, 3); }
-  // crop rows + dirt path + flower specks for a natural field look
-  x.strokeStyle = 'rgba(70,120,45,.35)'; x.lineWidth = 2;
-  for (let i = 0; i < 512; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 30, 512); x.stroke(); }
-  x.strokeStyle = 'rgba(190,155,105,.85)'; x.lineWidth = 17; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(-20, 420); x.bezierCurveTo(150, 330, 330, 470, 540, 360); x.stroke();
-  x.strokeStyle = 'rgba(160,125,80,.6)'; x.lineWidth = 3;
-  x.beginPath(); x.moveTo(-20, 414); x.bezierCurveTo(150, 324, 330, 464, 540, 354); x.stroke();
-  for (let i = 0; i < 260; i++) { x.fillStyle = ['#fff3a0','#ffb7d5','#ffffff'][i % 3];
-    x.beginPath(); x.arc(Math.random() * 512, Math.random() * 512, 1.8, 0, 7); x.fill(); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(38, 38);
+  // natural varied terrain: soft base, irregular field patches (no checkerboard grid)
+  const base=x.createLinearGradient(0,0,512,512); base.addColorStop(0,'#79b657'); base.addColorStop(.5,'#86c25f'); base.addColorStop(1,'#6fae4e');
+  x.fillStyle=base; x.fillRect(0,0,512,512);
+  const cols=['#7fbf57','#8ac963','#a8d86e','#6fae4a','#c9d86e','#5f9e46','#94c95e','#b7d977','#7ab851','#d6cf7e'];
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(let i=0;i<46;i++){ const cx=rnd()*512, cy=rnd()*512, w=70+rnd()*190, h=45+rnd()*130, a=rnd()*Math.PI;
+    x.save(); x.translate(cx,cy); x.rotate(a); x.fillStyle=cols[i%cols.length]; x.globalAlpha=.55+rnd()*.4;
+    x.beginPath(); x.moveTo(-w/2,-h/2+rnd()*18); x.lineTo(w/2-rnd()*24,-h/2); x.lineTo(w/2,h/2-rnd()*16); x.lineTo(-w/2+rnd()*20,h/2); x.closePath(); x.fill();
+    x.globalAlpha=.35; x.strokeStyle='#5d8f43'; x.lineWidth=5; x.stroke();
+    // crop rows inside patch, direction follows patch
+    x.globalAlpha=.28; x.strokeStyle='#4e7d38'; x.lineWidth=2;
+    for(let r=-h/2+8;r<h/2;r+=11){x.beginPath();x.moveTo(-w/2+6,r);x.lineTo(w/2-6,r+(rnd()-.5)*8);x.stroke();}
+    x.restore(); }
+  x.globalAlpha=1;
+  // ponds / wet patches (irregular)
+  for(let i=0;i<7;i++){x.fillStyle='rgba(140,205,235,.65)';x.beginPath();
+    x.ellipse(rnd()*512,rnd()*512,18+rnd()*36,10+rnd()*20,rnd()*3,0,7);x.fill();}
+  for (let i = 0; i < 5200; i++) { x.fillStyle = `rgba(${40 + rnd() * 60},${125 + rnd() * 75},40,.5)`;
+    x.fillRect(rnd() * 512, rnd() * 512, 2, 3); }
+  // winding dirt roads
+  x.strokeStyle = 'rgba(196,160,108,.92)'; x.lineCap = 'round';
+  x.lineWidth = 20; x.beginPath(); x.moveTo(-20, 430); x.bezierCurveTo(140, 320, 330, 480, 540, 350); x.stroke();
+  x.lineWidth = 13; x.beginPath(); x.moveTo(90, -20); x.bezierCurveTo(180, 170, 60, 330, 210, 540); x.stroke();
+  x.strokeStyle = 'rgba(165,128,82,.55)'; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(-20, 424); x.bezierCurveTo(140, 314, 330, 474, 540, 344); x.stroke();
+  for (let i = 0; i < 320; i++) { x.fillStyle = ['#fff3a0','#ffb7d5','#ffffff'][i % 3];
+    x.beginPath(); x.arc(rnd() * 512, rnd() * 512, 1.8, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 16);
   t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -288,7 +324,7 @@ export default function Plane3DGame() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [save, setSave] = useState<Save>(load);
   const [phase, setPhase] = useState<Phase>('hangar');
-  const [hud, setHud] = useState({ dist: 0, speed: 0, alt: 0, coins: 0, combo: 0, zone: 'ရွာ', gap: 0, target: 250, zoneNext: '', zoneIn: 700 });
+  const [hud, setHud] = useState({ dist: 0, speed: 0, alt: 0, coins: 0, combo: 0, zone: 'ရွာ', gap: 0, target: 250, zoneNext: '', zoneIn: 1500, energy: 100, parcels: 0, storm: false });
   const [aim, setAim] = useState({ power: 0, angle: 32 });
   const [report, setReport] = useState<any>(null);
   const [toast, setToast] = useState('');
@@ -296,6 +332,7 @@ export default function Plane3DGame() {
   const [showMissions, setShowMissions] = useState(false);
   const [showAch, setShowAch] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
+  const [showStory, setShowStory] = useState(false);
   const [ghostIdx, setGhostIdx] = useState(() => loadGhost() ? 0 : 1); // 0=own best 1=daily 2..=bots, -1=shared challenge
   const [sharedGhost, setSharedGhost] = useState<Ghost | null>(() => {
     const code = new URLSearchParams(location.search).get('ghost');
@@ -313,6 +350,10 @@ export default function Plane3DGame() {
 
   const persist = (s: Save) => { setSave(s); localStorage.setItem('plane3d-save', JSON.stringify(s)); };
   const showToast = (t: string) => { setToast(t); setTimeout(() => setToast(''), 2600); };
+  const bannerTimer = useRef<any>(null);
+  const showBanner = (t: string, ms = 1800) => { setBanner(t); clearTimeout(bannerTimer.current);
+    bannerTimer.current = setTimeout(() => setBanner(''), ms); };
+  G.current.showBanner = showBanner;
 
   /* daily streak + offline earnings once */
   useEffect(() => {
@@ -442,6 +483,39 @@ export default function Plane3DGame() {
         M(i % 2 ? 0x6f9e7a : 0x5d8f74, 1, { flatShading: true }));
       mt.position.set(Math.cos(a) * 430, 0, Math.sin(a) * 430); mountains.add(mt); }
     scene.add(mountains);
+    // gentle hills (terrain height) + forest & village clusters + river banks/coast
+    const hills: THREE.Group[] = [];
+    for (let i = 0; i < 16; i++) { const h = new THREE.Group();
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(16 + Math.random() * 22, 14, 10),
+        M(i % 2 ? 0x6fae56 : 0x7fba60, 1, { flatShading: true }));
+      dome.scale.y = 0.16 + Math.random() * 0.14; dome.position.y = -1.2; h.add(dome);
+      for (let t = 0; t < 5; t++) { const tr = buildTree(t % 3 === 0);
+        tr.position.set((Math.random() - 0.5) * 22, 1.6, (Math.random() - 0.5) * 22); tr.scale.multiplyScalar(0.8); h.add(tr); }
+      scatter(h, -460, 10, 210); if (Math.abs(h.position.x) < 34) h.position.x += Math.sign(h.position.x || 1) * 44;
+      scene.add(h); hills.push(h); }
+    for (let c = 0; c < 7; c++) { // village cluster: houses around a clearing + trees
+      const vg = new THREE.Group(); const n = 3 + (c % 3);
+      for (let i = 0; i < n; i++) { const hs = buildHouse(c + i);
+        hs.position.set(Math.cos(i * 2.2) * 7, 0, Math.sin(i * 2.2) * 7); hs.rotation.y = -i * 2.2 + Math.PI / 2; vg.add(hs); }
+      for (let i = 0; i < 4; i++) { const tr = buildTree(i % 2 === 0);
+        tr.position.set((Math.random() - 0.5) * 22, 0, (Math.random() - 0.5) * 22); vg.add(tr); }
+      scatter(vg, -450, -20, 150); scene.add(vg); env.push({ obj: vg, kind: 'village' }); }
+    for (let c = 0; c < 8; c++) { const fg = new THREE.Group();
+      for (let i = 0; i < 7; i++) { const tr = buildTree(i % 4 === 0);
+        tr.position.set((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18); fg.add(tr); }
+      scatter(fg, -460, 0, 190); scene.add(fg); env.push({ obj: fg, kind: 'forest' }); }
+    const bankMat = M(0xd9c08a, 1); const grassBankMat = M(0x6fae4e, 1);
+    const banks: THREE.Mesh[] = [];
+    for (const side of [-1, 1]) { const bank = new THREE.Mesh(new THREE.BoxGeometry(7, 1.5, 900), side < 0 ? grassBankMat : bankMat);
+      bank.position.set(85 + side * 26, 0.55, -200); bank.receiveShadow = true; scene.add(bank); banks.push(bank); }
+    const coast = new THREE.Mesh(new THREE.PlaneGeometry(20, 900), M(0xf2ddab, 1));
+    coast.rotation.x = -Math.PI / 2; coast.position.set(52, 0.09, -200); coast.receiveShadow = true; scene.add(coast);
+    // dirt road segments running alongside flight path
+    const roadSegs: THREE.Mesh[] = [];
+    for (let i = 0; i < 14; i++) { const rd = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 42), M(0xc4a06c, 1));
+      rd.rotation.x = -Math.PI / 2; rd.rotation.z = (i % 3 - 1) * 0.05;
+      rd.position.set(-26 + Math.sin(i * 1.4) * 7, 0.07, 20 - i * 40); rd.receiveShadow = true;
+      scene.add(rd); roadSegs.push(rd); }
     // grass tufts instanced
     const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.32, 0.95, 5), M(0x4e9a3d, 0.95), 420);
     const dummy = new THREE.Object3D(); const grassPos: THREE.Vector3[] = [];
@@ -474,7 +548,7 @@ export default function Plane3DGame() {
       scene.add(b); birds.push(b); }
 
     // collectibles pool
-    type Item = { obj: THREE.Object3D; kind: 'coin' | 'star' | 'ring' | 'balloon' | 'thermal'; taken: boolean };
+    type Item = { obj: THREE.Object3D; kind: 'coin' | 'star' | 'ring' | 'balloon' | 'thermal' | 'parcel'; taken: boolean };
     const items: Item[] = [];
     const coinGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.16, 20);
     const coinMat = M(0xffc93c, 0.3, { metalness: 0.65, emissive: 0x553d00 });
@@ -498,6 +572,15 @@ export default function Plane3DGame() {
         new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0.55 - k * 0.1 }));
         ring.rotation.x = Math.PI / 2; ring.position.y = k * 2.6; grp.add(ring); }
       grp.visible = false; scene.add(grp); items.push({ obj: grp, kind: 'thermal', taken: true }); }
+    for (let i = 0; i < 8; i++) { const grp = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.85, 0.95), M(0xd9a85e, 0.85)); grp.add(box);
+      const tape = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.88, 0.22), M(0xe34f4f, 0.7)); grp.add(tape);
+      const letter = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.5, 0.06), M(0xffffff, 0.6));
+      letter.position.set(0, 0.05, 0.51); grp.add(letter);
+      const glow = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffd94e, transparent: true, opacity: 0.85 }));
+      glow.rotation.x = Math.PI / 2; grp.add(glow);
+      grp.visible = false; scene.add(grp); items.push({ obj: grp, kind: 'parcel', taken: true }); }
     let plane: THREE.Group | null = null;
     // ghost plane (translucent replay of opponent)
     let ghostPlane: THREE.Group | null = null; let ghostStage = -1;
@@ -523,7 +606,7 @@ export default function Plane3DGame() {
     };
     setPlane(stageOf(g.save.plane));
 
-    Object.assign(g, { renderer, scene, camera, env, items, dots, bands, ground, groundMat, river, mountains, grass, grassPos, birds, boats, flowers, sun, hemi, sky, skyUniforms, stars, setPlane, setGhostPlane, trail, trailPos,
+    Object.assign(g, { renderer, scene, camera, env, items, hills, banks, coast, roadSegs, dots, bands, ground, groundMat, river, mountains, grass, grassPos, birds, boats, flowers, sun, hemi, sky, skyUniforms, stars, setPlane, setGhostPlane, trail, trailPos,
       pos: new THREE.Vector3(0, 1.35, 0), vel: new THREE.Vector3(), heading: 0, pitch: 0, roll: 0,
       joy: { x: 0, y: 0 }, aimPower: 0, aimAngle: 32, dist: 0, maxDist: 0, coinsGot: 0, ringsGot: 0, combo: 0,
       spawnZ: -60, zone: 0, milestones: new Set<number>(), perfect: false, time: 0, fpsAcc: 0, fpsN: 0, quality: 1 });
@@ -560,7 +643,11 @@ export default function Plane3DGame() {
           const it = free.find(i => i.kind === 'thermal');
           if (it) { it.taken = false; it.obj.visible = true;
             it.obj.position.set((Math.random() - 0.5) * 34, 4 + Math.random() * 10, z); }
-        } else if (roll < 0.92) {
+        } else if (roll < 0.90) {
+          const it = free.find(i => i.kind === 'parcel');
+          if (it) { it.taken = false; it.obj.visible = true;
+            it.obj.position.set((Math.random() - 0.5) * 30, 8 + Math.random() * 20, z); }
+        } else if (roll < 0.96) {
           const it = free.find(i => i.kind === 'balloon');
           if (it) { it.taken = false; it.obj.visible = true;
             it.obj.position.set((Math.random() - 0.5) * 44, 12 + Math.random() * 20, z); }
@@ -619,7 +706,8 @@ export default function Plane3DGame() {
             alt: Math.max(0, Math.round(g.pos.y)), coins: g.coinsGot, combo: g.combo,
             zone: `${za.zone.icon} ${za.zone.name}${za.lap > 1 ? ` အပတ်${za.lap}` : ''}`,
             gap: Math.round(g.gap || 0), target: g.nextMile || nextMile(g.maxDist),
-            zoneNext: `${za.next.icon} ${za.next.name}`, zoneIn: Math.max(0, Math.round(za.nextAt - g.maxDist)) }); }
+            zoneNext: `${za.next.icon} ${za.next.name}`, zoneIn: Math.max(0, Math.round(za.nextAt - g.maxDist)),
+            energy: Math.round(g.energy ?? 100), parcels: g.parcelsGot || 0, storm: !!g.storm }); }
       }
       if (phaseNow !== 'aim') dots.forEach(d => d.visible = false);
       // bands
@@ -633,6 +721,15 @@ export default function Plane3DGame() {
       // env recycle + follow
       const pz = g.pos.z;
       ground.position.z = pz - 200; river.position.z = pz - 200;
+      banks.forEach((b, i) => { b.position.z = pz - 200;
+        b.position.x = river.position.x + (i === 0 ? -1 : 1) * (23 * river.scale.x + 3); });
+      coast.position.z = pz - 200; coast.position.x = river.position.x - 23 * river.scale.x - 12;
+      hills.forEach(h => { if (h.position.z > pz + 70) { h.position.z -= 500;
+        h.position.x = g.pos.x + (Math.random() - 0.5) * 420;
+        if (Math.abs(h.position.x - g.pos.x) < 38) h.position.x += 60;
+        if (Math.abs(h.position.x - river.position.x) < 34) h.position.x += 80; } });
+      roadSegs.forEach(rd => { if (rd.position.z > pz + 45) { rd.position.z -= 560;
+        rd.position.x = g.pos.x - 26 + Math.sin(rd.position.z * 0.02) * 8; } });
       { const za = zoneAt(g.maxDist || 0); const z = za.zone; const k = 1 - Math.pow(0.05, dt);
         river.position.x += ((g.pos.x + z.riverX) - river.position.x) * k;
         river.scale.x += (z.riverW - river.scale.x) * k;
@@ -679,8 +776,12 @@ export default function Plane3DGame() {
           e.obj.position.z -= 480;
           if (e.kind === 'cloud') { e.obj.position.x = g.pos.x + (Math.random() - 0.5) * 340; }
           else { let x = g.pos.x + (Math.random() - 0.5) * 300; if (Math.abs(x - g.pos.x) < 13) x += 18;
+            // never place trees/houses/villages in the river
+            const riverHalf = 23 * river.scale.x + 6;
+            if (Math.abs(x - river.position.x) < riverHalf) x = river.position.x + (x < river.position.x ? -riverHalf - 8 : riverHalf + 8);
             e.obj.position.x = x;
-            if (e.kind === 'landmark') e.obj.scale.setScalar(zoneAt(g.maxDist || 0).idx === 3 ? 1.5 : 1); }
+            if (e.kind === 'landmark') e.obj.scale.setScalar(zoneAt(g.maxDist || 0).idx === 3 ? 1.5 : 1);
+            if (e.kind === 'bridge') { e.obj.position.x = river.position.x; e.obj.rotation.y = Math.PI / 2; e.obj.scale.setScalar(2.6); } }
         }
         if (e.kind === 'cloud') e.obj.position.x += dt * 1.1;
       });
@@ -710,7 +811,7 @@ export default function Plane3DGame() {
 
   function launchVel(g: any) {
     const s = g.save as Save;
-    const power = 17 + (g.aimPower / 100) * (29 + s.sling * 3.4);
+    const power = 15 + (g.aimPower / 100) * (21 + s.sling * 1.7);
     const a = THREE.MathUtils.degToRad(g.aimAngle);
     return new THREE.Vector3(0, Math.sin(a) * power, -Math.cos(a) * power);
   }
@@ -729,11 +830,27 @@ export default function Plane3DGame() {
     g.pitch = THREE.MathUtils.lerp(g.pitch, targetPitch, 1 - Math.pow(0.01, dt));
     // velocity direction follows heading+pitch, speed physics
     const lift = 5.9 + s.plane * 0.55;
-    let sp = (g.sp ?? speed) - dt * (1.05 + (g.sp ?? speed) * 0.011)
-      - Math.sin(g.pitch) * dt * 6.1;
-    if (stage >= 1) sp += dt * (0.55 + stage * 0.35);
+    // --- v3 balance: energy/fuel + quadratic drag + soft speed cap ---
+    // Flights must end naturally; upgrades extend range, not infinite speed.
+    g.maxSp = 46 + stage * 3.2 + s.plane * 0.35;            // ~170-300 km/h ceiling
+    if (g.energy === undefined) g.energy = 100;
+    const climbLoad = Math.max(0, Math.sin(g.pitch)) * 1.6;
+    const drain = dt * (2.35 - Math.min(0.85, s.plane * 0.05) + climbLoad + Math.abs(g.joy.x) * 0.4);
+    g.energy = Math.max(0, g.energy - drain);                 // ~55-80s powered flight
+    const thrust = g.energy > 0 && stage >= 1 ? 1.15 + stage * 0.17 : 0;
+    let sp = (g.sp ?? speed);
+    const drag = 0.85 + sp * 0.028 + sp * sp * 0.00085;       // quadratic: fast = costly
+    sp += dt * (thrust - drag) - Math.sin(g.pitch) * dt * 7.2;
+    if (sp > g.maxSp) sp = Math.max(g.maxSp, sp - dt * 22);   // soft cap, no 940 km/h
     sp = Math.max(0, sp); g.sp = sp;
-    const sink = Math.max(0, 9.8 - lift * Math.min(1, sp / 22));
+    // boss storm: every 2600m a storm band pushes/drains for ~350m
+    const stormBand = Math.floor(g.maxDist / 2600);
+    g.storm = g.maxDist > 1200 && (g.maxDist % 2600) > 2250;
+    if (g.storm) { g.heading += Math.sin(g.time * 2.7) * dt * 0.22;
+      g.energy = Math.max(0, g.energy - dt * 1.1); g.sp = Math.max(0, g.sp - dt * 1.4);
+      if (g.stormBand !== stormBand) { g.stormBand = stormBand;
+        g.showBanner?.('⛈️ မုန်တိုင်း! ထိန်းပြီး ဖြတ်ပါ', 2200); sfx.crash(); } }
+    const sink = Math.max(0.55, 10.6 - lift * Math.min(1, sp / 24)) + (g.energy <= 0 ? 2.0 : 0);
     const targetVy = Math.sin(g.pitch) * sp - sink * 0.85;
     g.vy = THREE.MathUtils.lerp(g.vy ?? 0, targetVy, 1 - Math.pow(0.02, dt));
     g.vel.set(-Math.sin(g.heading) * sp, g.vy, -Math.cos(g.heading) * sp);
@@ -744,14 +861,12 @@ export default function Plane3DGame() {
     // endless cycling zones - always a next zone ahead
     const za = zoneAt(g.maxDist); const zoneKey = Math.floor(g.maxDist / ZONE_LEN);
     if (zoneKey !== (g.zoneKey ?? 0)) { g.zoneKey = zoneKey; g.zone = za.idx;
-      setBanner(`${za.zone.icon} ${za.zone.name} ရောက်ပြီ!${za.lap > 1 ? ` (အပတ် ${za.lap})` : ''} → နောက် ${za.next.icon} ${za.next.name}`);
-      sfx.fanfare(); setTimeout(() => setBanner(''), 2400); }
+      g.showBanner?.(`${za.zone.icon} ${za.zone.name}`, 2000); sfx.fanfare(); }
     while (g.maxDist >= (g.nextMile ?? 250)) { const m = g.nextMile ?? 250;
       const prize = Math.round(m / 5); g.coinsGot += prize;
-      setBanner(`🎯 ${m}m ပြည့်ပြီ! +${prize} ဒင်္ဂါး · နောက်ပန်းတိုင် ${nextMile(m)}m`); sfx.ring(3);
-      setTimeout(() => setBanner(''), 2000); g.nextMile = nextMile(m); }
+      g.showBanner?.(`🎯 ${m}m · +${prize} 🪙`, 1700); sfx.ring(3); g.nextMile = nextMile(m); }
     if (g.maxDist > s.best && s.best > 50 && !g.milestones.has(-1)) { g.milestones.add(-1);
-      setBanner('🏆 စံချိန်သစ်!'); sfx.fanfare(); setTimeout(() => setBanner(''), 2200); }
+      g.showBanner?.('🏆 စံချိန်သစ်!', 2000); sfx.fanfare(); }
     // plane transform
     if (g.plane) { g.plane.position.copy(g.pos);
       g.plane.rotation.order = 'YXZ';
@@ -762,17 +877,18 @@ export default function Plane3DGame() {
       const d = it.obj.position.distanceTo(g.pos);
       if (it.kind === 'coin' && d < 2.6) { it.taken = true; it.obj.visible = false; g.coinsGot += 5; sfx.coin(); }
       else if (it.kind === 'star' && d < 3) { it.taken = true; it.obj.visible = false; g.coinsGot += 25;
-        g.sp = (g.sp || 0) * 1.12; setBanner('⭐ ကြယ်! +25 အရှိန်တက်'); sfx.ring(2); setTimeout(() => setBanner(''), 1300); }
+        g.sp = Math.min(g.maxSp || 60, (g.sp || 0) + 4); g.energy = Math.min(100, (g.energy ?? 100) + 5); g.showBanner?.('⭐ +25 · စွမ်းအင် +10', 1200); sfx.ring(2); }
       else if (it.kind === 'ring' && d < 3.4) { it.taken = true; it.obj.visible = false;
         g.combo++; g.ringsGot++; const bonus = 20 * g.combo; g.coinsGot += bonus;
-        g.sp = (g.sp || 0) * 1.16; sfx.ring(g.combo);
-        setBanner(`⭕ ကွင်း Combo x${g.combo}! +${bonus}`); setTimeout(() => setBanner(''), 1400); }
+        g.sp = Math.min(g.maxSp || 60, (g.sp || 0) + 3.5); g.energy = Math.min(100, (g.energy ?? 100) + 6); sfx.ring(g.combo); g.showBanner?.(`⭕ Combo x${g.combo} · +${bonus}`, 1300); }
       else if (it.kind === 'thermal' && d < 4.2) { it.taken = true; it.obj.visible = false;
-        g.sp = (g.sp || 0) * 1.18 + 3; g.vy = Math.max(g.vy || 0, 7); sfx.ring(4);
-        setBanner('🌀 လေပူစီးကြောင်း! အမြင့်တက် + အရှိန်ရ'); setTimeout(() => setBanner(''), 1400); }
+        g.sp = Math.min(g.maxSp || 60, (g.sp || 0) + 2); g.vy = Math.max(g.vy || 0, 6); g.energy = Math.min(100, (g.energy ?? 100) + 3); sfx.ring(4); g.showBanner?.('🌀 လေပူစီးကြောင်း', 1200); }
+      else if (it.kind === 'parcel' && d < 3.4) { it.taken = true; it.obj.visible = false;
+        g.parcelsGot = (g.parcelsGot || 0) + 1; g.coinsGot += 35;
+        g.energy = Math.min(100, (g.energy ?? 100) + 4); sfx.ring(3);
+        g.showBanner?.(`📦 စာထုပ် ${g.parcelsGot} ထုပ် · +35 🪙`, 1500); }
       else if (it.kind === 'balloon' && d < 3.2) { it.taken = true; it.obj.visible = false;
-        g.sp = (g.sp || 0) * 0.55; g.combo = 0; sfx.crash();
-        setBanner('🎈 လေပူဖောင်း တိုက်မိပြီ! အရှိန်ကျ'); setTimeout(() => setBanner(''), 1500); }
+        g.sp = (g.sp || 0) * 0.62; g.combo = 0; g.energy = Math.max(0, (g.energy ?? 100) - 8); sfx.crash(); g.showBanner?.('🎈 တိုက်မိပြီ · အရှိန်ကျ', 1300); }
     });
     // ground contact
     if (g.pos.y <= 1.1) {
@@ -811,6 +927,13 @@ export default function Plane3DGame() {
       try { localStorage.setItem('plane3d-ghost', JSON.stringify(gh)); } catch { /* full */ }
       setMyGhost(gh);
     }
+    // story chapter progress: parcels + distance
+    const chap = chapterOf(s.chapter || 0);
+    const parcelsGot = g.parcelsGot || 0;
+    s.parcels = (s.parcels || 0) + parcelsGot; s.letters = (s.letters || 0) + parcelsGot;
+    let chapDone = false, chapReward = 0;
+    if ((s.chapter || 0) < CHAPTERS.length && parcelsGot >= chap.need && dist >= chap.dist) {
+      chapDone = true; chapReward = chap.reward; s.coins += chapReward; s.chapter = (s.chapter || 0) + 1; }
     const newAch = ACH.filter(a => !s.ach.includes(a.id) && a.test(s));
     newAch.forEach(a => s.ach.push(a.id));
     s.lastSeen = Date.now();
@@ -821,7 +944,10 @@ export default function Plane3DGame() {
       best: s.best, rings: g.ringsGot, combo: g.combo, newAch: newAch.map(a => a.label), chest: s.chest > 0,
       oppName: opp?.name, oppDist: opp?.dist, ghostWin, ghostMargin,
       chalLabel: chal.label, chalDone, chalReward, nextChal: challengeOf(s.challenge || 0).label,
-      nextTarget: nextMile(dist), zoneNext: zoneAt(dist).next.name });
+      nextTarget: nextMile(dist), zoneNext: zoneAt(dist).next.name, parcelsGot,
+      chapTitle: chap.title, chapNeed: chap.need, chapDist: chap.dist, chapDone, chapReward,
+      nextChap: (s.chapter || 0) < CHAPTERS.length ? chapterOf(s.chapter || 0).title : 'ဇာတ်လမ်း ပြီးပြီ — အဆုံးမရှိ ပျံပါ',
+      endReason: landed ? 'စွမ်းအင်ကုန်ပြီး ချောမွေ့စွာ ဆင်းသက်တယ်' : 'အရှိန်ကျပြီး မြေပြင်ထိတယ်' });
     setPhase('report'); g.phase = 'report';
     setSpin(null);
   }
@@ -833,7 +959,7 @@ export default function Plane3DGame() {
     g.vel.copy(launchVel(g)); g.sp = Math.hypot(g.vel.x, g.vel.z); g.vy = g.vel.y; if (G.current.snapCam) G.current.snapCam(); g.heading = 0; g.pitch = THREE.MathUtils.degToRad(g.aimAngle) * 0.7;
     g.perfect = g.aimPower >= 82 && g.aimPower <= 96 && g.aimAngle >= 28 && g.aimAngle <= 42;
     if (g.perfect) { setBanner('🎯 PERFECT LAUNCH! +60'); setTimeout(() => setBanner(''), 1800); }
-    g.rec = []; g.flyT = 0; g.nextMile = 250; g.zoneKey = 0;
+    g.rec = []; g.flyT = 0; g.nextMile = 250; g.zoneKey = 0; g.energy = 100; g.parcelsGot = 0; g.storm = false; g.stormBand = -1;
     if (g.opponent) g.setGhostPlane?.(g.opponent.stage);
     sfx.launch(); setPhase('fly'); g.phase = 'fly'; g.spawnAhead?.();
   };
@@ -911,9 +1037,10 @@ export default function Plane3DGame() {
           width: 9, height: 14, borderRadius: 2, background: ['#e34f4f', '#f2c14e', '#4e9a3d', '#3d9fd6', '#e87ab0'][i % 5],
           animation: `fall ${1.6 + (i % 7) * 0.22}s ${i * 0.03}s ease-in forwards` }} />)}
       </div>}
-      {banner && <div style={{ position: 'absolute', top: '15%', left: '50%', transform: 'translateX(-50%)', zIndex: 35,
-        background: 'linear-gradient(180deg,#ffb52e,#f08c1e)', color: '#fff', fontWeight: 900, fontSize: 21,
-        padding: '10px 22px', borderRadius: 999, boxShadow: '0 6px 20px rgba(0,0,0,.3)', whiteSpace: 'nowrap',
+      {banner && <div style={{ position: 'absolute', top: 64, left: '50%', transform: 'translateX(-50%)', zIndex: 35,
+        maxWidth: 'min(88vw, 430px)', textAlign: 'center', lineHeight: 1.35,
+        background: 'linear-gradient(180deg,#ffb52e,#f08c1e)', color: '#fff', fontWeight: 900, fontSize: 'clamp(15px,4.4vw,20px)',
+        padding: '9px 18px', borderRadius: 20, boxShadow: '0 6px 20px rgba(0,0,0,.3)',
         animation: 'bannerIn .3s ease-out', textShadow: '0 2px 3px rgba(0,0,0,.35)' }}>{banner}</div>}
       {toast && <div style={{ position: 'absolute', bottom: '24%', left: '50%', transform: 'translateX(-50%)', zIndex: 36,
         background: 'rgba(20,30,50,.92)', color: '#fff', fontWeight: 700, fontSize: 15, padding: '10px 18px',
@@ -933,6 +1060,7 @@ export default function Plane3DGame() {
           <button onClick={() => setShowMissions(v => !v)} style={iconBtn}>🎯</button>
           <button onClick={() => setShowAch(v => !v)} style={iconBtn}>🏅</button>
           <button onClick={() => setShowBoard(v => !v)} style={iconBtn}>📊</button>
+          <button onClick={() => setShowStory(v => !v)} style={iconBtn}>📖</button>
         </div>
       </div>
 
@@ -971,6 +1099,20 @@ export default function Plane3DGame() {
         <button onClick={() => setShowBoard(false)} style={{ ...smallBtn, marginTop: 8, width: '100%' }}>ပိတ်မယ်</button>
       </div>}
 
+{showStory && <div style={{ ...panel, maxHeight: '78vh', overflowY: 'auto' }}>
+        <div style={{ fontWeight: 900, fontSize: 18 }}>📖 မြန်မာ့ကောင်းကင် စာပို့ခရီး</div>
+        <div style={{ fontSize: 13, color: '#667', margin: '4px 0 8px' }}>
+          လေယာဉ်မှူး မောင်လင်း · စက်ပြင် မစန္ဒာ · 📦 စုစုပေါင်း {save.parcels || 0} ထုပ် ပို့ပြီး</div>
+        {CHAPTERS.map((c, i) => { const done = i < (save.chapter || 0); const cur = i === (save.chapter || 0);
+          return <div key={c.title} style={{ padding: '9px 10px', borderRadius: 12, marginTop: 7,
+            background: cur ? '#fff4d6' : done ? '#e8f6e8' : '#f2f4f8', opacity: done || cur ? 1 : 0.62 }}>
+            <div style={{ fontWeight: 900 }}>{done ? '✅' : cur ? '▶️' : '🔒'} {c.title}</div>
+            {(done || cur) && <><div style={{ fontSize: 13, marginTop: 3 }}><b>{c.who}:</b> “{c.line}”</div>
+            <div style={{ fontSize: 12.5, color: '#556', marginTop: 3 }}>
+              📦 စာထုပ် {c.need} ထုပ် ကောက် + {c.dist}m ပျံ → ဆု 🪙{c.reward}</div></>}
+          </div>; })}
+        <button onClick={() => setShowStory(false)} style={{ ...smallBtn, marginTop: 10, width: '100%' }}>ပိတ်မယ်</button>
+      </div>}
       {phase === 'hangar' && <>
         <div style={{ position: 'absolute', top: 58, left: 12, zIndex: 15, background: 'linear-gradient(180deg,#d9b078,#b98a5a)',
           color: '#4a2f16', fontWeight: 900, padding: '8px 16px', borderRadius: 10, fontSize: 16,
@@ -995,14 +1137,15 @@ export default function Plane3DGame() {
             <div style={{ fontSize: 56 }}>🧰✨</div>
             <div style={{ fontWeight: 900, fontSize: 22 }}>+🪙 {chestOpen}</div>
             <button style={{ ...smallBtn, marginTop: 12 }}>ကောင်းပြီ</button></div></div>}
-        <div style={{ position: 'absolute', left: 10, right: 10, bottom: 120, zIndex: 15, display: 'flex', gap: 10 }}>
+        <div style={{ position: 'absolute', left: 10, right: 10, bottom: 126, zIndex: 15, display: 'flex', gap: 8 }}>
           <div style={{ flex: 1.15, background: 'rgba(20,40,70,.72)', color: '#fff', borderRadius: 16, padding: '8px 11px',
             backdropFilter: 'blur(4px)' }}>
-            <div style={{ fontWeight: 900, fontSize: 13.5, color: '#ffd94e' }}>🎯 နောက်ပန်းတိုင် {nextMile(save.best)}m
+            <div style={{ fontWeight: 900, fontSize: 12.5, color: '#ffd94e', lineHeight: 1.35 }}>🎯 နောက်ပန်းတိုင် {nextMile(save.best)}m
               <span style={{ color: '#cfe8ff', fontWeight: 700 }}> · ဆု 🪙{Math.round(nextMile(save.best) / 5)}</span></div>
-            <div style={{ fontWeight: 700, fontSize: 13, marginTop: 3 }}>⚔️ စိန်ခေါ်မှု: {challengeOf(save.challenge || 0).label}
+            <div style={{ fontWeight: 700, fontSize: 12, marginTop: 3, lineHeight: 1.35 }}>⚔️ စိန်ခေါ်မှု: {challengeOf(save.challenge || 0).label}
               <span style={{ color: '#7CFC9A' }}> +🪙{challengeOf(save.challenge || 0).reward}</span></div>
-            <div style={{ fontSize: 12, color: '#cfe8ff', marginTop: 2 }}>Zone အဆုံးမရှိ: ရွာ→မြစ်→တောင်→ပင်လယ်→နေဝင်→ကြယ်ည</div>
+            <div style={{ fontSize: 12.5, color: '#ffe9a0', marginTop: 3, fontWeight: 800 }}>
+              📖 {chapterOf(save.chapter || 0).title}: 📦{chapterOf(save.chapter || 0).need} + {chapterOf(save.chapter || 0).dist}m</div>
           </div>
           <div style={{ flex: 1, background: 'rgba(20,40,70,.72)', color: '#fff', borderRadius: 16, padding: '9px 12px',
             backdropFilter: 'blur(4px)' }}>
@@ -1017,7 +1160,7 @@ export default function Plane3DGame() {
                   background: '#3d9fd6', color: '#fff', cursor: 'pointer' }}>ပြိုင်ဘက် ပြောင်းမယ်</button>
               <button onClick={shareGhost}
                 style={{ flex: 1, border: 'none', borderRadius: 10, padding: '7px 4px', fontWeight: 900, fontSize: 13,
-                  background: '#8a3fd6', color: '#fff', cursor: 'pointer' }}>🔗 Challenge ပို့မယ်</button>
+                  background: '#8a3fd6', color: '#fff', cursor: 'pointer' }}>🔗 ပို့မယ်</button>
             </div>
             {sharedGhost && ghostIdx !== -1 && <button onClick={() => setGhostIdx(-1)}
               style={{ width: '100%', marginTop: 6, border: 'none', borderRadius: 10, padding: '7px 4px', fontWeight: 900,
@@ -1069,13 +1212,19 @@ export default function Plane3DGame() {
 
       {phase === 'fly' && <>
         <div style={{ position: 'absolute', top: 56, left: 12, zIndex: 15, background: 'rgba(20,40,70,.55)',
-          color: '#fff', borderRadius: 16, padding: '8px 14px', backdropFilter: 'blur(4px)' }}>
-          <div style={{ fontWeight: 900, fontSize: 24 }}>{hud.dist}<span style={{ fontSize: 14 }}>m</span></div>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>🚀 {hud.speed} km/h · ⬆️ {hud.alt}m · 📍{hud.zone}</div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#ffd94e' }}>🪙 +{hud.coins}{hud.combo > 1 ? ` · Combo x${hud.combo}` : ''}</div>
-          <div style={{ fontSize: 13, fontWeight: 800, color: '#b6ffb6' }}>🎯 {hud.target}m (ကျန် {Math.max(0, hud.target - hud.dist)}m) · {hud.zoneNext} {hud.zoneIn}m</div>
-          {opponent && <div style={{ fontSize: 13, fontWeight: 900, color: hud.gap >= 0 ? '#7CFC9A' : '#ff9a9a' }}>
-            👻 {opponent.name}: {hud.gap >= 0 ? `${hud.gap}m ရှေ့ရောက်နေတယ်` : `${-hud.gap}m နောက်ကျနေတယ်`}</div>}
+          color: '#fff', borderRadius: 16, padding: '8px 14px', backdropFilter: 'blur(4px)', maxWidth: '62vw' }}>
+          <div style={{ fontWeight: 900, fontSize: 24, lineHeight: 1.1 }}>{hud.dist}<span style={{ fontSize: 14 }}>m</span>
+            <span style={{ fontSize: 13, fontWeight: 700 }}> · {hud.speed} km/h · {hud.alt}m</span></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 5 }}>
+            <span style={{ fontSize: 12, fontWeight: 900 }}>{hud.energy > 25 ? '⚡' : '🪫'} {hud.energy}%</span>
+            <div style={{ flex: 1, height: 9, background: 'rgba(255,255,255,.25)', borderRadius: 99, overflow: 'hidden', minWidth: 86 }}>
+              <div style={{ width: `${hud.energy}%`, height: '100%', borderRadius: 99,
+                background: hud.energy > 25 ? 'linear-gradient(90deg,#4e9a3d,#7CFC9A)' : 'linear-gradient(90deg,#e34f4f,#ffb52e)' }} /></div>
+          </div>
+          <div style={{ fontSize: 12.5, fontWeight: 700, marginTop: 4, color: '#ffe9a0' }}>
+            🪙 +{hud.coins} · 📦 {hud.parcels} · 🎯 {hud.target}m{hud.storm ? ' · ⛈️ မုန်တိုင်း' : ''}</div>
+          {opponent && <div style={{ fontSize: 12.5, fontWeight: 900, color: hud.gap >= 0 ? '#7CFC9A' : '#ff9a9a' }}>
+            👻 {hud.gap >= 0 ? `+${hud.gap}m` : `${hud.gap}m`}</div>}
         </div>
         <div style={{ position: 'absolute', top: 70, right: 16, zIndex: 15, width: 16, height: '38vh',
           background: 'rgba(20,40,70,.4)', borderRadius: 99, border: '2px solid rgba(255,255,255,.6)' }}>
@@ -1096,9 +1245,9 @@ export default function Plane3DGame() {
       </>}
 
       {phase === 'report' && report && <div style={{ position: 'absolute', inset: 0, zIndex: 22, display: 'grid',
-        placeItems: 'center', background: 'rgba(10,25,50,.28)', padding: 16 }}>
+        placeItems: 'center', background: 'rgba(10,25,50,.28)', padding: '64px 16px 16px', overflowY: 'auto' }}>
         <div style={{ width: 'min(390px,94vw)', animation: 'popIn .35s' }}>
-          <div style={{ textAlign: 'center', color: '#ffb52e', fontWeight: 900, fontSize: 32, letterSpacing: 1,
+          <div style={{ textAlign: 'center', color: '#ffb52e', fontWeight: 900, fontSize: 27, letterSpacing: 0, lineHeight: 1.3,
             textShadow: '0 3px 0 #b85c00, 0 6px 18px rgba(0,0,0,.45)' }}>ပျံသန်းမှု အစီရင်ခံစာ</div>
           <div style={{ background: 'linear-gradient(180deg,#2b8fd6,#1a5fb4)', borderRadius: 20, padding: 18, marginTop: 10,
             color: '#fff', boxShadow: '0 14px 34px rgba(0,0,0,.4)', border: '3px solid rgba(255,255,255,.35)' }}>
@@ -1120,6 +1269,10 @@ export default function Plane3DGame() {
               color: report.ghostWin ? '#7CFC9A' : '#ffb0b0' }}>
               {report.ghostWin ? `👻🏆 ${report.oppName} (${report.oppDist}m) ကို ${report.ghostMargin}m နဲ့ နိုင်ပြီ!`
                 : `👻 ${report.oppName} (${report.oppDist}m) ကို ${-report.ghostMargin}m လိုသေးတယ် — ပြန်ပြိုင်မယ်!`}</div>}
+            <div style={{ textAlign: 'center', fontWeight: 800, marginTop: 8, color: '#ffe9a0' }}>
+              📦 စာထုပ် {report.parcelsGot}/{report.chapNeed} ထုပ် · {report.endReason}
+              {report.chapDone ? <><br />📖 {report.chapTitle} အောင်ပြီ! +🪙{report.chapReward}<br />နောက်အခန်း: {report.nextChap}</>
+                : <><br />📖 {report.chapTitle} — {report.chapDist}m + 📦{report.chapNeed} လိုတယ်</>}</div>
             <div style={{ textAlign: 'center', fontWeight: 800, marginTop: 8, color: report.chalDone ? '#7CFC9A' : '#cfe8ff' }}>
               {report.chalDone ? `⚔️ စိန်ခေါ်မှု အောင်ပြီ! +🪙${report.chalReward}` : `⚔️ စိန်ခေါ်မှု: ${report.chalLabel}`}
               <br />🎯 နောက်ပန်းတိုင် {report.nextTarget}m · နောက် Zone: {report.zoneNext}</div>
@@ -1149,8 +1302,8 @@ export default function Plane3DGame() {
 const Row = ({ label, value }: { label: string; value: string }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 16, padding: '5px 2px' }}>
     <span>{label}</span><span>{value}</span></div>);
-const iconBtn: React.CSSProperties = { width: 42, height: 42, borderRadius: '50%', border: 'none', cursor: 'pointer',
-  background: 'rgba(20,40,70,.55)', color: '#fff', fontSize: 19, backdropFilter: 'blur(4px)' };
+const iconBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: '50%', border: 'none', cursor: 'pointer',
+  background: 'rgba(20,40,70,.55)', color: '#fff', fontSize: 16, backdropFilter: 'blur(4px)' };
 const smallBtn: React.CSSProperties = { border: 'none', cursor: 'pointer', background: 'linear-gradient(180deg,#5cab47,#3f8a34)',
   color: '#fff', fontWeight: 900, fontSize: 15, padding: '10px 18px', borderRadius: 12 };
 const panel: React.CSSProperties = { position: 'absolute', top: 62, right: 12, zIndex: 30, width: 'min(330px,88vw)',
