@@ -196,7 +196,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         updatedAt: serverTimestamp(),
       });
       // Replace the public document so legacy password/private fields cannot linger in it.
-      await setDoc(publicUserRef, cloudSafeUser);
+      await setDoc(publicUserRef, cloudSafeUser, { merge: true }); // merge: never erase friends/blocked/status fields not in this patch
       } catch (err: any) {
         cloudOk = false;
         onNotify(
@@ -451,7 +451,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="aaa-screen max-w-5xl mx-auto px-3 sm:px-6 w-full gap-2.5">
-<div className="mr-profile-head flex items-end justify-between gap-3 shrink-0"><div><div className="text-[10px] font-black tracking-[.22em] text-amber-200/80">MYANRENA • PLAYER IDENTITY</div><h1 className="mt-1 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ကစားသမား ပရိုဖိုင်" : "Player Profile"}</h1><p className="mt-1 text-xs sm:text-sm text-slate-400">{lang === "my" ? "ကိုယ့်ရဲ့အမှတ်အသား၊ အလှဆင်မှုနှင့် ကိုယ်ရေးအချက်အလက်ကို စီမံပါ။" : "Manage your identity, showcase and player details."}</p></div></div>
+<div className="mr-profile-head flex items-end justify-between gap-3 shrink-0"><div><div className="text-[11.5px] font-black tracking-[.22em] text-amber-200/80">MYANRENA • PLAYER IDENTITY</div><h1 className="mt-1 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ကစားသမား ပရိုဖိုင်" : "Player Profile"}</h1><p className="mt-1 text-xs sm:text-sm text-slate-400">{lang === "my" ? "ကိုယ့်ရဲ့အမှတ်အသား၊ အလှဆင်မှုနှင့် ကိုယ်ရေးအချက်အလက်ကို စီမံပါ။" : "Manage your identity, showcase and player details."}</p></div></div>
       <div className="mr-tabbar" style={{ gridTemplateColumns: 'repeat(5, minmax(0,1fr))' }} role="tablist"
         aria-label={lang === 'my' ? 'ပရိုဖိုင် အမျိုးအစားများ' : 'Profile sections'}>
         {([
@@ -498,7 +498,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={() => setShareOpen(true)}
-              className="px-3 py-1.5 rounded-xl cyber-cta-gold text-slate-950 text-[11px] font-extrabold flex items-center gap-1.5 shadow-lg cursor-pointer"
+              className="px-3 py-1.5 rounded-xl cyber-cta-gold text-slate-950 text-[12px] font-extrabold flex items-center gap-1.5 shadow-lg cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>{lang === 'my' ? 'ပရိုဖိုင် မျှဝေမည်' : 'Share Profile'}</span>
@@ -507,7 +507,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={() => bannerInputRef.current?.click()}
-              className="px-3 py-1.5 rounded-xl bg-black/70 hover:bg-black/90 border border-amber-400/40 text-[11px] font-bold text-amber-200 flex items-center gap-1.5 backdrop-blur-sm cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-black/70 hover:bg-black/90 border border-amber-400/40 text-[12px] font-bold text-amber-200 flex items-center gap-1.5 backdrop-blur-sm cursor-pointer"
             >
               <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
               <span className="hidden sm:inline">{lang === 'my' ? 'Banner ပုံတင်မည်' : 'Upload Banner'}</span>
@@ -559,19 +559,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           <div className="grid grid-cols-4 gap-2 text-center bg-[#070b14]/90 p-2.5 rounded-xl border border-white/10 text-xs shrink-0">
             <div>
-              <div className="text-[10px] text-slate-400">{lang === 'my' ? 'နိုင်' : 'Win'}</div>
+              <div className="text-[11.5px] text-slate-400">{lang === 'my' ? 'နိုင်' : 'Win'}</div>
               <div className="font-bold text-emerald-400">{user.wins || 0}</div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-400">{lang === 'my' ? 'ရှုံး' : 'Loss'}</div>
+              <div className="text-[11.5px] text-slate-400">{lang === 'my' ? 'ရှုံး' : 'Loss'}</div>
               <div className="font-bold text-rose-400">{user.losses || 0}</div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-400">{lang === 'my' ? 'သရေ' : 'Draw'}</div>
+              <div className="text-[11.5px] text-slate-400">{lang === 'my' ? 'သရေ' : 'Draw'}</div>
               <div className="font-bold text-sky-400">{user.draws || 0}</div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-400">{lang === 'my' ? 'နိုင်နှုန်း' : 'WR%'}</div>
+              <div className="text-[11.5px] text-slate-400">{lang === 'my' ? 'နိုင်နှုန်း' : 'WR%'}</div>
               <div className="font-bold text-amber-300">{winRate}%</div>
             </div>
           </div>
@@ -582,7 +582,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-xs font-bold text-white">{lang === 'my' ? 'ပရိုဖိုင် ပြည့်စုံမှု' : 'Profile strength'}</div>
-            <p className="mt-1 text-[10px] text-slate-400">{lang === 'my' ? 'ကိုယ်ပိုင်အမှတ်အသားကို ပိုမိုပြည့်စုံအောင် ဖြည့်ပါ။' : 'Complete your profile so other players can recognize you.'}</p>
+            <p className="mt-1 text-[11.5px] text-slate-400">{lang === 'my' ? 'ကိုယ်ပိုင်အမှတ်အသားကို ပိုမိုပြည့်စုံအောင် ဖြည့်ပါ။' : 'Complete your profile so other players can recognize you.'}</p>
           </div>
           <div className="text-xl font-black tabular-nums text-amber-300">{profileCompletion}%</div>
         </div>
@@ -597,7 +597,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             lang === 'my' ? 'နောက်ခံပုံ' : 'Banner',
             lang === 'my' ? 'မြို့' : 'City',
           ].map((label, index) => (
-            <div key={label} className="flex items-center gap-1.5 text-[10px] text-slate-400">
+            <div key={label} className="flex items-center gap-1.5 text-[11.5px] text-slate-400">
               <span className={`w-4 h-4 rounded-full flex items-center justify-center ${profileChecks[index] ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5 text-slate-500'}`}>
                 {profileChecks[index] ? <Check className="w-3 h-3" /> : <span>·</span>}
               </span>
@@ -683,10 +683,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <div className="text-xs font-bold text-white truncate">
                     {lang === 'my' ? g.nameMy : g.name}
                   </div>
-                  <div className="text-[10px] text-amber-300 truncate">
+                  <div className="text-[11.5px] text-amber-300 truncate">
                     {g.tournamentTitle || 'Vanguard Official Reward'} {g.placement ? `• ${g.placement.toUpperCase()}` : ''}
                   </div>
-                  {g.note && <div className="text-[10px] text-slate-400 truncate mt-0.5">{g.note}</div>}
+                  {g.note && <div className="text-[11.5px] text-slate-400 truncate mt-0.5">{g.note}</div>}
                 </div>
               </div>
             ))}
@@ -708,7 +708,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">{lang === 'my' ? 'ပြသမည့်အမည်' : 'Display Name'}</label>
+            <label className="block text-[12px] text-slate-400 mb-1">{lang === 'my' ? 'ပြသမည့်အမည်' : 'Display Name'}</label>
             <input
               type="text"
               required
@@ -720,7 +720,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">
+            <label className="block text-[12px] text-slate-400 mb-1">
               {lang === 'my' ? 'အကြိုက်ဆုံး ဂိမ်း' : 'Favorite Game'}
             </label>
             <div className="grid grid-cols-5 gap-1.5">
@@ -742,10 +742,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-[11px] text-slate-400">
+            <label className="text-[12px] text-slate-400">
               {lang === 'my' ? 'ကိုယ်ရေးအကျဉ်း' : 'Player Bio'}
             </label>
-            <span className="text-[10px] font-mono text-slate-500">{bio.length}/180</span>
+            <span className="text-[11.5px] font-mono text-slate-500">{bio.length}/180</span>
           </div>
           <textarea
             rows={2}
@@ -760,14 +760,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="rounded-xl border border-white/10 bg-[#080d17] p-3 space-y-3">
           <div>
             <h4 className="text-xs font-bold text-white">{lang === "my" ? "ကိုယ်ရေးအချက်အလက် (မဖြည့်လည်းရ)" : "About you (optional)"}</h4>
-            <p className="text-[10px] text-slate-500 mt-1">{lang === "my" ? "မဖြည့်လည်းရပါတယ်။ အချက်အလက်အားလုံးကို မူလအားဖြင့် ကိုယ်ပိုင်အဖြစ် ထားပါတယ်။" : "All fields are optional and private by default."}</p>
+            <p className="text-[11.5px] text-slate-500 mt-1">{lang === "my" ? "မဖြည့်လည်းရပါတယ်။ အချက်အလက်အားလုံးကို မူလအားဖြင့် ကိုယ်ပိုင်အဖြစ် ထားပါတယ်။" : "All fields are optional and private by default."}</p>
           </div>
           <div className="grid sm:grid-cols-3 gap-2">
-            <label className="text-[10px] text-slate-400 space-y-1"><span>{lang === 'my' ? 'ကျား/မ' : 'Gender'}</span><select value={gender || "prefer-not-to-say"} onChange={(e) => setGender(e.target.value as UserProfile["gender"])} className="w-full h-10 rounded-lg bg-[#111827] border border-white/10 px-2 text-xs text-white"><option value="prefer-not-to-say">{lang === "my" ? "မဖော်ပြလိုပါ" : "Prefer not to say"}</option><option value="woman">{lang === "my" ? "အမျိုးသမီး" : "Woman"}</option><option value="man">{lang === "my" ? "အမျိုးသား" : "Man"}</option><option value="non-binary">Non-binary</option><option value="self-describe">{lang === "my" ? "ကိုယ်တိုင်ဖော်ပြမည်" : "Self-describe"}</option></select></label>
-            <label className="text-[10px] text-slate-400 space-y-1"><span>{lang === "my" ? "အသက်အပိုင်းအခြား" : "Age range"}</span><select value={ageRange || ""} onChange={(e) => { const next = (e.target.value || undefined) as UserProfile["ageRange"]; setAgeRange(next); if (next === "under-16") { setShowAgeRange(false); setShowGender(false); } }} className="w-full h-10 rounded-lg bg-[#111827] border border-white/10 px-2 text-xs text-white"><option value="">{lang === "my" ? "မဖော်ပြပါ" : "Not specified"}</option><option value="under-16">Under 16</option><option value="16-17">16–17</option><option value="18-24">18–24</option><option value="25-34">25–34</option><option value="35-plus">35+</option></select></label>
+            <label className="text-[11.5px] text-slate-400 space-y-1"><span>{lang === 'my' ? 'ကျား/မ' : 'Gender'}</span><select value={gender || "prefer-not-to-say"} onChange={(e) => setGender(e.target.value as UserProfile["gender"])} className="w-full h-10 rounded-lg bg-[#111827] border border-white/10 px-2 text-xs text-white"><option value="prefer-not-to-say">{lang === "my" ? "မဖော်ပြလိုပါ" : "Prefer not to say"}</option><option value="woman">{lang === "my" ? "အမျိုးသမီး" : "Woman"}</option><option value="man">{lang === "my" ? "အမျိုးသား" : "Man"}</option><option value="non-binary">Non-binary</option><option value="self-describe">{lang === "my" ? "ကိုယ်တိုင်ဖော်ပြမည်" : "Self-describe"}</option></select></label>
+            <label className="text-[11.5px] text-slate-400 space-y-1"><span>{lang === "my" ? "အသက်အပိုင်းအခြား" : "Age range"}</span><select value={ageRange || ""} onChange={(e) => { const next = (e.target.value || undefined) as UserProfile["ageRange"]; setAgeRange(next); if (next === "under-16") { setShowAgeRange(false); setShowGender(false); } }} className="w-full h-10 rounded-lg bg-[#111827] border border-white/10 px-2 text-xs text-white"><option value="">{lang === "my" ? "မဖော်ပြပါ" : "Not specified"}</option><option value="under-16">Under 16</option><option value="16-17">16–17</option><option value="18-24">18–24</option><option value="25-34">25–34</option><option value="35-plus">35+</option></select></label>
             <MyanmarCityPicker value={city} lang={lang} onChange={setCity} />
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-300">
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-[11.5px] text-slate-300">
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={showGender} disabled={ageRange === "under-16"} onChange={(e) => setShowGender(e.target.checked)} />{lang === "my" ? "ကျား/မ ကို လူအများမြင်အောင် ပြမည်" : "Show gender publicly"}</label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={showAgeRange} disabled={ageRange === "under-16"} onChange={(e) => setShowAgeRange(e.target.checked)} />{lang === "my" ? "အသက်အပိုင်းအခြားကို လူအများမြင်အောင် ပြမည်" : "Show age range publicly"}</label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={showCity} onChange={(e) => setShowCity(e.target.checked)} />{lang === "my" ? "မြို့ကို လူအများမြင်အောင် ပြမည်" : "Show city publicly"}</label>
@@ -800,7 +800,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <button
             type="button"
             onClick={() => bannerInputRef.current?.click()}
-            className="text-[11px] font-bold text-amber-300 flex items-center gap-1 cursor-pointer"
+            className="text-[12px] font-bold text-amber-300 flex items-center gap-1 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" /> {lang === 'my' ? 'ကိုယ်ပိုင်ပုံတင်မည်' : 'Upload Custom'}
           </button>
@@ -826,17 +826,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <div className="mr-banner-img w-full relative">
                   <img src={b.imageUrl} alt={b.name} className="w-full h-full object-cover" />
                   {equipped && (
-                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-extrabold">
+                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[11px] font-extrabold">
                       ACTIVE
                     </span>
                   )}
                   {!unlocked && (
-                    <span className="absolute inset-0 bg-black/55 flex items-center justify-center text-[10px] font-mono text-amber-200 gap-1">
+                    <span className="absolute inset-0 bg-black/55 flex items-center justify-center text-[11.5px] font-mono text-amber-200 gap-1">
                       <Lock className="w-3 h-3" /> {b.minXp} XP
                     </span>
                   )}
                 </div>
-                <div className="p-2 bg-[#080d17] text-[11px] font-bold text-white truncate">
+                <div className="p-2 bg-[#080d17] text-[12px] font-bold text-white truncate">
                   {lang === 'my' ? b.nameMy : b.name}
                 </div>
               </button>
@@ -856,7 +856,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <Sparkles className="w-4 h-4 text-amber-400" />
             <span>{lang === 'my' ? 'ပရိုဖိုင် ဘောင်များ' : 'Profile Frames'}</span>
           </h3>
-          <span className="text-[11px] font-mono text-slate-400">XP: {user.xp || 0}</span>
+          <span className="text-[12px] font-mono text-slate-400">XP: {user.xp || 0}</span>
         </div>
 
         <div className="mr-frame-grid">
@@ -881,10 +881,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <RankTierIcon tier={tpl.id} className="w-4 h-4" />
                 </div>
                 <AvatarWithFrame avatarUrl={user.avatarUrl} frameId={tpl.id} displayName={user.displayName} size="lg" />
-                <div className="text-[11px] font-bold text-white truncate max-w-full">
+                <div className="text-[12px] font-bold text-white truncate max-w-full">
                   {lang === 'my' ? tpl.nameMy : tpl.name}
                 </div>
-                <div className="text-[10px] font-mono text-amber-300 flex items-center gap-1">
+                <div className="text-[11.5px] font-mono text-amber-300 flex items-center gap-1">
                   {equipped ? (
                     <>
                       <Check className="w-3 h-3 text-emerald-400" /> Active

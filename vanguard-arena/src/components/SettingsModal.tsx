@@ -123,10 +123,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
-  const handleClearCache = () => {
-    if ('caches' in window) {
-      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
-    }
+  const handleClearCache = async () => {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
+      }
+    } catch { /* reload anyway */ }
     window.location.reload();
   };
 
@@ -183,7 +190,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* One-Click Copy Game ID Box */}
             <div className="p-3 rounded-xl bg-[#070b14] border border-amber-400/30 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[11px] text-slate-400">{user.displayName} — Game ID</div>
+                <div className="text-[12px] text-slate-400">{user.displayName} — Game ID</div>
                 <div className="text-sm font-mono font-bold text-amber-300 tracking-wider">{user.gameId}</div>
               </div>
               <button
@@ -210,7 +217,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => patchCfg({ musicEnabled: !cfg.musicEnabled })}
-                    className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    className={`px-3 py-1 rounded-lg text-[12px] font-bold cursor-pointer ${
                       cfg.musicEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                     }`}
                   >
@@ -227,7 +234,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) => patchCfg({ musicVolume: Number(e.target.value) })}
                     className="flex-1 accent-sky-400 cursor-pointer disabled:opacity-40"
                   />
-                  <span className="w-9 text-right text-[11px] font-mono text-slate-300">{cfg.musicVolume}%</span>
+                  <span className="w-9 text-right text-[12px] font-mono text-slate-300">{cfg.musicVolume}%</span>
                 </div>
               </div>
 
@@ -244,14 +251,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => soundEngine.playNotify()}
-                      className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                      className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11.5px] font-semibold text-amber-300 cursor-pointer"
                     >
                       {lang === 'my' ? 'စမ်းမည်' : 'Test'}
                     </button>
                     <button
                       type="button"
                       onClick={() => patchCfg({ sfxEnabled: !cfg.sfxEnabled })}
-                      className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      className={`px-3 py-1 rounded-lg text-[12px] font-bold cursor-pointer ${
                         cfg.sfxEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                       }`}
                     >
@@ -269,7 +276,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) => patchCfg({ sfxVolume: Number(e.target.value) })}
                     className="flex-1 accent-amber-400 cursor-pointer disabled:opacity-40"
                   />
-                  <span className="w-9 text-right text-[11px] font-mono text-slate-300">{cfg.sfxVolume}%</span>
+                  <span className="w-9 text-right text-[12px] font-mono text-slate-300">{cfg.sfxVolume}%</span>
                 </div>
               </div>
             </div>
@@ -346,7 +353,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => patchCfg({ haptics: !cfg.haptics })}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-[12px] font-bold cursor-pointer ${
                     cfg.haptics ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                   }`}
                 >
@@ -362,7 +369,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => patchCfg({ showNotifications: !cfg.showNotifications })}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-[12px] font-bold cursor-pointer ${
                     cfg.showNotifications ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                   }`}
                 >
@@ -379,7 +386,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="button"
                   aria-pressed={cfg.reducedMotion}
                   onClick={() => patchCfg({ reducedMotion: !cfg.reducedMotion })}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-[12px] font-bold cursor-pointer ${
                     cfg.reducedMotion ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-400'
                   }`}
                 >

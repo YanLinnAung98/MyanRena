@@ -86,7 +86,7 @@ test('repair heals the most damaged balloon', () => {
   assert.equal(s.balloons[1].hp, 75);
 });
 
-test('destroyed balloon hurts festival; wave clears when quota resolved', () => {
+test('destroyed balloon hurts festival; zero-save wave fails instead of clearing', () => {
   const s = playing();
   s.quota = 1;
   launchFree(s, mulberry(13));
@@ -98,8 +98,9 @@ test('destroyed balloon hurts festival; wave clears when quota resolved', () => 
   for (let i = 0; i < 40 && s.phase === 'playing'; i++) events = stepLf(s, 0.05, mulberry(4));
   assert.equal(s.lost, 1);
   assert.equal(s.festivalHp, 88);
-  assert.equal(s.phase, 'wave-clear');
-  assert.ok(events.waveCleared || s.phase === 'wave-clear');
+  assert.equal(s.saved, 0);
+  assert.equal(s.phase, 'lost'); // overhaul: losing every balloon is a failed wave, no clear reward
+  assert.ok(!events.waveCleared);
 });
 
 test('gust warning fires before push', () => {

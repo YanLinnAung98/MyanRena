@@ -306,8 +306,8 @@ export function stepLf(state: LfState, dt: number, rand: () => number = Math.ran
     state.phase = 'lost';
     events.festivalLost = true;
   } else if (state.launched >= state.quota && state.balloons.length === 0) {
-    state.phase = 'wave-clear';
-    events.waveCleared = true;
+    if (state.saved > 0) { state.phase = 'wave-clear'; events.waveCleared = true; }
+    else { state.phase = 'lost'; events.festivalLost = true; } // losing every balloon is a failed wave, not a clear
   }
   return events;
 }
@@ -315,8 +315,8 @@ export function stepLf(state: LfState, dt: number, rand: () => number = Math.ran
 export interface LfReward { coins: number; xp: number }
 export function waveReward(wave: number, saved: number, lost: number): LfReward {
   return {
-    coins: 18 + wave * 10 + saved * 4 - lost * 3,
-    xp: 14 + wave * 8 + saved * 2,
+    coins: Math.max(0, 18 + wave * 10 + saved * 4 - lost * 3),
+    xp: saved > 0 ? 14 + wave * 8 + saved * 2 : 0,
   };
 }
 export function lostReward(savedTotal: number): LfReward {

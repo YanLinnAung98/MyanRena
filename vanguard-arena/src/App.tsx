@@ -936,7 +936,7 @@ function VanguardAppCore() {
                   displayName={user.displayName}
                   size="md"
                 />
-                <span className="aaa-level-badge absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-amber-200/70 bg-[#241503] px-1.5 py-px text-[11px] font-black leading-tight text-amber-200 shadow">
+                <span className="aaa-level-badge absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-amber-200/70 bg-[#241503] px-1.5 py-px text-[12px] font-black leading-tight text-amber-200 shadow">
                   Lv.{rankInfo.level}
                 </span>
               </span>
@@ -960,7 +960,7 @@ function VanguardAppCore() {
                 >
                   <span style={{ width: `${rankInfo.progressPct}%` }} />
                 </span>
-                <span className="mt-0.5 block text-[11px] font-bold tabular-nums leading-tight text-amber-200/90">
+                <span className="mt-0.5 block text-[12px] font-bold tabular-nums leading-tight text-amber-200/90">
                   {rankInfo.xpInLevel}/{rankInfo.xpForNextLevel} XP
                 </span>
               </span>
@@ -995,7 +995,7 @@ function VanguardAppCore() {
                     <span className={active ? 'nav-icon-active' : ''}>{item.icon}</span>
                     <span>{item.label}</span>
                     {item.badge ? (
-                      <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                      <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[12px] font-extrabold text-white">
                         {item.badge}
                       </span>
                     ) : null}
@@ -1036,7 +1036,7 @@ function VanguardAppCore() {
             >
               <Bell className="h-5 w-5" />
               {socket.unreadNotiCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-extrabold text-white animate-bounce">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[12px] font-extrabold text-white animate-bounce">
                   {socket.unreadNotiCount}
                 </span>
               )}
@@ -1381,7 +1381,7 @@ function VanguardAppCore() {
                   )}
                   <span className="aaa-nav-label max-w-full truncate px-0.5">{item.label}</span>
                   {item.badge ? (
-                    <span className="absolute right-2.5 top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-extrabold text-white shadow">
+                    <span className="absolute right-2.5 top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[12px] font-extrabold text-white shadow">
                       {item.badge}
                     </span>
                   ) : null}

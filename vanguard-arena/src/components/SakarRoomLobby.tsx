@@ -51,7 +51,7 @@ export const SakarRoomLobby: React.FC<SakarRoomLobbyProps> = ({
     <div className="h-full min-h-0 max-w-3xl mx-auto w-full px-3 py-2.5 flex flex-col justify-between gap-2 overflow-hidden">
       <div className="p-3 rounded-2xl cyber-gold-active flex items-center justify-between gap-2 shrink-0">
         <div>
-          <div className="text-[11px] text-amber-300 font-bold uppercase">
+          <div className="text-[12px] text-amber-300 font-bold uppercase">
             {room.gameType === 'sakarhtar' ? 'စကားထာ Room (1-8 Players)' : 'Custom 1v1 Room'}
           </div>
           <div className="text-lg font-mono font-extrabold text-white tracking-wider">{room.code}</div>

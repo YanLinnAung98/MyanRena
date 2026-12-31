@@ -570,7 +570,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
             <Users className="w-5 h-5 text-amber-400" />
             <span>{lang === 'my' ? 'မိတ်ဆွေများနှင့် စာတိုပေးပို့ခြင်း' : 'Social Hub & Requests'}</span>
           </h2>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[12px] text-slate-400">
             {lang === 'my'
               ? 'တစ်ဖက်မှ လက်ခံမှသာ မိတ်ဆွေဖြစ်မည် • Profile ဝင်ကြည့်၍ Add / Block / Report / Chat ပြုလုပ်နိုင်သည်'
               : 'Mutual friend requests, real-time messaging, blocking & reporting'}
@@ -588,7 +588,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
       </div>
 
       {/* 5 Clean Sub-Tabs */}
-      <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl cyber-panel text-[11px] sm:text-xs font-bold">
+      <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl cyber-panel text-[12px] sm:text-xs font-bold">
         {[
           { id: 'friends', label: `${lang === 'my' ? 'မိတ်ဆွေ' : 'Friends'} (${friendProfiles.length})` },
           {
@@ -610,7 +610,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
           >
             <span className="truncate">{t.label}</span>
             {t.badge ? (
-              <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">
+              <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[11.5px] font-extrabold">
                 {t.badge}
               </span>
             ) : null}
@@ -655,7 +655,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                   <AvatarWithFrame avatarUrl={u.avatarUrl} frameId={u.frameId} frames={frames} displayName={u.displayName} size="sm" />
                   <div className="min-w-0">
                     <div className="text-xs sm:text-sm font-bold text-white truncate">{u.displayName}</div>
-                    <div className="text-[11px] font-mono text-amber-400">{u.gameId} · {u.xp} XP</div>
+                    <div className="text-[12px] font-mono text-amber-400">{u.gameId} · {u.xp} XP</div>
                   </div>
                 </button>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -726,7 +726,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                     />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-white truncate">{req.fromName}</div>
-                      <div className="text-[10px] font-mono text-amber-400">{req.fromGameId}</div>
+                      <div className="text-[11.5px] font-mono text-amber-400">{req.fromGameId}</div>
                     </div>
                   </button>
 
@@ -734,7 +734,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                     <button
                       type="button"
                       onClick={() => handleAcceptRequest(req)}
-                      className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[12px] flex items-center gap-1 cursor-pointer"
                     >
                       <UserCheck className="w-3.5 h-3.5" /> {lang === 'my' ? 'လက်ခံ' : 'Accept'}
                     </button>
@@ -779,7 +779,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                     className="min-w-0 text-left cursor-pointer"
                   >
                     <div className="text-xs font-bold text-white truncate">{req.toName}</div>
-                    <div className="text-[10px] font-mono text-slate-400">{req.toGameId} · Pending...</div>
+                    <div className="text-[11.5px] font-mono text-slate-400">{req.toGameId} · Pending...</div>
                   </button>
                   <button
                     type="button"
@@ -789,7 +789,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                         lang === 'my' ? 'Request ပြန်ရုပ်သိမ်းပြီးပါပြီ။' : 'Request cancelled.'
                       )
                     }
-                    className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-rose-500/20 text-[11px] font-semibold text-slate-300 hover:text-rose-200 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-rose-500/20 text-[12px] font-semibold text-slate-300 hover:text-rose-200 cursor-pointer"
                   >
                     {lang === 'my' ? 'ရုပ်သိမ်းမည်' : 'Cancel'}
                   </button>
@@ -825,7 +825,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                     <AvatarWithFrame avatarUrl={partner.avatarUrl} frameId={partner.frameId} frames={frames} displayName={partner.displayName} size="sm" />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-white truncate">{partner.displayName}</div>
-                      <div className="text-[10px] font-mono text-amber-300">{partner.gameId}</div>
+                      <div className="text-[11.5px] font-mono text-amber-300">{partner.gameId}</div>
                     </div>
                   </button>
                 );
@@ -850,12 +850,12 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                       size="xs"
                     />
                     <span className="text-xs font-bold text-white">{activeChatPartner.displayName}</span>
-                    <span className="text-[10px] font-mono text-amber-400">({activeChatPartner.gameId})</span>
+                    <span className="text-[11.5px] font-mono text-amber-400">({activeChatPartner.gameId})</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onInspectPlayer(activeChatPartner.id)}
-                    className="px-2 py-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-[10px] font-semibold text-slate-300 hover:text-rose-200 flex items-center gap-1 cursor-pointer"
+                    className="px-2 py-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-[11.5px] font-semibold text-slate-300 hover:text-rose-200 flex items-center gap-1 cursor-pointer"
                   >
                     <Flag className="w-3 h-3" /> Report / Block
                   </button>
@@ -879,7 +879,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                             }`}
                           >
                             <div>{m.text}</div>
-                            <div className={`text-[9px] mt-0.5 ${mine ? 'text-slate-900/70' : 'text-slate-400'}`}>
+                            <div className={`text-[11px] mt-0.5 ${mine ? 'text-slate-900/70' : 'text-slate-400'}`}>
                               {new Date(m.createdAtMs || Date.now()).toLocaleTimeString([], {
                                 hour: '2-digit',
                                 minute: '2-digit',
@@ -952,20 +952,20 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                     <AvatarWithFrame avatarUrl={u.avatarUrl} frameId={u.frameId} frames={frames} displayName={u.displayName} size="sm" />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-white truncate">{u.displayName}</div>
-                      <div className="text-[11px] font-mono text-amber-400">{u.gameId} · {u.xp} XP</div>
+                      <div className="text-[12px] font-mono text-amber-400">{u.gameId} · {u.xp} XP</div>
                     </div>
                   </button>
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isFriend ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[12px] font-bold">
                         Friend
                       </span>
                     ) : inReq ? (
                       <button
                         type="button"
                         onClick={() => handleAcceptRequest(inReq)}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[12px] cursor-pointer"
                       >
                         Accept
                       </button>
@@ -973,7 +973,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeleteRequest(outReq.id, 'Request cancelled.')}
-                        className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-200 font-bold text-[11px] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-200 font-bold text-[12px] cursor-pointer"
                       >
                         Pending
                       </button>
@@ -981,7 +981,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSendRequest(u)}
-                        className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[12px] flex items-center gap-1 cursor-pointer"
                       >
                         <UserPlus className="w-3.5 h-3.5" /> Add
                       </button>
@@ -993,7 +993,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                         setActiveChatUserId(u.id);
                         setSubTab('chat');
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 font-bold text-[11px] cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 font-bold text-[12px] cursor-pointer"
                     >
                       DM
                     </button>
@@ -1031,7 +1031,7 @@ export const SocialHub: React.FC<SocialHubProps> = ({
                   <AvatarWithFrame avatarUrl={u.avatarUrl} frameId={u.frameId} frames={frames} displayName={u.displayName} size="sm" />
                   <div>
                     <div className="text-xs font-bold text-white">{u.displayName}</div>
-                    <div className="text-[11px] font-mono text-slate-400">{u.gameId}</div>
+                    <div className="text-[12px] font-mono text-slate-400">{u.gameId}</div>
                   </div>
                 </div>
                 <button

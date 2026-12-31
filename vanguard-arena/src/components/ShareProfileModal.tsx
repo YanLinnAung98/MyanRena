@@ -289,7 +289,7 @@ export const ShareProfileModal: React.FC<ShareProfileModalProps> = ({
           <div className="h-24 relative">
             <img src={bannerSrc} alt="Banner" className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#070b14] via-[#070b14]/40 to-transparent" />
-            <span className="absolute top-2 right-2.5 px-2 py-0.5 rounded-full bg-black/70 border border-amber-400/40 text-[9px] font-mono font-bold text-amber-300">
+            <span className="absolute top-2 right-2.5 px-2 py-0.5 rounded-full bg-black/70 border border-amber-400/40 text-[11px] font-mono font-bold text-amber-300">
               VANGUARD CARD
             </span>
           </div>
@@ -309,12 +309,12 @@ export const ShareProfileModal: React.FC<ShareProfileModalProps> = ({
                   </span>
                   <RankTierIcon tier={player.rank || 'silver'} className="w-4 h-4 shrink-0" />
                 </div>
-                <div className="text-[11px] font-mono text-amber-300">
+                <div className="text-[12px] font-mono text-amber-300">
                   {player.gameId} • {player.xp || 0} XP • {winRate}% WR
                 </div>
               </div>
             </div>
-            {player.bio && <p className="text-[11px] text-slate-300 line-clamp-2">{player.bio}</p>}
+            {player.bio && <p className="text-[12px] text-slate-300 line-clamp-2">{player.bio}</p>}
           </div>
         </div>
 
@@ -324,7 +324,7 @@ export const ShareProfileModal: React.FC<ShareProfileModalProps> = ({
             type="text"
             readOnly
             value={shareUrl}
-            className="flex-1 h-9 px-3 rounded-xl bg-[#070b14] border border-white/15 text-[11px] font-mono text-slate-300 select-all"
+            className="flex-1 h-9 px-3 rounded-xl bg-[#070b14] border border-white/15 text-[12px] font-mono text-slate-300 select-all"
           />
           <button
             type="button"
@@ -338,7 +338,7 @@ export const ShareProfileModal: React.FC<ShareProfileModalProps> = ({
 
         {/* Social Platform Buttons */}
         <div className="space-y-2">
-          <div className="text-[11px] font-bold text-slate-400">
+          <div className="text-[12px] font-bold text-slate-400">
             {lang === 'my' ? 'တိုက်ရိုက် မျှဝေမည့် Platform ရွေးချယ်ပါ' : 'Share Directly To'}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">

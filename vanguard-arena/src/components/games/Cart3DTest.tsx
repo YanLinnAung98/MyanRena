@@ -106,7 +106,7 @@ function roadH(x: number, s: number) {
 /* ---------- procedural textures ---------- */
 function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const dirtTex = () => canvasTex(512, 512, g => {
@@ -425,7 +425,7 @@ function animateRig(r: Rig, t: number, speed: number, dt: number, phaseOff = 0) 
     ox.ears.forEach((ear, ei) => { const flick = Math.max(0, Math.sin(t * 0.9 + oi * 3 + ei * 1.7)) > 0.965 ? Math.sin(t * 42) * 0.3 : 0;
       ear.rotation.x = Math.sin(trot * 2 + ei) * 0.1 * amp + flick; });
     ox.bells.forEach((b, bi) => { b.rotation.x = Math.sin(trot * 2 + bi * 0.7 + oi) * 0.4 * amp; });
-    ox.garland.forEach((f, fi) => { f.position.y += Math.sin(t * 6 + fi) * 0.0006 * amp; });
+    ox.garland.forEach((f, fi) => { const baseY = (f.userData.baseY ??= f.position.y); f.position.y = baseY + Math.sin(t * 6 + fi) * 0.012 * amp; });
   });
   const ground = speed * 0.45;                        // visual ground speed (world units/s)
   r.wheels.forEach(w => { w.rotation.z += (ground / 1.02) * dt; });  // roll about axle, matched to ground
@@ -538,6 +538,11 @@ function makeCloud() {
   return g;
 }
 
+function disposeEnt(root: THREE.Object3D) {
+  root.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.();
+    const mt = m.material as THREE.Material | THREE.Material[] | undefined;
+    (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(x => { (x as THREE.MeshStandardMaterial).map?.dispose?.(); x.dispose?.(); }); });
+}
 type Phase = 'intro' | 'shop' | 'countdown' | 'race' | 'paused' | 'finish';
 type Ent = { o: THREE.Group; kind: 'coin' | 'obstacle' | 'boost' | 'water' | 'shield'; x: number; dist: number; taken: boolean; spin: number };
 
@@ -559,6 +564,12 @@ const thump = (vol = 0.1, freq = 90) => {           // hoofbeat / bump
     o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.13); } catch { /* */ }
 };
 const jingle = (vol = 0.035) => { [2637, 3136, 3520].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'sine', vol), i * 38)); };
+function stopAmbience() {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  if (windGain) { try { windGain.gain.value = 0; } catch { /* noop */ } }
+  const ctx = (beep as any).ctx as AudioContext | undefined;
+  if (ctx && ctx.state === 'running') ctx.suspend().catch(() => undefined);
+}
 function startAmbience() {
   const ctx = audioCtx(); if (!ctx) return;
   if (!windGain) {
@@ -619,7 +630,7 @@ export default function Cart3DTest() {
     g.prog = 0; g.speed = 0; g.stamina = 100; g.combo = 0; g.laneX = LANES[1]; g.targetX = LANES[1]; g.vx = 0; g.steer = 0; g.whipT = 9; g.whipCd = 0; g.roll = g.pitch = g.heave = g.rollV = g.pitchV = g.heaveV = 0; g.whipCount = 0; g.coins = 0; g.shield = false; g.boostT = 0; g.shake = 0; g.finished = false; g.countT = 0; g.lastBeat = -1;
     g.nearMiss = 0; g.topSpeed = 0; g.draft = false; g.collideCd = 0; g.halfMsg = false; g.finalMsg = false; g.steerSm = 0; g.gustT = 7; g.gust = 0;
     g.rivals = [{ prog: 0, base: 9.35, lane: LANES[0], wob: 0, targetLane: LANES[0], burst: 0, whipT: 2, name: 'ကိုဖိုးသား' }, { prog: 0, base: 9.9, lane: LANES[2], wob: 2.1, targetLane: LANES[2], burst: 0, whipT: 4, name: 'မခင်စု' }, { prog: 0, base: 10.45, lane: LANES[3], wob: 4.2, targetLane: LANES[3], burst: 0, whipT: 6, name: 'ဦးရွှေမောင်' }];
-    g.ents.forEach(e => e.o.parent?.remove(e.o)); g.ents = [];
+    g.ents.forEach(e => { e.o.parent?.remove(e.o); disposeEnt(e.o); }); g.ents = [];
     g.plan = [];
     let seed = 42; const srnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (let d = 50; d < TRACK - 30; d += 26 + srnd() * 14) {
@@ -649,7 +660,7 @@ export default function Cart3DTest() {
     const el = mount.current!; const W = el.clientWidth, H = el.clientHeight;
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(W, H); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -671,6 +682,18 @@ export default function Cart3DTest() {
     sun.shadow.bias = -0.0004;
     scene.add(sun); scene.add(sun.target);
     const bounce = new THREE.DirectionalLight(0xffe0b8, 0.35); bounce.position.set(-10, 6, -12); scene.add(bounce);
+    sun.shadow.normalBias = 0.05; sun.shadow.radius = 4;
+    try { // image-based lighting: gold bells/wet road/ox sheen richer, ~zero per-frame cost
+      const ec = document.createElement('canvas'); ec.width = 64; ec.height = 32;
+      const ex = ec.getContext('2d')!; const grad = ex.createLinearGradient(0, 0, 0, 32);
+      grad.addColorStop(0, '#6db3ef'); grad.addColorStop(0.55, '#dff2ff'); grad.addColorStop(0.72, '#ffe9c4'); grad.addColorStop(1, '#8a6f45');
+      ex.fillStyle = grad; ex.fillRect(0, 0, 64, 32);
+      ex.fillStyle = '#fff6d8'; ex.beginPath(); ex.arc(44, 9, 5, 0, Math.PI * 2); ex.fill();
+      const envTex = new THREE.CanvasTexture(ec); envTex.mapping = THREE.EquirectangularReflectionMapping; envTex.colorSpace = THREE.SRGBColorSpace;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromEquirectangular(envTex).texture;
+      envTex.dispose(); pmrem.dispose();
+    } catch { /* enhancement only */ }
 
     const gTex = grassTex(), dTex = dirtTex();
     const ground = mesh(new THREE.PlaneGeometry(120, 180), new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 }), 0, -0.24, -50, false);
@@ -841,16 +864,17 @@ export default function Cart3DTest() {
         scene.traverse(o => { const mt = (o as THREE.Mesh).material as THREE.Material | undefined; if (mt) mt.needsUpdate = true; }); }
       critters.forEach(c => { c.visible = q !== 'low' && qLevel < 3; });
       butterflies.forEach(c => { c.visible = q !== 'low' && qLevel < 3; }); };
-    applyQuality();
-    const clock = new THREE.Clock();
+    applyQuality(); (G.current as any).applyQuality = applyQuality;
+    let lastTick = performance.now();
     const camPos = new THREE.Vector3(9, 5, 10), camLook = new THREE.Vector3(0, 1.5, -1);
     if (demo) setTimeout(startRace, 600);
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const dt = Math.min(clock.getDelta(), new URLSearchParams(location.search).get('fast') === '1' ? 0.3 : 0.05);
+      const nowMs = performance.now(); const rawDt = (nowMs - lastTick) / 1000; lastTick = nowMs;
+      const dt = Math.min(rawDt, new URLSearchParams(location.search).get('fast') === '1' ? 0.3 : 0.05);
       const ph = phaseRef.current;
       if (ph !== 'paused') t += dt;
-      const nowMs = performance.now(); frames++; fpsT += (nowMs - lastNow) / 1000; lastNow = nowMs;
+      frames++; fpsT += (nowMs - lastNow) / 1000; lastNow = nowMs;
       if (fpsT >= 0.5) { const f = Math.round(frames / fpsT); setFps(f); frames = 0; fpsT = 0;
         qT += 0.5; if (qualityRef.current === 'auto' && qT >= 2 && ph === 'race') { qT = 0;
           if (f < 42 && qLevel < 3) { qLevel++; applyQuality(); }
@@ -936,7 +960,7 @@ export default function Cart3DTest() {
           e.o.position.y = e.kind === 'obstacle' ? roadH(e.x, g.scroll - e.o.position.z) : Math.sin(t * 3 + e.spin) * 0.12;
           if (e.kind !== 'obstacle') e.o.rotation.y = t * 2.6 + e.spin;
           if (!e.taken && Math.abs(e.dist - g.prog) < 1.7 && Math.abs(e.x - g.laneX) < 1.25) {
-            e.taken = true; entGroup.remove(e.o); g.ents.splice(g.ents.indexOf(e), 1);
+            e.taken = true; entGroup.remove(e.o); disposeEnt(e.o); g.ents.splice(g.ents.indexOf(e), 1);
             if (e.kind === 'coin') { g.coins++; setPopup({ text: '🪙 +1', color: '#ffd23f', key: Date.now() }); beep(1320, 0.09, 'sine', 0.09); }
             else if (e.kind === 'boost') { g.boostT = 3.2; setPopup({ text: '🌶️ အရှိန်တက်!', color: '#ff8c66', key: Date.now() }); beep(520, 0.25, 'sawtooth', 0.08); }
             else if (e.kind === 'water') { g.stamina = Math.min(100, g.stamina + 38); setPopup({ text: '💧 အားပြည့်!', color: '#6fd3ff', key: Date.now() }); beep(740, 0.18, 'sine', 0.1); }
@@ -949,7 +973,7 @@ export default function Cart3DTest() {
             e.taken = true; g.nearMiss++; g.combo += 1; g.coins += 1;
             setPopup({ text: '😲 ကပ်လွတ်သွားပြီ! +1 🪙', color: '#aee6ff', key: Date.now() }); beep(1560, 0.1, 'sine', 0.08);
           }
-          if (e.o.position.z > 12) { entGroup.remove(e.o); g.ents.splice(g.ents.indexOf(e), 1); }
+          if (e.o.position.z > 12) { entGroup.remove(e.o); disposeEnt(e.o); g.ents.splice(g.ents.indexOf(e), 1); }
         }
         scrollSpeed = g.speed * 0.45; playerSpeedVis = g.speed;
         if (g.prog >= TRACK && !g.finished) {
@@ -1086,15 +1110,28 @@ export default function Cart3DTest() {
     tick();
     const onResize = () => { camera.aspect = el.clientWidth / el.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(el.clientWidth, el.clientHeight); };
     addEventListener('resize', onResize);
+    const onVis = () => { if (document.hidden) stopAmbience(); };
+    document.addEventListener('visibilitychange', onVis);
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVis); stopAmbience();
       scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mt = m.material as THREE.Material | THREE.Material[] | undefined;
-        (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(x => { (x as THREE.MeshStandardMaterial).map?.dispose?.(); x.dispose?.(); }); });
-      renderer.dispose(); if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement); };
+        (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(x => { (x as THREE.MeshStandardMaterial).map?.dispose?.(); x.dispose?.(); });
+        (o as THREE.InstancedMesh).dispose?.(); });
+      sun.shadow.map?.dispose(); (scene.environment as THREE.Texture | null)?.dispose?.();
+      renderer.dispose(); renderer.forceContextLoss();
+      if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const steerHold = (v: number) => (e: React.PointerEvent) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); G.current.steer = v; setSteerVis(v); };
-  const steerRelease = (v: number) => () => { if (G.current.steer === v) { G.current.steer = 0; setSteerVis(0); } };
+  const steerPointers = useRef(new Map<number, number>());
+  const applySteer = () => { const vals = [...steerPointers.current.values()];
+    const v = vals.length ? vals[vals.length - 1] : 0; G.current.steer = v; setSteerVis(v); };
+  const steerHold = (v: number) => (e: React.PointerEvent) => { e.stopPropagation();
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    steerPointers.current.set(e.pointerId, v); applySteer(); };
+  const steerRelease = (_v: number) => (e: React.PointerEvent) => { steerPointers.current.delete(e.pointerId); applySteer(); };
+  useEffect(() => { const reset = () => { steerPointers.current.clear(); G.current.steer = 0; setSteerVis(0); };
+    window.addEventListener('blur', reset); return () => window.removeEventListener('blur', reset); }, []);
   useEffect(() => {
     const dn = (e: KeyboardEvent) => {
       if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) whipTap(); }
@@ -1144,7 +1181,10 @@ export default function Cart3DTest() {
     persist({ ...s, coins: s.coins - cost, up: { ...s.up, [k]: lv + 1 } }); beep(1180, 0.15, 'triangle', 0.12);
   };
   const toggleMute = () => { audioMuted = !audioMuted; localStorage.setItem('cart3d-muted', audioMuted ? '1' : '0'); setMuted(audioMuted); if (!audioMuted) startAmbience(); };
-  const cycleQuality = () => { const next = quality === 'auto' ? 'high' : quality === 'high' ? 'low' : 'auto'; setQuality(next); localStorage.setItem('cart3d-quality', next); };
+  const cycleQuality = () => { const next = quality === 'auto' ? 'high' : quality === 'high' ? 'low' : 'auto';
+    setQuality(next); qualityRef.current = next;
+    try { localStorage.setItem('cart3d-quality', next); } catch { /* ignore */ }
+    (G.current as any).applyQuality?.(); };
   const pauseToggle = () => {
     if (phase === 'race') { setPhase('paused'); (G.current as any).pauseAt = performance.now(); }
     else if (phase === 'paused') { const shift = performance.now() - ((G.current as any).pauseAt || performance.now()); G.current.beatStart += shift; G.current.raceStart += shift; setPhase('race'); }
@@ -1223,7 +1263,7 @@ export default function Cart3DTest() {
                 style={{ width: 84, height: 108, borderRadius: 22, border: steerVis === v ? '3px solid #ffd23f' : '3px solid rgba(255,255,255,.75)', background: steerVis === v ? 'rgba(245,185,33,.85)' : 'rgba(18,30,50,.72)', color: steerVis === v ? '#231a05' : '#fff', fontSize: 38, fontWeight: 900, cursor: 'pointer', boxShadow: '0 6px 20px rgba(0,0,0,.4)', touchAction: 'none', backdropFilter: 'blur(4px)', transform: steerVis === v ? 'scale(.94)' : 'scale(1)', transition: 'background .1s, transform .1s' }}>{label}</button>
             ))}
           </div>
-          <div style={{ position: 'absolute', bottom: 'max(18px, env(safe-area-inset-bottom))', right: 16, transform: 'translateY(128px)', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 4px rgba(0,0,0,.7)', pointerEvents: 'none' }}>ဖိထားပြီး ဘယ်/ညာ ထိန်း</div>
+          <div style={{ position: 'absolute', bottom: 'max(18px, env(safe-area-inset-bottom))', right: 16, transform: 'translateY(-122px)', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 4px rgba(0,0,0,.7)', pointerEvents: 'none' }}>ဖိထားပြီး ဘယ်/ညာ ထိန်း</div>
         </>
       )}
 

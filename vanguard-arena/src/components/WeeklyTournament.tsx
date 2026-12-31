@@ -32,7 +32,12 @@ export function loadWeekly(): WeeklyProgress | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as WeeklyProgress;
-    return parsed.weekId === yangonWeekId() ? parsed : null;
+    if (!parsed || typeof parsed !== 'object' || parsed.weekId !== yangonWeekId()) return null;
+    const nn = (v: unknown, max: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(0, Math.floor(n))) : 0; };
+    parsed.roundsWon = nn(parsed.roundsWon, 3);
+    parsed.points = nn((parsed as any).points, 1e7);
+    if (!Array.isArray((parsed as any).simWinners)) (parsed as any).simWinners = [];
+    return parsed;
   } catch {
     return null;
   }

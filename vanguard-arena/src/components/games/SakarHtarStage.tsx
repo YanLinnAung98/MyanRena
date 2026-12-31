@@ -553,7 +553,7 @@ export const SakarHtarStage: React.FC<SakarHtarStageProps> = ({
                       <motion.div
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className={`mb-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums ${
+                        className={`mb-1 px-2 py-0.5 rounded-md text-[11.5px] font-mono font-bold tabular-nums ${
                           revealCorrect
                             ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
                             : 'bg-rose-500/25 text-rose-200 border border-rose-400/50'
@@ -659,15 +659,15 @@ export const SakarHtarStage: React.FC<SakarHtarStageProps> = ({
                             size="sm"
                           />
                         </div>
-                        <div className="text-[11px] font-semibold text-white truncate mt-1">
+                        <div className="text-[12px] font-semibold text-white truncate mt-1">
                           {player.displayName}
                         </div>
-                        <div className="text-[10px] font-mono text-amber-300 tabular-nums">
+                        <div className="text-[11.5px] font-mono text-amber-300 tabular-nums">
                           {player.score} pts
                         </div>
                       </div>
                     ) : (
-                      <div className="mt-1 w-full px-1.5 py-2 rounded-xl border border-dashed border-white/10 text-center text-[10px] text-slate-500">
+                      <div className="mt-1 w-full px-1.5 py-2 rounded-xl border border-dashed border-white/10 text-center text-[11.5px] text-slate-500">
                         {t.sakar.waitingSeat}
                       </div>
                     )}

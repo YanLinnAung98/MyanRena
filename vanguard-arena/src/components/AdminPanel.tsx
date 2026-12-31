@@ -604,7 +604,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <div className="min-h-dvh cyber-bg text-slate-100">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6">\n        <section className="relative isolate overflow-hidden rounded-[1.5rem] border border-amber-300/20 bg-[#101a2b] px-5 py-5 sm:px-7 sm:py-6 shadow-[0_18px_48px_rgba(0,0,0,.25)]"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_0%,rgba(232,185,92,.16),transparent_42%),linear-gradient(115deg,#15243a,#0b1321_70%,#171b29)]"/><div className="text-[10px] font-black tracking-[.22em] text-amber-200/80">MYANRENA • OPERATIONS</div><h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-white">Admin Command Center</h1><p className="mt-1 text-xs sm:text-sm text-slate-300">Monitor the community, manage competitions and configure the live game service.</p></section>
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6">\n        <section className="relative isolate overflow-hidden rounded-[1.5rem] border border-amber-300/20 bg-[#101a2b] px-5 py-5 sm:px-7 sm:py-6 shadow-[0_18px_48px_rgba(0,0,0,.25)]"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_0%,rgba(232,185,92,.16),transparent_42%),linear-gradient(115deg,#15243a,#0b1321_70%,#171b29)]"/><div className="text-[11.5px] font-black tracking-[.22em] text-amber-200/80">MYANRENA • OPERATIONS</div><h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-white">Admin Command Center</h1><p className="mt-1 text-xs sm:text-sm text-slate-300">Monitor the community, manage competitions and configure the live game service.</p></section>
         {/* Master Admin Header */}
         <div className="cyber-panel rounded-2xl p-4 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3">
@@ -614,7 +614,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div>
               <h2 className="text-base sm:text-lg font-display font-extrabold text-white flex items-center gap-2">
                 <span>Master Admin Command Center</span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-mono text-amber-300">
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[11.5px] font-mono text-amber-300">
                   PRO v3.0
                 </span>
               </h2>
@@ -692,7 +692,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <Icon className="w-3.5 h-3.5" />
                 <span>{t.label}</span>
                 {t.badge && t.badge > 0 ? (
-                  <span className="px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-mono">{t.badge}</span>
+                  <span className="px-1.5 rounded-full bg-rose-500 text-white text-[11.5px] font-mono">{t.badge}</span>
                 ) : null}
               </button>
             );
@@ -704,31 +704,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="cyber-panel rounded-2xl p-4 border border-white/10">
-                <div className="text-[11px] text-slate-400">Total Players</div>
+                <div className="text-[12px] text-slate-400">Total Players</div>
                 <div className="text-2xl font-mono font-extrabold text-white mt-1">{users.length}</div>
-                <div className="text-[11px] text-emerald-400 mt-1">● {onlineCount} Live</div>
+                <div className="text-[12px] text-emerald-400 mt-1">● {onlineCount} Live</div>
               </div>
               <div className="cyber-panel rounded-2xl p-4 border border-white/10">
-                <div className="text-[11px] text-slate-400">Tournaments</div>
+                <div className="text-[12px] text-slate-400">Tournaments</div>
                 <div className="text-2xl font-mono font-extrabold text-amber-400 mt-1">{tournaments.length}</div>
-                <div className="text-[11px] text-slate-400 mt-1">
+                <div className="text-[12px] text-slate-400 mt-1">
                   {tournaments.filter((t) => t.status === 'ongoing').length} Live Now
                 </div>
               </div>
               <div className="cyber-panel rounded-2xl p-4 border border-white/10">
-                <div className="text-[11px] text-slate-400">Active Rooms</div>
+                <div className="text-[12px] text-slate-400">Active Rooms</div>
                 <div className="text-2xl font-mono font-extrabold text-sky-400 mt-1">{rooms.length}</div>
-                <div className="text-[11px] text-slate-400 mt-1">Real-Time</div>
+                <div className="text-[12px] text-slate-400 mt-1">Real-Time</div>
               </div>
               <div className="cyber-panel rounded-2xl p-4 border border-white/10">
-                <div className="text-[11px] text-slate-400">Quiz Bank</div>
+                <div className="text-[12px] text-slate-400">Quiz Bank</div>
                 <div className="text-2xl font-mono font-extrabold text-indigo-300 mt-1">{allRiddles.length}</div>
-                <div className="text-[11px] text-slate-400 mt-1">{customRiddles.length} Custom</div>
+                <div className="text-[12px] text-slate-400 mt-1">{customRiddles.length} Custom</div>
               </div>
               <div className="cyber-panel rounded-2xl p-4 border border-white/10">
-                <div className="text-[11px] text-slate-400">Pending Reports</div>
+                <div className="text-[12px] text-slate-400">Pending Reports</div>
                 <div className="text-2xl font-mono font-extrabold text-rose-400 mt-1">{pendingReports}</div>
-                <div className="text-[11px] text-slate-400 mt-1">Total {reports.length}</div>
+                <div className="text-[12px] text-slate-400 mt-1">Total {reports.length}</div>
               </div>
             </div>
 
@@ -797,15 +797,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <span className="text-xs font-bold text-white truncate">{u.displayName}</span>
                           <RankTierIcon tier={u.rank || 'silver'} className="w-4 h-4 shrink-0" />
                           {u.status && u.status !== 'active' && (
-                            <span className="px-1.5 rounded bg-rose-500/25 text-rose-300 text-[9px] uppercase font-bold">
+                            <span className="px-1.5 rounded bg-rose-500/25 text-rose-300 text-[11px] uppercase font-bold">
                               {u.status}
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] font-mono text-amber-300 truncate">
+                        <div className="text-[11.5px] font-mono text-amber-300 truncate">
                           {u.gameId} · {u.xp || 0} XP · {u.wins || 0}W/{u.losses || 0}L
                         </div>
-                        <div className="text-[10px] text-slate-500 truncate">
+                        <div className="text-[11.5px] text-slate-500 truncate">
                           {isLive ? '● Live' : '○ Offline'} · {u.device || 'Web/Mobile'}
                         </div>
                       </div>
@@ -895,7 +895,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </h3>
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Win XP (+)</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Win XP (+)</label>
                   <input
                     type="number"
                     value={economy.winXp}
@@ -904,7 +904,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Draw XP (+)</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Draw XP (+)</label>
                   <input
                     type="number"
                     value={economy.drawXp}
@@ -913,7 +913,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Loss XP (-)</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Loss XP (-)</label>
                   <input
                     type="number"
                     value={economy.lossXp}
@@ -925,7 +925,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Quiz Questions / Match</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Quiz Questions / Match</label>
                   <select
                     value={economy.quizQuestionsPerMatch}
                     onChange={(e) => setEconomy({ ...economy, quizQuestionsPerMatch: Number(e.target.value) })}
@@ -939,7 +939,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Bot Fallback Wait (sec)</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Bot Fallback Wait (sec)</label>
                   <input
                     type="number"
                     min={3}
@@ -1039,7 +1039,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   >
                     <div className="space-y-1">
                       <div className="font-bold text-white">{r.question}</div>
-                      <div className="text-[11px] text-emerald-300">
+                      <div className="text-[12px] text-emerald-300">
                         အဖြေမှန်: {r.options?.[r.answerIndex] || '-'}
                       </div>
                     </div>
@@ -1070,7 +1070,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </h3>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Hero Title (Myanmar)</label>
+                <label className="block text-[12px] text-slate-400 mb-1">Hero Title (Myanmar)</label>
                 <input
                   type="text"
                   value={brandForm.heroTitleMy || ''}
@@ -1079,7 +1079,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Hero Title (English)</label>
+                <label className="block text-[12px] text-slate-400 mb-1">Hero Title (English)</label>
                 <input
                   type="text"
                   value={brandForm.heroTitleEn || ''}
@@ -1089,7 +1089,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Hero Subtitle (Myanmar)</label>
+              <label className="block text-[12px] text-slate-400 mb-1">Hero Subtitle (Myanmar)</label>
               <textarea
                 rows={2}
                 value={brandForm.heroSubtitleMy || ''}
@@ -1098,7 +1098,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Hero Subtitle (English)</label>
+              <label className="block text-[12px] text-slate-400 mb-1">Hero Subtitle (English)</label>
               <textarea
                 rows={2}
                 value={brandForm.heroSubtitleEn || ''}
@@ -1135,7 +1135,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         Target: <span className="text-rose-300">{rep.targetName}</span> (by {rep.reporterName})
                       </div>
                       <div className="text-xs text-slate-300">{rep.reason}</div>
-                      <div className="text-[10px] font-mono uppercase text-amber-400">Status: {rep.status}</div>
+                      <div className="text-[11.5px] font-mono uppercase text-amber-400">Status: {rep.status}</div>
                     </div>
                     {rep.status === 'pending' && (
                       <div className="flex flex-wrap gap-1.5">
@@ -1232,7 +1232,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <span className="font-mono font-bold text-amber-400">[{log.action}]</span>{' '}
                     <span className="text-slate-200">{log.detail}</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                  <span className="text-[11.5px] font-mono text-slate-500 shrink-0">
                     {log.createdAtMs ? new Date(log.createdAtMs).toLocaleTimeString() : ''}
                   </span>
                 </div>
@@ -1256,7 +1256,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
                 <div>
                   <h3 className="text-sm font-bold text-white">Edit Player: {editingUser.displayName}</h3>
-                  <div className="text-[11px] font-mono text-amber-300">
+                  <div className="text-[12px] font-mono text-amber-300">
                     {editingUser.gameId} · @{editingUser.username} {editingUser.pin ? `· PIN: ${editingUser.pin}` : ''}
                   </div>
                 </div>
@@ -1273,7 +1273,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <form onSubmit={handleSaveEditedPlayer} className="space-y-3 text-xs">
               <div className="grid sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Display Name</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Display Name</label>
                   <input
                     type="text"
                     value={editingUser.displayName || ''}
@@ -1282,7 +1282,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">XP Points</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">XP Points</label>
                   <input
                     type="number"
                     value={editingUser.xp || 0}
@@ -1294,7 +1294,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Wins</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Wins</label>
                   <input
                     type="number"
                     value={editingUser.wins || 0}
@@ -1303,7 +1303,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Losses</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Losses</label>
                   <input
                     type="number"
                     value={editingUser.losses || 0}
@@ -1312,7 +1312,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Draws</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Draws</label>
                   <input
                     type="number"
                     value={editingUser.draws || 0}
@@ -1324,7 +1324,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div className="grid sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Profile Frame</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Profile Frame</label>
                   <select
                     value={editingUser.frameId || 'bronze'}
                     onChange={(e) => setEditingUser({ ...editingUser, frameId: e.target.value })}
@@ -1338,7 +1338,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Profile Banner</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Profile Banner</label>
                   <select
                     value={editingUser.bannerId || 'cyber_gold'}
                     onChange={(e) => setEditingUser({ ...editingUser, bannerId: e.target.value })}
@@ -1354,7 +1354,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1 flex items-center gap-1">
+                <label className="block text-[12px] text-slate-400 mb-1 flex items-center gap-1">
                   <KeyRound className="w-3 h-3 text-amber-400" /> Reset Password (optional)
                 </label>
                 <input
@@ -1412,7 +1412,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               {editingUser.role !== 'admin' && (
                 <div className="space-y-2 pt-1">
-                  <div className="grid grid-cols-4 gap-1.5 text-[11px]">
+                  <div className="grid grid-cols-4 gap-1.5 text-[12px]">
                     <button
                       type="button"
                       onClick={() => handleTimedSuspend(editingUser, 15)}

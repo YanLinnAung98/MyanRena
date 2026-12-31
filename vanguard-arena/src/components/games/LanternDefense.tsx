@@ -44,7 +44,7 @@ export const LanternDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const stageRef = React.useRef<HTMLDivElement>(null);
   const particlesRef = React.useRef<Particle[]>([]);
-  const dragRef = React.useRef<{ id: number; dx: number; dy: number } | null>(null);
+  const dragRef = React.useRef<{ id: number; dx: number; dy: number; pointerId: number } | null>(null);
   const [hud, setHud] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
   const [showHelp, setShowHelp] = React.useState(false);
@@ -575,6 +575,7 @@ export const LanternDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   };
   const onPointerDown = (e: React.PointerEvent) => {
     if (st.phase !== 'playing' || paused || showHelp) return;
+    if (dragRef.current) return; // second finger must not orphan the first balloon
     const p = toLogical(e);
     let best: Balloon | null = null;
     let bestDist = 86;
@@ -583,7 +584,7 @@ export const LanternDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
       if (d < bestDist) { bestDist = d; best = b; }
     }
     if (best) {
-      dragRef.current = { id: best.id, dx: best.x - p.x, dy: best.y - p.y };
+      dragRef.current = { id: best.id, dx: best.x - p.x, dy: best.y - p.y, pointerId: e.pointerId };
       best.dragX = best.x;
       best.dragY = best.y;
       (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -593,15 +594,16 @@ export const LanternDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const drag = dragRef.current;
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.pointerId) return;
     const b = st.balloons.find((x) => x.id === drag.id);
     if (!b) { dragRef.current = null; return; }
     const p = toLogical(e);
     b.dragX = Math.min(LF_W - 30, Math.max(30, p.x + drag.dx));
     b.dragY = Math.min(LF_GROUND_Y - 40, Math.max(96, p.y + drag.dy));
   };
-  const endDrag = () => {
+  const endDrag = (e?: React.PointerEvent) => {
     const drag = dragRef.current;
+    if (drag && e && e.pointerId !== drag.pointerId) return;
     if (drag) {
       const b = st.balloons.find((x) => x.id === drag.id);
       if (b) { b.dragX = null; b.dragY = null; }

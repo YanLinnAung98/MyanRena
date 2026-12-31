@@ -90,21 +90,21 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {isLive ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/60 text-[10px] font-extrabold text-rose-200 tracking-wider animate-pulse">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/60 text-[11.5px] font-extrabold text-rose-200 tracking-wider animate-pulse">
                       <Radio className="w-3 h-3 text-rose-400" />
                       {lang === 'my' ? 'ပြိုင်ပွဲ စတင်ယှဉ်ပြိုင်နေပြီ (LIVE)' : 'LIVE TOURNAMENT ARENA'}
                     </span>
                   ) : isCompleted ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-200">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[11.5px] font-extrabold text-amber-200">
                       <Trophy className="w-3 h-3" /> HALL OF FAME
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-extrabold text-emerald-200">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[11.5px] font-extrabold text-emerald-200">
                       <Sparkles className="w-3 h-3" /> REGISTRATION OPEN
                     </span>
                   )}
 
-                  <span className="text-[11px] font-mono font-bold text-amber-300">
+                  <span className="text-[12px] font-mono font-bold text-amber-300">
                     +{active.prizeXp || 500} XP {active.prizeLabel ? `• ${active.prizeLabel}` : ''}
                   </span>
                 </div>
@@ -136,7 +136,7 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="text-[11px] font-mono text-slate-300 px-1">
+                  <span className="text-[12px] font-mono text-slate-300 px-1">
                     {activeIdx + 1}/{featuredList.length}
                   </span>
                   <button
@@ -153,7 +153,7 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
                 <button
                   type="button"
                   onClick={onOpenTournaments}
-                  className="px-3.5 h-8 rounded-xl cyber-cta-gold text-slate-950 font-extrabold text-[11px] cursor-pointer"
+                  className="px-3.5 h-8 rounded-xl cyber-cta-gold text-slate-950 font-extrabold text-[12px] cursor-pointer"
                 >
                   {lang === 'my' ? 'ပြိုင်ပွဲကြည့်မည်' : 'View Arena'}
                 </button>
@@ -173,7 +173,7 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
                   <PodiumMedalIcon place={(idx + 1) as 1 | 2 | 3} className="w-8 h-8 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-extrabold text-white truncate">{w.displayName}</div>
-                    <div className="text-[10px] text-amber-300 truncate flex items-center gap-1">
+                    <div className="text-[11.5px] text-amber-300 truncate flex items-center gap-1">
                       <GiftTrophyIcon iconId={w.giftIconId} className="w-3.5 h-3.5 shrink-0" />
                       <span>{w.giftName} (+{w.bonusXp} XP)</span>
                     </div>
@@ -185,7 +185,7 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
 
           {!isCompleted && matchups.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-rose-300 flex items-center gap-1.5">
+              <div className="text-[12px] font-bold text-rose-300 flex items-center gap-1.5">
                 <Swords className="w-3.5 h-3.5" />
                 <span>{lang === 'my' ? 'ယှဉ်ပြိုင်နေသော ပွဲစဉ်များ (Live Matchups)' : 'Active Bracket Matchups'}</span>
               </div>
@@ -214,12 +214,12 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
                         <button
                           type="button"
                           onClick={() => onEnterTournamentMatch(active, m.id)}
-                          className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold text-[10px] shrink-0 cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold text-[11.5px] shrink-0 cursor-pointer"
                         >
                           PLAY
                         </button>
                       ) : (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[10px] font-mono font-extrabold text-amber-300 shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[11.5px] font-mono font-extrabold text-amber-300 shrink-0">
                           VS
                         </span>
                       )}
@@ -239,7 +239,7 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
 
           {/* Contenders Roster */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-[12px]">
               <span className="font-bold text-amber-200 flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-amber-400" />
                 {lang === 'my'
@@ -266,7 +266,7 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
                         displayName={p.displayName}
                         size="sm"
                       />
-                      <span className="absolute -top-1.5 -left-1.5 px-1.5 rounded-md bg-amber-500 text-slate-950 text-[9px] font-mono font-extrabold">
+                      <span className="absolute -top-1.5 -left-1.5 px-1.5 rounded-md bg-amber-500 text-slate-950 text-[11px] font-mono font-extrabold">
                         #{idx + 1}
                       </span>
                     </div>
@@ -275,7 +275,7 @@ export const TournamentBillboard: React.FC<TournamentBillboardProps> = ({
                         <span className="text-xs font-bold text-white truncate">{p.displayName}</span>
                         <RankTierIcon tier={p.rank || 'silver'} className="w-3.5 h-3.5 shrink-0" />
                       </div>
-                      <div className="text-[10px] font-mono text-amber-300 truncate">{p.gameId}</div>
+                      <div className="text-[11.5px] font-mono text-amber-300 truncate">{p.gameId}</div>
                     </div>
                   </motion.button>
                 ))}

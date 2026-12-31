@@ -29,7 +29,7 @@ export const ShareInstallPanel: React.FC<{
         <Smartphone className="w-4 h-4 text-amber-300" />
         {isMy ? 'အက်ပ်ထည့်သွင်းရန်နှင့် မျှဝေရန်' : 'Install & Share'}
       </div>
-      <p className="text-[11px] leading-relaxed text-slate-400">
+      <p className="text-[12px] leading-relaxed text-slate-400">
         {standalone
           ? isMy
             ? 'အက်ပ်အဖြစ် ထည့်သွင်းထားပြီးပါပြီ။ အင်တာနက်မရှိလည်း တစ်ယောက်တည်း ကစားနိုင်ပါသည်။'

@@ -86,7 +86,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
   return (
     <div className="aaa-screen max-w-6xl mx-auto px-3 sm:px-6 w-full gap-2.5">
-<section className="mr-arena-banner mr-page-hero relative isolate overflow-hidden rounded-[1.6rem] border border-amber-300/20 bg-[#101a2b] px-5 py-6 sm:px-8 sm:py-8 shadow-[0_20px_55px_rgba(0,0,0,.24)]"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_0%,rgba(232,185,92,.2),transparent_40%),linear-gradient(115deg,#15243a,#0b1321_70%,#171b29)]"/><div className="flex items-end justify-between gap-4"><div><div className="text-[10px] font-black tracking-[.22em] text-amber-200/80">{lang === "my" ? "MYANRENA • ထိပ်တန်းစာရင်း" : "MYANRENA • HALL OF FAME"}</div><h1 className="mt-2 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ထိပ်တန်း ချန်ပီယံများ" : "Global Leaderboard"}</h1><p className="mt-2 text-xs sm:text-sm text-slate-300">{lang === "my" ? "အတွေ့အကြုံမှတ်၊ အောင်ပွဲနှင့် အဆင့်များဖြင့် ယှဉ်ပြိုင်ပါ။" : "Compete through XP, victories and rank progression."}</p></div><div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-200/20 bg-amber-200/10"><Trophy className="h-8 w-8 text-amber-200"/></div></div></section>
+<section className="mr-arena-banner mr-page-hero relative isolate overflow-hidden rounded-[1.6rem] border border-amber-300/20 bg-[#101a2b] px-5 py-6 sm:px-8 sm:py-8 shadow-[0_20px_55px_rgba(0,0,0,.24)]"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_0%,rgba(232,185,92,.2),transparent_40%),linear-gradient(115deg,#15243a,#0b1321_70%,#171b29)]"/><div className="flex items-end justify-between gap-4"><div><div className="text-[11.5px] font-black tracking-[.22em] text-amber-200/80">{lang === "my" ? "MYANRENA • ထိပ်တန်းစာရင်း" : "MYANRENA • HALL OF FAME"}</div><h1 className="mt-2 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ထိပ်တန်း ချန်ပီယံများ" : "Global Leaderboard"}</h1><p className="mt-2 text-xs sm:text-sm text-slate-300">{lang === "my" ? "အတွေ့အကြုံမှတ်၊ အောင်ပွဲနှင့် အဆင့်များဖြင့် ယှဉ်ပြိုင်ပါ။" : "Compete through XP, victories and rank progression."}</p></div><div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-200/20 bg-amber-200/10"><Trophy className="h-8 w-8 text-amber-200"/></div></div></section>
       {/* Header + Search */}
       <div className="mr-lb-head cyber-panel rounded-2xl p-3 border border-amber-300/20 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
         <div>
@@ -149,9 +149,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-white truncate">
                         {e.displayName}
-                        {e.id === currentUser.id && <span className="ml-1.5 px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-[9px] font-extrabold">YOU</span>}
+                        {e.id === currentUser.id && <span className="ml-1.5 px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-[11px] font-extrabold">YOU</span>}
                       </div>
-                      <div className="text-[10px] font-mono text-amber-300/90">{e.gameId || ''}</div>
+                      <div className="text-[11.5px] font-mono text-amber-300/90">{e.gameId || ''}</div>
                     </div>
                   </div>
                   <div className="text-xs sm:text-sm font-mono font-extrabold text-amber-400 shrink-0">
@@ -201,12 +201,12 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                   </span>
                   <RankTierIcon tier={u.rank || 'silver'} className="w-4 h-4 shrink-0" />
                 </div>
-                <div className="text-[10px] font-mono text-amber-300 mt-0.5">{u.xp || 0} XP</div>
-                <div className="text-[10px] text-slate-400 mt-0.5">
+                <div className="text-[11.5px] font-mono text-amber-300 mt-0.5">{u.xp || 0} XP</div>
+                <div className="text-[11.5px] text-slate-400 mt-0.5">
                   {u.wins || 0}W / {u.losses || 0}L
                 </div>
                 {giftCount > 0 && (
-                  <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[10px] font-bold text-amber-200">
+                  <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[11.5px] font-bold text-amber-200">
                     <GiftTrophyIcon iconId={u.gifts?.[0]?.iconId} className="w-3.5 h-3.5" />
                     <span>{giftCount}</span>
                   </div>
@@ -268,13 +268,13 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                           {u.displayName}
                         </span>
                         {isMe && (
-                          <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-[9px] font-extrabold">
+                          <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-[11px] font-extrabold">
                             YOU
                           </span>
                         )}
                         <RankTierIcon tier={u.rank || 'silver'} className="w-4 h-4 shrink-0" />
                       </div>
-                      <div className="text-[10px] font-mono text-slate-400 flex items-center gap-2">
+                      <div className="text-[11.5px] font-mono text-slate-400 flex items-center gap-2">
                         <span className="text-amber-300/90">{u.gameId}</span>
                         <span>· {u.rank || 'Silver'}</span>
                         {giftsCount > 0 && (
@@ -290,7 +290,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     <div className="text-xs sm:text-sm font-mono font-extrabold text-amber-400">
                       {u.xp || 0} XP
                     </div>
-                    <div className="text-[10px] font-mono text-slate-400">
+                    <div className="text-[11.5px] font-mono text-slate-400">
                       {u.wins || 0}W · {wr}% WR
                     </div>
                   </div>

@@ -42,7 +42,13 @@ class VanguardSoundEngine {
     try {
       const raw = localStorage.getItem(SETTINGS_KEY);
       if (raw) {
-        this.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        const merged = { ...DEFAULT_SETTINGS, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+        const clamp01 = (v: unknown, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : d; }; // volumes are 0-100
+        merged.musicVolume = clamp01(merged.musicVolume, DEFAULT_SETTINGS.musicVolume);
+        merged.sfxVolume = clamp01(merged.sfxVolume, DEFAULT_SETTINGS.sfxVolume);
+        if (!['auto', 'high', 'low'].includes(merged.graphics)) merged.graphics = DEFAULT_SETTINGS.graphics;
+        this.settings = merged;
       }
     } catch {}
   }

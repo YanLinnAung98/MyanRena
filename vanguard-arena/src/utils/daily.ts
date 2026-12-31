@@ -50,11 +50,27 @@ const fresh = (): DailyState => ({
   claimedMissions: [], seenModalDate: null,
 });
 
+const num = (v: unknown, max = 1e9) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(0, Math.floor(n))) : 0; };
+export function normalizeDaily(raw: unknown): DailyState {
+  const base = fresh();
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Record<string, any>;
+  const p = (r.progress && typeof r.progress === 'object') ? r.progress : {};
+  return {
+    coins: num(r.coins), xpBonus: num(r.xpBonus), streak: num(r.streak, 3650),
+    lastClaimDate: typeof r.lastClaimDate === 'string' ? r.lastClaimDate : null,
+    totalClaims: num(r.totalClaims),
+    missionDate: typeof r.missionDate === 'string' ? r.missionDate : base.missionDate,
+    progress: { play: num(p.play, 999), win: num(p.win, 999), quiz: num(p.quiz, 999), newgame: num(p.newgame, 999) },
+    claimedMissions: Array.isArray(r.claimedMissions) ? r.claimedMissions.map(String).slice(0, 16) : [],
+    seenModalDate: typeof r.seenModalDate === 'string' ? r.seenModalDate : null,
+  };
+}
 export function loadDaily(): DailyState {
   let s = fresh();
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) s = { ...fresh(), ...JSON.parse(raw), progress: { ...fresh().progress, ...(JSON.parse(raw).progress || {}) } };
+    if (raw) s = normalizeDaily(JSON.parse(raw));
   } catch { /* keep fresh */ }
   const today = yangonDate();
   if (s.missionDate !== today) {

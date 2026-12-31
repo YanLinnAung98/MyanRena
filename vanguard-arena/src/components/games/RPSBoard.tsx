@@ -223,7 +223,7 @@ export const RPSBoard: React.FC<RPSBoardProps> = ({
       {/* 3D Championship Scoreboard with Win Pips */}
       <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 rounded-2xl bg-gradient-to-b from-[#172238] via-[#11192B] to-[#0B1120] border border-white/15 shadow-xl">
         <div className="flex flex-col items-start min-w-0">
-          <span className="text-[11px] font-semibold text-amber-300/90 uppercase tracking-wider">P1</span>
+          <span className="text-[12px] font-semibold text-amber-300/90 uppercase tracking-wider">P1</span>
           <div className="flex items-center gap-1.5 mt-1">
             {Array.from({ length: neededWins }).map((_, idx) => (
               <span
@@ -245,13 +245,13 @@ export const RPSBoard: React.FC<RPSBoardProps> = ({
           <div className="text-xs font-semibold text-slate-200 tabular-nums">
             {t.match.rpsRoundLabel} {state.currentRound} · {t.match.rpsBestOf} {state.bestOf}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+          <div className="text-[12px] text-slate-400 mt-0.5 tabular-nums">
             {t.match.rpsFirstTo} {neededWins}
           </div>
         </div>
 
         <div className="flex flex-col items-end min-w-0">
-          <span className="text-[11px] font-semibold text-sky-300/90 uppercase tracking-wider">P2</span>
+          <span className="text-[12px] font-semibold text-sky-300/90 uppercase tracking-wider">P2</span>
           <div className="flex items-center gap-1.5 mt-1">
             <span className="mr-1 text-lg font-display font-bold text-sky-400 tabular-nums">
               {state.p2Score}
@@ -368,7 +368,7 @@ export const RPSBoard: React.FC<RPSBoardProps> = ({
                   >
                     {renderChoiceSvg(state.lastReveal.p1Choice, 'w-14 h-14 sm:w-16 sm:h-16', `${uid}-rev1`)}
                   </div>
-                  <span className="text-[11px] sm:text-xs font-semibold text-slate-200">
+                  <span className="text-[12px] sm:text-xs font-semibold text-slate-200">
                     P1 · {getLabel(state.lastReveal.p1Choice)}
                   </span>
                 </motion.div>
@@ -444,7 +444,7 @@ export const RPSBoard: React.FC<RPSBoardProps> = ({
                       </g>
                     )}
                   </svg>
-                  <div className="text-[11px] font-semibold text-slate-300 text-center whitespace-nowrap">
+                  <div className="text-[12px] font-semibold text-slate-300 text-center whitespace-nowrap">
                     {state.lastReveal.winner === 'draw'
                       ? t.match.rpsDrawRound
                       : `P${state.lastReveal.winner} ${t.match.rpsWinsRound}`}
@@ -470,7 +470,7 @@ export const RPSBoard: React.FC<RPSBoardProps> = ({
                   >
                     {renderChoiceSvg(state.lastReveal.p2Choice, 'w-14 h-14 sm:w-16 sm:h-16', `${uid}-rev2`)}
                   </div>
-                  <span className="text-[11px] sm:text-xs font-semibold text-slate-200">
+                  <span className="text-[12px] sm:text-xs font-semibold text-slate-200">
                     P2 · {getLabel(state.lastReveal.p2Choice)}
                   </span>
                 </motion.div>

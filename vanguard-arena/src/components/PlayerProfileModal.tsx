@@ -347,7 +347,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
 
             <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md border ${
+                className={`px-2 py-0.5 rounded-full text-[11.5px] font-bold backdrop-blur-md border ${
                   isOnline
                     ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
                     : 'bg-black/60 border-white/15 text-slate-300'
@@ -366,7 +366,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShareOpen(true)}
-                className="px-2.5 h-8 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                className="px-2.5 h-8 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[12px] flex items-center gap-1 cursor-pointer"
                 title="Share Profile"
               >
                 <Share2 className="w-3.5 h-3.5" />
@@ -403,19 +403,19 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyGameId}
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/35 text-[11px] font-mono font-bold text-amber-300 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/35 text-[12px] font-mono font-bold text-amber-300 cursor-pointer"
                   >
                     <span>{targetUser.gameId}</span>
                     {copiedId ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                   </button>
-                  <span className="text-[11px] font-semibold text-slate-300">{targetUser.rank || 'Silver'}</span>
+                  <span className="text-[12px] font-semibold text-slate-300">{targetUser.rank || 'Silver'}</span>
                 </div>
               </div>
             </div>
 
             {/* Bio */}
             <div className="p-3 rounded-xl bg-[#070b14]/90 border border-white/10">
-              <div className="text-[10px] uppercase tracking-wider font-bold text-amber-400/80 mb-1">
+              <div className="text-[11.5px] uppercase tracking-wider font-bold text-amber-400/80 mb-1">
                 {lang === 'my' ? 'ကိုယ်ရေးအကျဉ်း (Bio)' : 'Player Bio'}
               </div>
               <p className="text-xs text-slate-200 leading-relaxed">
@@ -429,36 +429,36 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
 
             {(targetUser.showGender && targetUser.gender && targetUser.gender !== "prefer-not-to-say") || (targetUser.showAgeRange && targetUser.ageRange) || targetCityLabel || (targetUser.showCountry && targetUser.country) ? (
               <div className="flex flex-wrap gap-2">
-                {targetUser.showGender && targetUser.gender && targetUser.gender !== "prefer-not-to-say" && <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] text-slate-300">{targetUser.gender === "woman" ? "Woman" : targetUser.gender === "man" ? "Man" : targetUser.gender === "non-binary" ? "Non-binary" : "Self-described"}</span>}
-                {targetUser.showAgeRange && targetUser.ageRange && <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] text-slate-300">{targetUser.ageRange === "under-16" ? "Under 16" : targetUser.ageRange === "35-plus" ? "35+" : targetUser.ageRange}</span>}
-                {targetCityLabel && <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] text-slate-300">{targetCityLabel}</span>}
-                {!targetUser.showCity && targetUser.showCountry && targetUser.country && <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] text-slate-300">{targetUser.country}</span>}
+                {targetUser.showGender && targetUser.gender && targetUser.gender !== "prefer-not-to-say" && <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11.5px] text-slate-300">{targetUser.gender === "woman" ? "Woman" : targetUser.gender === "man" ? "Man" : targetUser.gender === "non-binary" ? "Non-binary" : "Self-described"}</span>}
+                {targetUser.showAgeRange && targetUser.ageRange && <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11.5px] text-slate-300">{targetUser.ageRange === "under-16" ? "Under 16" : targetUser.ageRange === "35-plus" ? "35+" : targetUser.ageRange}</span>}
+                {targetCityLabel && <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11.5px] text-slate-300">{targetCityLabel}</span>}
+                {!targetUser.showCity && targetUser.showCountry && targetUser.country && <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11.5px] text-slate-300">{targetUser.country}</span>}
               </div>
             ) : null}
             {/* Stats */}
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center bg-[#070b14] p-2.5 rounded-xl border border-white/10 text-xs">
               <div>
-                <div className="text-[10px] text-slate-400">XP</div>
+                <div className="text-[11.5px] text-slate-400">XP</div>
                 <div className="font-mono font-bold text-amber-400">{targetUser.xp || 0}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Matches</div>
+                <div className="text-[11.5px] text-slate-400">Matches</div>
                 <div className="font-mono font-bold text-white">{totalMatches}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Win</div>
+                <div className="text-[11.5px] text-slate-400">Win</div>
                 <div className="font-mono font-bold text-emerald-400">{targetUser.wins || 0}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Loss</div>
+                <div className="text-[11.5px] text-slate-400">Loss</div>
                 <div className="font-mono font-bold text-rose-400">{targetUser.losses || 0}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Draw</div>
+                <div className="text-[11.5px] text-slate-400">Draw</div>
                 <div className="font-mono font-bold text-sky-400">{targetUser.draws || 0}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">WR%</div>
+                <div className="text-[11.5px] text-slate-400">WR%</div>
                 <div className="font-mono font-bold text-white">{winRate}%</div>
               </div>
             </div>
@@ -466,7 +466,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
             {/* Trophies */}
             {gifts.length > 0 && (
               <div className="p-3 rounded-xl bg-gradient-to-r from-amber-500/10 via-[#0b101d] to-amber-500/10 border border-amber-400/30 space-y-2">
-                <div className="text-[11px] font-bold text-amber-300 flex items-center gap-1.5">
+                <div className="text-[12px] font-bold text-amber-300 flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5" />
                   <span>
                     {lang === 'my' ? `ဆုတံဆိပ်နှင့် လက်ဆောင်များ (${gifts.length})` : `Trophies & Gifts (${gifts.length})`}
@@ -480,11 +480,11 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                     >
                       <GiftTrophyIcon iconId={g.iconId} className="w-6 h-6" />
                       <div>
-                        <div className="text-[10px] font-bold text-white leading-tight">
+                        <div className="text-[11.5px] font-bold text-white leading-tight">
                           {lang === 'my' ? g.nameMy : g.name}
                         </div>
                         {g.placement && (
-                          <div className="text-[9px] font-mono text-amber-400 uppercase">{g.placement} Place</div>
+                          <div className="text-[11px] font-mono text-amber-400 uppercase">{g.placement} Place</div>
                         )}
                       </div>
                     </div>
@@ -549,7 +549,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                     type="button"
                     disabled={isBlocked}
                     onClick={() => setDuelPickerOpen((v) => !v)}
-                    className="h-9 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 disabled:opacity-40 text-[11px] font-bold text-indigo-200 flex items-center justify-center gap-1 cursor-pointer"
+                    className="h-9 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 disabled:opacity-40 text-[12px] font-bold text-indigo-200 flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Swords className="w-3.5 h-3.5" />
                     <span>{lang === 'my' ? 'စိန်ခေါ်မည်' : 'Duel'}</span>
@@ -558,7 +558,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                   <button
                     type="button"
                     onClick={handleToggleBlock}
-                    className={`h-9 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                    className={`h-9 rounded-xl text-[12px] font-bold flex items-center justify-center gap-1 cursor-pointer ${
                       isBlocked
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
                         : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30'
@@ -571,7 +571,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setReportOpen((v) => !v)}
-                    className="h-9 rounded-xl bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-slate-300 flex items-center justify-center gap-1 cursor-pointer"
+                    className="h-9 rounded-xl bg-white/5 hover:bg-white/10 text-[12px] font-semibold text-slate-300 flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Flag className="w-3.5 h-3.5 text-amber-400" />
                     <span>Report</span>
@@ -580,7 +580,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
 
                 {duelPickerOpen && !isBlocked && (
                   <div className="p-2.5 rounded-xl bg-[#070b14] border border-indigo-400/35 space-y-2">
-                    <div className="text-[10px] font-bold text-indigo-300">
+                    <div className="text-[11.5px] font-bold text-indigo-300">
                       {lang === 'my' ? 'စိန်ခေါ်လိုသော ဂိမ်းရွေးချယ်ပါ:' : 'Choose Game to Duel:'}
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -599,7 +599,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                             onClose();
                             onChallenge(targetUser.id, g.id);
                           }}
-                          className="p-2 rounded-lg bg-[#10182b] hover:bg-indigo-500/25 border border-white/10 text-[11px] font-bold text-white flex items-center gap-2 cursor-pointer"
+                          className="p-2 rounded-lg bg-[#10182b] hover:bg-indigo-500/25 border border-white/10 text-[12px] font-bold text-white flex items-center gap-2 cursor-pointer"
                         >
                           <GameBadgeIcon gameType={g.id} className="w-5 h-5" />
                           <span className="truncate">{g.label}</span>

@@ -5070,3 +5070,22 @@ button.hall-nameplate:active:not(:disabled){transform:scale(.975)}
 }
 /* Ground characters: sheet sits on cell bottom, not vertically centred */
 .hall-zone .cinematic-sheet,.hall-zone .player-motion-sheet{top:auto;bottom:0}
+
+/* Overhaul 2026-12-31: vd9 classes used by VillageDefense that had no rules
+   (help card icons were zero-size, wave progress invisible). */
+.vd9-help-card{max-height:min(92dvh,44rem);overflow-y:auto;overscroll-behavior:contain}
+.vd9-help-steps{margin:.4rem 0;padding-left:1.35rem;display:grid;gap:.35rem;font-size:.86rem;line-height:1.65}
+.vd9-help-list{display:grid;gap:.45rem;margin-top:.5rem}
+.vd9-help-row{display:flex;align-items:center;gap:.6rem;padding:.45rem .55rem;border-radius:.8rem;background:rgba(255,233,168,.06);border:1px solid rgba(242,200,120,.22)}
+.vd9-help-img{width:2.6rem;height:2.6rem;flex:0 0 auto;display:grid;place-items:center;font-size:1.5rem}
+.vd9-help-img svg{width:2.6rem;height:2.6rem}
+.vd9-help-text{flex:1;min-width:0;font-size:.84rem;line-height:1.6}
+.vd9-help-cost{display:inline-flex;align-items:center;gap:.25rem;font-weight:900;color:#ffe9a8;white-space:nowrap}
+.vd9-help-enemy{display:flex;align-items:center;gap:.6rem}
+.vd9-wave-progress{position:absolute;top:calc(3.55rem + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(62vw,22rem);height:.42rem;border-radius:999px;background:rgba(7,11,20,.55);border:1px solid rgba(242,200,120,.35);overflow:hidden;z-index:6;pointer-events:none}
+.vd9-wave-progress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f2c878,#ffe9a8);transition:width .25s ease}
+.vd9-leak-pulse{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 55%,rgba(220,60,40,.45) 100%);animation:vd9-leak .7s ease-out forwards}
+@keyframes vd9-leak{from{opacity:1}to{opacity:0}}
+.vd9-hearts-shake,.vd9-wood-shake{display:inline-block;animation:vd9-shake .45s ease}
+@keyframes vd9-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}55%{transform:translateX(3px)}80%{transform:translateX(-2px)}}
+@media (prefers-reduced-motion:reduce){.vd9-leak-pulse,.vd9-hearts-shake,.vd9-wood-shake{animation:none}}

@@ -71,7 +71,10 @@ export const GameBootSequence: React.FC<GameBootSequenceProps> = ({ lang, onComp
         lang === 'my' ? 'ဂိမ်းဒေတာအသစ်များ စစ်ဆေးနေသည်...' : 'Checking for in-game updates...'
       );
 
-      const manifest = await fetchServerDataManifest();
+      const manifest = await Promise.race([
+        fetchServerDataManifest(),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('boot-manifest-timeout')), 6000)),
+      ]).catch(() => ({ appVersion: 'offline', dataVersion: getCachedDataVersion() || 'local', downloadUrls: [] as string[] }));
       if (cancelled) return;
 
       setVersionInfo(`v${manifest.appVersion} · Data ${manifest.dataVersion}`);

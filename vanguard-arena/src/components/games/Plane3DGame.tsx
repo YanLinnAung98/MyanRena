@@ -14,7 +14,23 @@ type Save = { coins: number; sling: number; plane: number; income: number; best:
   challenge: number; board: { d: number; date: string }[]; chapter: number; parcels: number; letters: number };
 const DEF: Save = { coins: 350, sling: 1, plane: 1, income: 1, best: 0, flights: 0, lastDay: '', streak: 0,
   lastSeen: Date.now(), missions: {}, claimed: [], chest: 0, ach: [], totalCoins: 0, totalRings: 0, challenge: 0, board: [], chapter: 0, parcels: 0, letters: 0 };
-const load = (): Save => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('plane3d-save') || '{}') }; } catch { return DEF; } };
+const _nn = (v: unknown, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+const _arr = (v: unknown) => Array.isArray(v) ? v.map(String).slice(0, 64) : [];
+function normalizeSave(raw: unknown): Save {
+  const r = (raw && typeof raw === 'object') ? raw as Record<string, any> : {};
+  const missions: Record<string, number> = {};
+  if (r.missions && typeof r.missions === 'object') for (const k of Object.keys(r.missions).slice(0, 16)) missions[k] = _nn(r.missions[k], 0, 1e6, 0);
+  return { coins: _nn(r.coins, 0, 1e9, DEF.coins), sling: _nn(r.sling, 1, MAXLV, 1), plane: _nn(r.plane, 1, MAXLV, 1),
+    income: _nn(r.income, 1, MAXLV, 1), best: _nn(r.best, 0, 1e7, 0), flights: _nn(r.flights, 0, 1e7, 0),
+    lastDay: typeof r.lastDay === 'string' ? r.lastDay : '', streak: _nn(r.streak, 0, 3650, 0),
+    lastSeen: _nn(r.lastSeen, 0, Date.now() + 86400000, Date.now()), missions,
+    claimed: _arr(r.claimed), chest: _nn(r.chest, 0, 1e6, 0), ach: _arr(r.ach),
+    totalCoins: _nn(r.totalCoins, 0, 1e10, 0), totalRings: _nn(r.totalRings, 0, 1e7, 0),
+    challenge: _nn(r.challenge, 0, 1e6, 0),
+    board: Array.isArray(r.board) ? r.board.filter((b: any) => b && Number.isFinite(+b.d)).map((b: any) => ({ d: _nn(b.d, 0, 1e7, 0), date: String(b.date || '') })).slice(0, 10) : [],
+    chapter: _nn(r.chapter, 0, 99, 0), parcels: _nn(r.parcels, 0, 1e6, 0), letters: _nn(r.letters, 0, 1e6, 0) };
+}
+const load = (): Save => { try { return normalizeSave(JSON.parse(localStorage.getItem('plane3d-save') || '{}')); } catch { return { ...DEF }; } };
 const STAGES = [
   { name: 'စက္ကူလေယာဉ်', body: 0xf5f0e0, wing: 0xe8e0c8, accent: 0xd94f4f, scale: 0.8, prop: false },
   { name: 'ဝါးလေယာဉ်', body: 0xc9a86a, wing: 0xa8c686, accent: 0x6b8e4e, scale: 0.92, prop: true },
@@ -92,7 +108,23 @@ const chapterOf = (n:number) => CHAPTERS[Math.min(CHAPTERS.length-1, n)];
 /* ---- Ghost race ---- */
 type GhostPt = [number, number, number, number, number, number, number]; // t,x,y,z,heading,pitch,roll
 type Ghost = { name: string; dist: number; stage: number; pts: GhostPt[] };
-const loadGhost = (): Ghost | null => { try { return JSON.parse(localStorage.getItem('plane3d-ghost') || 'null'); } catch { return null; } };
+function normalizeGhost(raw: unknown): Ghost | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, any>;
+  if (!Array.isArray(r.pts) || r.pts.length < 2) return null;
+  const pts: GhostPt[] = [];
+  for (const p of r.pts.slice(0, 4000)) {
+    if (!Array.isArray(p) || p.length < 4) continue;
+    const q = p.slice(0, 7).map((v: unknown) => Number(v));
+    if (!q.every(Number.isFinite)) continue;
+    while (q.length < 7) q.push(0);
+    pts.push(q as GhostPt);
+  }
+  if (pts.length < 2) return null;
+  return { name: String(r.name || 'Ghost').slice(0, 40), dist: _nn(r.dist, 0, 1e7, 0),
+    stage: Math.min(9, Math.max(0, Math.floor(_nn(r.stage, 0, 9, 0)))), pts };
+}
+const loadGhost = (): Ghost | null => { try { return normalizeGhost(JSON.parse(localStorage.getItem('plane3d-ghost') || 'null')); } catch { return null; } };
 function botGhost(name: string, dist: number, seed: number, stage: number): Ghost {
   const pts: GhostPt[] = []; const dur = 14 + dist / 26; const rnd = (i: number) => { const v = Math.sin(seed * 997 + i * 131) * 43758.5; return v - Math.floor(v); };
   for (let i = 0; i <= 60; i++) { const f = i / 60;
@@ -117,8 +149,10 @@ function encodeGhost(gh: Ghost): string {
 }
 function decodeGhost(code: string): Ghost | null { try {
   const j = JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g, '+').replace(/_/g, '/')))));
-  return { name: String(j.n || 'သူငယ်ချင်း Ghost'), dist: +j.d || 0, stage: Math.min(9, +j.s || 0),
-    pts: (j.p as number[][]).map(p => [p[0] / 10, p[1] / 2, p[2] / 2, p[3], 0, 0, 0] as GhostPt) };
+  return normalizeGhost({ name: String(j.n || 'သူငယ်ချင်း Ghost').slice(0, 40), dist: +j.d || 0,
+    stage: Math.min(9, Math.max(0, Math.floor(+j.s || 0))),
+    pts: (Array.isArray(j.p) ? j.p.slice(0, 1000) : []).filter((p: any) => Array.isArray(p) && p.length >= 4)
+      .map((p: number[]) => [p[0] / 10, p[1] / 2, p[2] / 2, p[3], 0, 0, 0]) });
 } catch { return null; } }
 
 /* ---------- procedural audio ---------- */
@@ -142,7 +176,24 @@ const sfx = {
 };
 
 /* ---------- 3D builders ---------- */
-const M = (c: number, r = 0.75, extra: object = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...extra });
+const _matCache = new Map<string, THREE.MeshStandardMaterial>();
+const M = (c: number, r = 0.75, extra: object = {}) => {
+  const key = c + '|' + r + '|' + JSON.stringify(extra);
+  let m = _matCache.get(key);
+  if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: r, envMapIntensity: 0.55, ...extra }); _matCache.set(key, m); }
+  return m;
+};
+function disposeObject3D(root: THREE.Object3D) {
+  root.traverse(o => { const mesh = o as THREE.Mesh;
+    mesh.geometry?.dispose?.();
+    const mt = mesh.material as THREE.Material | THREE.Material[] | undefined;
+    (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(x => {
+      if ([..._matCache.values()].includes(x as THREE.MeshStandardMaterial)) return; // shared cached material
+      (x as THREE.MeshStandardMaterial).map?.dispose?.(); x.dispose?.();
+    });
+    (o as THREE.InstancedMesh).dispose?.();
+  });
+}
 function shadowed(g: THREE.Group) { g.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g; }
 
 function buildPlane(stage: number): THREE.Group {
@@ -654,7 +705,7 @@ export default function Plane3DGame() {
   const G = useRef<any>({ phase: 'hangar', save });
   G.current.save = save; G.current.opponent = opponent;
 
-  const persist = (s: Save) => { setSave(s); localStorage.setItem('plane3d-save', JSON.stringify(s)); };
+  const persist = (s: Save) => { setSave(s); try { localStorage.setItem('plane3d-save', JSON.stringify(s)); } catch { /* quota/private mode */ } };
   const showToast = (t: string) => { setToast(t); setTimeout(() => setToast(''), 2600); };
   const bannerTimer = useRef<any>(null);
   const showBanner = (t: string, ms = 1800) => { setBanner(t); clearTimeout(bannerTimer.current);
@@ -684,7 +735,7 @@ export default function Plane3DGame() {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.16;
     mount.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -713,10 +764,33 @@ export default function Plane3DGame() {
     const sunBall = new THREE.Mesh(new THREE.SphereGeometry(17, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }));
     sunBall.position.set(330, 340, -560); scene.add(sunBall);
     const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x7fae56, 0.95); scene.add(hemi);
+    // Image-based lighting from a tiny gradient sky: richer metal/gold/water at ~zero per-frame cost.
+    try {
+      const ec = document.createElement('canvas'); ec.width = 64; ec.height = 32;
+      const ex = ec.getContext('2d')!; const grad = ex.createLinearGradient(0, 0, 0, 32);
+      grad.addColorStop(0, '#7ec3f5'); grad.addColorStop(0.55, '#dff2ff'); grad.addColorStop(0.72, '#ffe9c4'); grad.addColorStop(1, '#6f9a4e');
+      ex.fillStyle = grad; ex.fillRect(0, 0, 64, 32);
+      ex.fillStyle = '#fff6d8'; ex.beginPath(); ex.arc(46, 9, 5, 0, Math.PI * 2); ex.fill();
+      const envTex = new THREE.CanvasTexture(ec); envTex.mapping = THREE.EquirectangularReflectionMapping; envTex.colorSpace = THREE.SRGBColorSpace;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromEquirectangular(envTex).texture;
+      envTex.dispose(); pmrem.dispose();
+    } catch { /* environment is an enhancement only */ }
+    const fill = new THREE.DirectionalLight(0xbfe0ff, 0.35); fill.position.set(-60, 40, 80); scene.add(fill);
+    // soft sun glow sprite
+    try {
+      const sc = document.createElement('canvas'); sc.width = sc.height = 128;
+      const sx = sc.getContext('2d')!; const sg = sx.createRadialGradient(64, 64, 2, 64, 64, 64);
+      sg.addColorStop(0, 'rgba(255,246,200,0.95)'); sg.addColorStop(0.35, 'rgba(255,224,150,0.45)'); sg.addColorStop(1, 'rgba(255,224,150,0)');
+      sx.fillStyle = sg; sx.fillRect(0, 0, 128, 128);
+      const glowTex = new THREE.CanvasTexture(sc);
+      const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, fog: false }));
+      sunGlow.scale.setScalar(190); sunGlow.position.copy(sunBall.position); scene.add(sunGlow);
+    } catch { /* noop */ }
     const sun = new THREE.DirectionalLight(0xfff1d6, 2.3);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -45; sun.shadow.camera.right = 45; sun.shadow.camera.top = 45; sun.shadow.camera.bottom = -45;
-    sun.shadow.camera.far = 260; sun.shadow.bias = -0.0004;
+    sun.shadow.camera.far = 260; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 4;
     scene.add(sun); scene.add(sun.target);
 
     const groundMat = new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 });
@@ -898,12 +972,12 @@ export default function Plane3DGame() {
     let ghostPlane: THREE.Group | null = null; let ghostStage = -1;
     const setGhostPlane = (stage: number) => {
       if (ghostPlane && ghostStage === stage) return;
-      if (ghostPlane) scene.remove(ghostPlane);
+      if (ghostPlane) { scene.remove(ghostPlane); disposeObject3D(ghostPlane); }
       ghostStage = stage; ghostPlane = buildPlane(stage);
+      const ghostMat = new THREE.MeshStandardMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.42,
+        emissive: 0x2266aa, roughness: 0.4, depthWrite: false });
       ghostPlane.traverse(o => { const m = o as THREE.Mesh;
-        if (m.isMesh) { m.castShadow = false; m.receiveShadow = false;
-          m.material = new THREE.MeshStandardMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.42,
-            emissive: 0x2266aa, roughness: 0.4, depthWrite: false }); } });
+        if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; m.material = ghostMat; } });
       ghostPlane.visible = false; scene.add(ghostPlane); g.ghostPlane = ghostPlane;
     };
     // wingtip trail
@@ -913,7 +987,7 @@ export default function Plane3DGame() {
     const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
     trail.frustumCulled = false; scene.add(trail);
     const setPlane = (stage: number) => {
-      if (plane) scene.remove(plane);
+      if (plane) { scene.remove(plane); disposeObject3D(plane); }
       plane = buildPlane(stage); scene.add(plane); g.plane = plane;
     };
     setPlane(stageOf(g.save.plane));
@@ -977,11 +1051,14 @@ export default function Plane3DGame() {
       // adaptive quality
       g.fpsAcc += dt; g.fpsN++;
       if (g.fpsN >= 90) { const avg = g.fpsAcc / g.fpsN; g.fpsAcc = 0; g.fpsN = 0;
-        if (avg > 0.028 && g.quality > 0.55) { g.quality -= 0.2; renderer.setPixelRatio(Math.min(2, devicePixelRatio) * g.quality);
-          if (g.quality < 0.75) sun.shadow.mapSize.set(1024, 1024); }
-        else if (avg < 0.015 && g.quality < 1) { g.quality += 0.15; renderer.setPixelRatio(Math.min(2, devicePixelRatio) * g.quality); } }
+        const baseDpr = Math.min(1.9, devicePixelRatio || 1);
+        if (avg > 0.024 && g.quality > 0.5) { g.quality = Math.max(0.5, g.quality - 0.15); renderer.setPixelRatio(baseDpr * g.quality);
+          if (g.quality < 0.75 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); (sun.shadow as any).map = null; } }
+        else if (avg < 0.0175 && g.quality < 1) { g.quality = Math.min(1, g.quality + 0.1); renderer.setPixelRatio(baseDpr * g.quality);
+          if (g.quality >= 0.9 && sun.shadow.mapSize.x < 2048) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); (sun.shadow as any).map = null; } } }
 
       const phaseNow = g.phase as Phase;
+      hangar.visible = phaseNow !== 'fly'; // roof must not occlude the chase camera after launch
       const prop = plane?.getObjectByName('prop');
       if (prop) prop.rotation.z += dt * (phaseNow === 'fly' ? 42 : 3);
 
@@ -1139,7 +1216,10 @@ export default function Plane3DGame() {
       renderer.setSize(mount.clientWidth, mount.clientHeight); };
     addEventListener('resize', onResize);
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', onResize);
-      renderer.dispose(); mount.removeChild(renderer.domElement); };
+      disposeObject3D(scene); sun.shadow.map?.dispose();
+      (scene.environment as THREE.Texture | null)?.dispose?.();
+      renderer.dispose(); renderer.forceContextLoss();
+      if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1343,19 +1423,22 @@ export default function Plane3DGame() {
     G.current.aimPower = power; G.current.aimAngle = angle; setAim({ power, angle });
   };
   const onAimUp = () => { if (aimDrag.current && G.current.aimPower > 8) launch(); aimDrag.current = null; };
+  const onAimCancel = () => { aimDrag.current = null; G.current.aimPower = 0; setAim({ power: 0, angle: 32 }); };
   /* joystick */
   const joyRef = useRef<{ id: number; cx: number; cy: number } | null>(null);
   const [joyPos, setJoyPos] = useState({ x: 0, y: 0 });
   const joyDown = (e: React.PointerEvent) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     joyRef.current = { id: e.pointerId, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; joyMove(e); };
   const joyMove = (e: React.PointerEvent) => { const j = joyRef.current; if (!j || e.pointerId !== j.id) return;
     let dx = (e.clientX - j.cx) / 52, dy = (e.clientY - j.cy) / 52;
     const len = Math.hypot(dx, dy); if (len > 1) { dx /= len; dy /= len; }
     G.current.joy = { x: dx, y: -dy }; setJoyPos({ x: dx * 38, y: dy * 38 }); };
-  const joyUp = () => { joyRef.current = null; G.current.joy = { x: 0, y: 0 }; setJoyPos({ x: 0, y: 0 }); };
+  const joyUp = (e?: React.PointerEvent) => { if (e && joyRef.current && e.pointerId !== joyRef.current.id) return;
+    joyRef.current = null; G.current.joy = { x: 0, y: 0 }; setJoyPos({ x: 0, y: 0 }); };
 
   const stage = stageOf(save.plane);
-  const nextStage = stage < 4 ? STAGES[stage + 1] : null;
+  const nextStage = stage < STAGES.length - 1 ? STAGES[stage + 1] : null;
   const progress = save.best > 0 ? Math.min(100, (hud.dist / save.best) * 100) : Math.min(100, hud.dist / 5);
 
   return (
@@ -1371,17 +1454,17 @@ export default function Plane3DGame() {
           width: 9, height: 14, borderRadius: 2, background: ['#e34f4f', '#f2c14e', '#4e9a3d', '#3d9fd6', '#e87ab0'][i % 5],
           animation: `fall ${1.6 + (i % 7) * 0.22}s ${i * 0.03}s ease-in forwards` }} />)}
       </div>}
-      {banner && <div style={{ position: 'absolute', top: 64, left: '50%', transform: 'translateX(-50%)', zIndex: 35,
+      {banner && <div style={{ position: 'absolute', top: 'calc(64px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 35,
         maxWidth: 'min(88vw, 430px)', textAlign: 'center', lineHeight: 1.35,
         background: 'linear-gradient(180deg,#ffb52e,#f08c1e)', color: '#fff', fontWeight: 900, fontSize: 'clamp(15px,4.4vw,20px)',
         padding: '9px 18px', borderRadius: 20, boxShadow: '0 6px 20px rgba(0,0,0,.3)',
         animation: 'bannerIn .3s ease-out', textShadow: '0 2px 3px rgba(0,0,0,.35)' }}>{banner}</div>}
-      {toast && <div style={{ position: 'absolute', bottom: '24%', left: '50%', transform: 'translateX(-50%)', zIndex: 36,
+      {toast && <div style={{ position: 'absolute', bottom: '47%', left: '50%', transform: 'translateX(-50%)', zIndex: 36,
         background: 'rgba(20,30,50,.92)', color: '#fff', fontWeight: 700, fontSize: 15, padding: '10px 18px',
-        borderRadius: 14, whiteSpace: 'nowrap' }}>{toast}</div>}
+        borderRadius: 14, maxWidth: 'min(90vw, 430px)', textAlign: 'center', lineHeight: 1.55 }}>{toast}</div>}
 
       {/* top bar */}
-      <div style={{ position: 'absolute', top: 10, left: 10, right: 10, display: 'flex', justifyContent: 'space-between', zIndex: 20 }}>
+      <div style={{ position: 'absolute', top: 'calc(10px + env(safe-area-inset-top, 0px))', left: 'calc(10px + env(safe-area-inset-left, 0px))', right: 'calc(10px + env(safe-area-inset-right, 0px))', display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', zIndex: 20 }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <div style={{ background: 'rgba(20,40,70,.55)', color: '#ffd94e', fontWeight: 900, fontSize: 17,
             padding: '6px 12px 6px 8px', borderRadius: 999, backdropFilter: 'blur(4px)', whiteSpace: 'nowrap' }}>🪙 {save.coins}</div>
@@ -1451,7 +1534,7 @@ export default function Plane3DGame() {
         <div style={{ position: 'absolute', top: 58, left: 12, zIndex: 15, background: 'linear-gradient(180deg,#d9b078,#b98a5a)',
           color: '#4a2f16', fontWeight: 900, padding: '8px 16px', borderRadius: 10, fontSize: 16,
           boxShadow: '0 4px 12px rgba(0,0,0,.25)' }}>✈️ {STAGES[stage].name} · Lv.{save.plane}</div>
-        {nextStage && <div style={{ position: 'absolute', top: 104, left: 12, zIndex: 15, background: 'rgba(20,40,70,.55)',
+        {nextStage && <div style={{ position: 'absolute', top: 152, left: 12, zIndex: 15, background: 'rgba(20,40,70,.55)', lineHeight: 1.4,
           color: '#cfe8ff', fontWeight: 700, padding: '6px 12px', borderRadius: 10, fontSize: 13 }}>
           နောက်တစ်ဆင့်: <span style={{ filter: 'brightness(0) opacity(.65)' }}>✈️</span> {nextStage.name} (Lv.{(stage + 1) * 2 + 1})</div>}
         <button onClick={startAim} style={{ position: 'absolute', top: '34%', left: '50%', transform: 'translateX(-50%)', zIndex: 15,
@@ -1471,7 +1554,7 @@ export default function Plane3DGame() {
             <div style={{ fontSize: 56 }}>🧰✨</div>
             <div style={{ fontWeight: 900, fontSize: 22 }}>+🪙 {chestOpen}</div>
             <button style={{ ...smallBtn, marginTop: 12 }}>ကောင်းပြီ</button></div></div>}
-        <div style={{ position: 'absolute', left: 10, right: 10, bottom: 126, zIndex: 15, display: 'flex', gap: 8 }}>
+        <div style={{ position: 'absolute', left: 10, right: 10, bottom: 'calc(132px + env(safe-area-inset-bottom, 0px))', zIndex: 15, display: 'flex', gap: 8, lineHeight: 1.4 }}>
           <div style={{ flex: 1.15, background: 'rgba(20,40,70,.72)', color: '#fff', borderRadius: 16, padding: '8px 11px',
             backdropFilter: 'blur(4px)' }}>
             <div style={{ fontWeight: 900, fontSize: 12.5, color: '#ffd94e', lineHeight: 1.35 }}>🎯 နောက်ပန်းတိုင် {nextMile(save.best)}m
@@ -1503,7 +1586,7 @@ export default function Plane3DGame() {
           </div>
         </div>
         {/* upgrade cards */}
-        <div style={{ position: 'absolute', left: 10, right: 10, bottom: 14, zIndex: 15, display: 'flex', gap: 10, justifyContent: 'center' }}>
+        <div style={{ position: 'absolute', left: 10, right: 10, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', zIndex: 15, display: 'flex', gap: 10, justifyContent: 'center', lineHeight: 1.3 }}>
           {([
             { kind: 'sling' as const, icon: '🏹', label: 'လေးခွ', base: 180, grad: 'linear-gradient(180deg,#ffb52e,#f08c1e)' },
             { kind: 'plane' as const, icon: '✈️', label: 'လေယာဉ်', base: 180, grad: 'linear-gradient(180deg,#4fc3e8,#2b8fd6)' },
@@ -1526,7 +1609,7 @@ export default function Plane3DGame() {
       </>}
 
       {phase === 'aim' && <div style={{ position: 'absolute', inset: 0, zIndex: 18 }}
-        onPointerDown={onAimDown} onPointerMove={onAimMove} onPointerUp={onAimUp} onPointerCancel={onAimUp}>
+        onPointerDown={onAimDown} onPointerMove={onAimMove} onPointerUp={onAimUp} onPointerCancel={onAimCancel}>
         <div style={{ position: 'absolute', top: '13%', left: '50%', transform: 'translateX(-50%)', color: '#fff',
           fontWeight: 900, fontSize: 22, textShadow: '0 2px 8px rgba(0,0,0,.5)', textAlign: 'center' }}>
           ⬇️ နောက်ကို ဆွဲပြီး လွှတ်ပါ<br /><span style={{ fontSize: 14, fontWeight: 700 }}>ဘယ်/ညာ ဆွဲရင် ထောင့်ပြောင်း · အား 85–95% + ထောင့် 28–42° = PERFECT</span></div>
@@ -1568,13 +1651,13 @@ export default function Plane3DGame() {
           <div style={{ position: 'absolute', top: -24, left: '50%', transform: 'translateX(-50%)', fontSize: 17 }}>🏁</div>
         </div>
         <div onPointerDown={joyDown} onPointerMove={joyMove} onPointerUp={joyUp} onPointerCancel={joyUp}
-          style={{ position: 'absolute', right: 26, bottom: 34, zIndex: 16, width: 138, height: 138, borderRadius: '50%',
+          style={{ position: 'absolute', right: 'calc(26px + env(safe-area-inset-right, 0px))', bottom: 'calc(34px + env(safe-area-inset-bottom, 0px))', zIndex: 16, width: 138, height: 138, borderRadius: '50%',
             border: '3px solid rgba(255,255,255,.75)', background: 'rgba(255,255,255,.14)', touchAction: 'none' }}>
           <div style={{ position: 'absolute', left: '50%', top: '50%', width: 56, height: 56, borderRadius: '50%',
             background: 'rgba(255,255,255,.92)', boxShadow: '0 4px 14px rgba(0,0,0,.3)',
             transform: `translate(calc(-50% + ${joyPos.x}px), calc(-50% + ${joyPos.y}px))` }} />
         </div>
-        <div style={{ position: 'absolute', left: 14, bottom: 34, zIndex: 15, color: '#fff', fontWeight: 700, fontSize: 13,
+        <div style={{ position: 'absolute', left: 'calc(14px + env(safe-area-inset-left, 0px))', bottom: 'calc(34px + env(safe-area-inset-bottom, 0px))', zIndex: 15, lineHeight: 1.6, color: '#fff', fontWeight: 700, fontSize: 13,
           textShadow: '0 2px 6px rgba(0,0,0,.6)' }}>Joystick: ⬆️တက် ⬇️ဆင်း<br />⬅️➡️ ကွေ့ · ဆင်းရင် အရှိန်ရ</div>
       </>}
 

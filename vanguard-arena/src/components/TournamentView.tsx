@@ -53,7 +53,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
 
   return (
     <div className="aaa-screen max-w-6xl mx-auto px-3 sm:px-6 w-full gap-2.5">
-<section className="mr-arena-banner mr-page-hero relative isolate overflow-hidden rounded-[1.6rem] border border-amber-300/20 bg-[#101a2b] px-5 py-6 sm:px-8 sm:py-8 shadow-[0_20px_55px_rgba(0,0,0,.24)]"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_10%,rgba(232,185,92,.2),transparent_38%),linear-gradient(115deg,#15243a,#0b1321_68%,#171b29)]"/><div className="flex items-end justify-between gap-4"><div><div className="text-[10px] font-black tracking-[.22em] text-amber-200/80">{lang === "my" ? "MYANRENA • ပြိုင်ပွဲ" : "MYANRENA • COMPETITIVE"}</div><h1 className="mt-2 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ချန်ပီယံလုပွဲများ" : "Tournament Arena"}</h1><p className="mt-2 max-w-xl text-xs sm:text-sm leading-6 text-slate-300">{lang === "my" ? "ပြိုင်ပွဲဝင်၊ အဆင့်တက်၊ ကိုယ့်ရဲ့စွမ်းရည်ကို သက်သေပြလိုက်ပါ။" : "Enter the bracket, climb the ranks and prove your competitive edge."}</p></div><div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-200/20 bg-amber-200/10"><Trophy className="h-8 w-8 text-amber-200"/></div></div></section>
+<section className="mr-arena-banner mr-page-hero relative isolate overflow-hidden rounded-[1.6rem] border border-amber-300/20 bg-[#101a2b] px-5 py-6 sm:px-8 sm:py-8 shadow-[0_20px_55px_rgba(0,0,0,.24)]"><div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_10%,rgba(232,185,92,.2),transparent_38%),linear-gradient(115deg,#15243a,#0b1321_68%,#171b29)]"/><div className="flex items-end justify-between gap-4"><div><div className="text-[11.5px] font-black tracking-[.22em] text-amber-200/80">{lang === "my" ? "MYANRENA • ပြိုင်ပွဲ" : "MYANRENA • COMPETITIVE"}</div><h1 className="mt-2 text-2xl sm:text-3xl aaa-gold-text font-black tracking-tight">{lang === "my" ? "ချန်ပီယံလုပွဲများ" : "Tournament Arena"}</h1><p className="mt-2 max-w-xl text-xs sm:text-sm leading-6 text-slate-300">{lang === "my" ? "ပြိုင်ပွဲဝင်၊ အဆင့်တက်၊ ကိုယ့်ရဲ့စွမ်းရည်ကို သက်သေပြလိုက်ပါ။" : "Enter the bracket, climb the ranks and prove your competitive edge."}</p></div><div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-200/20 bg-amber-200/10"><Trophy className="h-8 w-8 text-amber-200"/></div></div></section>
       <div className="mr-tabbar" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }} role="tablist"
         aria-label={lang === 'my' ? 'ပြိုင်ပွဲ အမျိုးအစားများ' : 'Tournament sections'}>
         {([
@@ -167,7 +167,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0b101d] via-[#0b101d]/45 to-transparent" />
                   <div className="absolute top-2.5 left-3 flex items-center gap-2">
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
+                      className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-extrabold uppercase border ${
                         status === 'ongoing'
                           ? 'bg-rose-500/30 border-rose-400 text-rose-200 animate-pulse'
                           : status === 'completed'
@@ -177,7 +177,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                     >
                       {status === 'ongoing' ? '● LIVE' : status}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-black/70 text-[10px] font-semibold text-sky-300 flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded-full bg-black/70 text-[11.5px] font-semibold text-sky-300 flex items-center gap-1">
                       <GameBadgeIcon gameType={normGame} className="w-3.5 h-3.5" />
                       {safeGameLabel(tr.gameType, lang)}
                     </span>
@@ -195,7 +195,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                 <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
                   <div className="space-y-2.5">
                     {(tr.prizeLabel || tr.scheduledAt || minXp > 0) && (
-                      <div className="flex flex-wrap gap-1.5 text-[10px]">
+                      <div className="flex flex-wrap gap-1.5 text-[11.5px]">
                         {tr.prizeLabel && (
                           <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/30 text-amber-200 font-semibold">
                             Prize: {tr.prizeLabel}
@@ -236,7 +236,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                     {/* Bracket Matchups Preview */}
                     {status === 'ongoing' && matchups.length > 0 && (
                       <div className="p-2.5 rounded-xl bg-[#070b14] border border-white/10 space-y-1.5 max-h-32 overflow-y-auto">
-                        <div className="text-[10px] font-bold text-rose-300 uppercase">
+                        <div className="text-[11.5px] font-bold text-rose-300 uppercase">
                           {lang === 'my' ? 'ပြိုင်ပွဲ ပွဲစဉ်များ' : 'Live Bracket Matches'}
                         </div>
                         {matchups.map((m) => {
@@ -246,7 +246,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                           return (
                             <div
                               key={m.id}
-                              className={`px-2 py-1 rounded-lg flex items-center justify-between text-[11px] ${
+                              className={`px-2 py-1 rounded-lg flex items-center justify-between text-[12px] ${
                                 isMine ? 'bg-emerald-500/15 border border-emerald-400/35' : 'bg-white/[0.03]'
                               }`}
                             >
@@ -257,16 +257,16 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onLaunchBracketMatch(tr, m.id)}
-                                  className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold text-[10px] cursor-pointer shrink-0"
+                                  className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold text-[11.5px] cursor-pointer shrink-0"
                                 >
                                   PLAY
                                 </button>
                               ) : m.winnerId ? (
-                                <span className="text-[10px] text-amber-300 shrink-0">
+                                <span className="text-[11.5px] text-amber-300 shrink-0">
                                   ★ {allUsers.find((u) => u.id === m.winnerId)?.displayName || 'Won'}
                                 </span>
                               ) : (
-                                <span className="text-[10px] text-rose-300 shrink-0">LIVE</span>
+                                <span className="text-[11.5px] text-rose-300 shrink-0">LIVE</span>
                               )}
                             </div>
                           );
@@ -300,7 +300,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                     {/* Winners */}
                     {winners.length > 0 && (
                       <div className="p-2.5 rounded-xl bg-[#070b14] border border-amber-400/25 space-y-1.5">
-                        <div className="text-[10px] font-bold text-amber-300 uppercase">
+                        <div className="text-[11.5px] font-bold text-amber-300 uppercase">
                           {lang === 'my' ? 'ဆုရရှိသူများ' : 'Official Winners'}
                         </div>
                         {winners.map((w, i) => (
@@ -308,13 +308,13 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                             key={`${w.userId}_${i}`}
                             type="button"
                             onClick={() => onInspectPlayer?.(w.userId)}
-                            className="w-full flex items-center justify-between text-[11px] hover:bg-white/5 px-1.5 py-1 rounded-lg cursor-pointer"
+                            className="w-full flex items-center justify-between text-[12px] hover:bg-white/5 px-1.5 py-1 rounded-lg cursor-pointer"
                           >
                             <span className="flex items-center gap-1.5 font-bold text-white truncate">
                               <PodiumMedalIcon place={(Math.min(3, i + 1)) as 1 | 2 | 3} className="w-4 h-4 shrink-0" />
                               <span className="truncate">{w.displayName}</span>
                             </span>
-                            <span className="text-[10px] text-amber-300 flex items-center gap-1 shrink-0">
+                            <span className="text-[11.5px] text-amber-300 flex items-center gap-1 shrink-0">
                               <GiftTrophyIcon iconId={w.giftIconId} className="w-3.5 h-3.5" />+{w.bonusXp} XP
                             </span>
                           </button>

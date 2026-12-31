@@ -541,6 +541,7 @@ export const VillageDefense: React.FC<Props> = ({ lang, onBack, onWallet, onNoti
     const next = freshVdState(s.night + 1, levels);
     next.wood = s.wood + reward.woodBonus;
     next.defenses = s.defenses.map((d) => ({ ...d, hp: d.maxHp, cooldown: 0, charges: d.type === 'trap' ? TRAP_CHARGES + ((d.level || 1) - 1) * 2 : d.charges }));
+    next.nextId = Math.max(1, ...next.defenses.map((d) => d.id + 1)); // carried ids must never collide with new placements
     next.villageHp = Math.min(20, s.villageHp + 5);
     stateRef.current = next;
     enemyVis.current.clear(); deathsRef.current = []; particlesRef.current = []; projectilesRef.current = []; setPreview(null); setSelDefense(null); setMoveFrom(null);

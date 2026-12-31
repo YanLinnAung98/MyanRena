@@ -305,7 +305,7 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
           className="relative z-30 mb-1 flex items-center gap-2.5 px-4 py-1.5 rounded-2xl bg-[#10182b]/88 backdrop-blur-md border border-amber-300/60 shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
         >
           {turnDisc && (
-            <span className="relative w-5 h-5 shrink-0 text-[10px]">
+            <span className="relative w-5 h-5 shrink-0 text-[11.5px]">
               <DiscFace cell={turnDisc} />
               {!reduced && (
                 <motion.span
@@ -372,7 +372,7 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
                         initial={{ y: reduced ? 0 : -8, opacity: 0 }}
                         animate={reduced ? { opacity: 1 } : { y: [0, -4, 0], opacity: 1 }}
                         transition={reduced ? { duration: 0.15 } : { y: { duration: 1.1, repeat: Infinity, ease: 'easeInOut' }, opacity: { duration: 0.15 } }}
-                        className="w-6 h-6 sm:w-7 sm:h-7 text-[11px] drop-shadow-[0_0_14px_rgba(251,191,36,0.8)]"
+                        className="w-6 h-6 sm:w-7 sm:h-7 text-[12px] drop-shadow-[0_0_14px_rgba(251,191,36,0.8)]"
                       >
                         <DiscFace cell={myDisc} ghost />
                       </motion.div>
@@ -381,7 +381,7 @@ export const Connect4Board: React.FC<Connect4BoardProps> = ({
                       <motion.div
                         initial={{ y: reduced ? 0 : -12, scale: 0.85, opacity: 0 }}
                         animate={{ y: 3, scale: 1, opacity: 1 }}
-                        className="w-6 h-6 sm:w-7 sm:h-7 text-[11px] drop-shadow-[0_0_16px_rgba(244,63,94,0.9)]"
+                        className="w-6 h-6 sm:w-7 sm:h-7 text-[12px] drop-shadow-[0_0_16px_rgba(244,63,94,0.9)]"
                       >
                         <DiscFace cell={myDisc === 'P1' ? 'P2' : 'P1'} />
                       </motion.div>

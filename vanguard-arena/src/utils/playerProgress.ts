@@ -82,22 +82,20 @@ export function normalizeProgress(raw: unknown): PlayerProgress {
   for (const g of PROGRESS_GAMES) {
     const s = r.stats?.[g];
     if (s && typeof s === 'object') {
+      const nn = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.min(1e7, Math.max(0, Math.floor(n))) : 0; };
       base.stats[g] = {
-        played: Number(s.played) || 0, wins: Number(s.wins) || 0,
-        losses: Number(s.losses) || 0, draws: Number(s.draws) || 0,
-        currentStreak: Number(s.currentStreak) || 0, bestStreak: Number(s.bestStreak) || 0,
+        played: nn(s.played), wins: nn(s.wins), losses: nn(s.losses), draws: nn(s.draws),
+        currentStreak: nn(s.currentStreak), bestStreak: nn(s.bestStreak),
       };
     }
   }
   base.playedGames = Array.isArray(r.playedGames)
     ? r.playedGames.filter((g: unknown): g is ProgressGameId => PROGRESS_GAMES.includes(g as ProgressGameId))
     : [];
-  base.quizCorrect = Number(r.quizCorrect) || 0;
-  base.quizAnswered = Number(r.quizAnswered) || 0;
-  base.memoryPerfect = Number(r.memoryPerfect) || 0;
-  base.memoryFast = Number(r.memoryFast) || 0;
-  base.dailyClaims = Number(r.dailyClaims) || 0;
-  base.dailyStreakBest = Number(r.dailyStreakBest) || 0;
+  const nn2 = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.min(1e7, Math.max(0, Math.floor(n))) : 0; };
+  base.quizCorrect = nn2(r.quizCorrect); base.quizAnswered = Math.max(base.quizCorrect, nn2(r.quizAnswered));
+  base.memoryPerfect = nn2(r.memoryPerfect); base.memoryFast = nn2(r.memoryFast);
+  base.dailyClaims = nn2(r.dailyClaims); base.dailyStreakBest = nn2(r.dailyStreakBest);
   const known = new Set(ACHIEVEMENTS.map((a) => a.id));
   base.achievements = Array.isArray(r.achievements) ? r.achievements.filter((a: unknown) => known.has(String(a))) : [];
   base.howToSeen = Array.isArray(r.howToSeen)

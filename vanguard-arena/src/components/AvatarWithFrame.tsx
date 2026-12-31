@@ -7,8 +7,8 @@ interface AvatarWithFrameProps {
 }
 const SIZE_MAP = {
   xs: { box: 'w-7 h-7', pad: 'p-[2px]', badge: 'text-[8px] -bottom-1 -right-1' },
-  sm: { box: 'w-9 h-9', pad: 'p-[2.5px]', badge: 'text-[9px] -bottom-1 -right-1' },
-  md: { box: 'w-12 h-12', pad: 'p-[3px]', badge: 'text-[11px] -bottom-1 -right-1' },
+  sm: { box: 'w-9 h-9', pad: 'p-[2.5px]', badge: 'text-[11px] -bottom-1 -right-1' },
+  md: { box: 'w-12 h-12', pad: 'p-[3px]', badge: 'text-[12px] -bottom-1 -right-1' },
   lg: { box: 'w-16 h-16', pad: 'p-[3.5px]', badge: 'text-xs -bottom-1 -right-1' },
   xl: { box: 'w-24 h-24', pad: 'p-[4px]', badge: 'text-sm -bottom-1 -right-1' },
 };

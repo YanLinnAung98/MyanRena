@@ -597,12 +597,12 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                           <div className="font-bold text-sm text-white truncate flex items-center gap-1.5">
                             <span>{tr.title}</span>
                             {tr.featuredOnBillboard && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[11px] font-bold">
                                 BILLBOARD
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-400 font-mono">
+                          <div className="text-[12px] text-slate-400 font-mono">
                             {count}/{tr.bracketSize} Players · Matchups: {matchups.length} · +{tr.prizeXp} XP
                           </div>
                         </div>
@@ -612,7 +612,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                         <button
                           type="button"
                           onClick={() => setManagingTournamentId(managingTournamentId === tr.id ? null : tr.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] font-bold text-sky-200 flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[12px] font-bold text-sky-200 flex items-center gap-1 cursor-pointer"
                         >
                           <Users className="w-3.5 h-3.5" /> Bracket & Roster ({count})
                         </button>
@@ -621,7 +621,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                           <button
                             type="button"
                             onClick={() => handleGenerateMatchupsAndStart(tr)}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[12px] font-bold text-emerald-200 flex items-center gap-1 cursor-pointer"
                           >
                             <Radio className="w-3.5 h-3.5" /> Start & Create Matches
                           </button>
@@ -630,7 +630,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                         <button
                           type="button"
                           onClick={() => openGiftModal(tr)}
-                          className="px-2.5 py-1.5 rounded-lg cyber-gold-active text-[11px] font-extrabold text-amber-200 flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg cyber-gold-active text-[12px] font-extrabold text-amber-200 flex items-center gap-1 cursor-pointer"
                         >
                           <Gift className="w-3.5 h-3.5 text-amber-400" /> ဆုလက်ဆောင်ပေးမည်
                         </button>
@@ -646,7 +646,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                     </div>
 
                     {/* Status Switcher */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/5 text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/5 text-[11.5px]">
                       <div className="flex items-center gap-1">
                         {(['open', 'ongoing', 'completed'] as const).map((st) => (
                           <button
@@ -688,7 +688,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                             <button
                               type="button"
                               onClick={() => handleGenerateMatchupsAndStart(tr)}
-                              className="px-2.5 py-1 rounded-lg bg-indigo-500/25 text-indigo-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-indigo-500/25 text-indigo-200 text-[12px] font-bold flex items-center gap-1 cursor-pointer"
                             >
                               <Shuffle className="w-3 h-3" /> Seed Round 1
                             </button>
@@ -696,7 +696,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleGenerateNextRound(tr)}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-200 text-[12px] font-bold flex items-center gap-1 cursor-pointer"
                               >
                                 <ArrowRightCircle className="w-3 h-3" /> Next Round
                               </button>
@@ -707,7 +707,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                         {/* Live Matchups Admin Control */}
                         {matchups.length > 0 && (
                           <div className="space-y-1.5">
-                            <div className="text-[10px] uppercase font-bold text-amber-300">
+                            <div className="text-[11.5px] uppercase font-bold text-amber-300">
                               Bracket Matchups (Admin Winner Override)
                             </div>
                             {matchups.map((m) => {
@@ -716,7 +716,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                               return (
                                 <div
                                   key={m.id}
-                                  className="p-2 rounded-lg bg-[#070b14] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                                  className="p-2 rounded-lg bg-[#070b14] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-[12px]"
                                 >
                                   <span className="font-mono text-slate-400">R{m.round || 1}</span>
                                   <div className="flex items-center gap-1.5 flex-1">
@@ -731,7 +731,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                                     >
                                       {p1?.displayName || m.player1Id}
                                     </button>
-                                    <span className="text-amber-400 font-mono text-[10px]">VS</span>
+                                    <span className="text-amber-400 font-mono text-[11.5px]">VS</span>
                                     {p2 ? (
                                       <button
                                         type="button"
@@ -748,7 +748,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                                       <span className="text-slate-500">BYE</span>
                                     )}
                                   </div>
-                                  <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
+                                  <span className="text-[11.5px] font-mono text-emerald-400 flex items-center gap-1">
                                     {m.winnerId ? (
                                       <>
                                         <CheckCircle2 className="w-3 h-3" /> Done
@@ -797,7 +797,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                                 className="px-2.5 py-1.5 rounded-lg bg-[#070b14] border border-white/10 flex items-center justify-between gap-2 text-xs"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="font-mono text-[10px] text-amber-400">#{idx + 1}</span>
+                                  <span className="font-mono text-[11.5px] text-amber-400">#{idx + 1}</span>
                                   <AvatarWithFrame
                                     avatarUrl={p?.avatarUrl}
                                     frameId={p?.frameId}
@@ -845,14 +845,14 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                     <div className="font-mono font-bold text-amber-300">
                       {rm.code} <span className="text-white font-sans">({rm.gameType})</span>
                     </div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-[12px] text-slate-400">
                       Players: {(rm.players || []).length}/{rm.maxPlayers || 8} · {rm.status}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => onCloseRoom(rm.id)}
-                    className="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[11px] font-bold text-rose-300 cursor-pointer shrink-0"
+                    className="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[12px] font-bold text-rose-300 cursor-pointer shrink-0"
                   >
                     Close
                   </button>
@@ -897,7 +897,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
 
               <div className="grid sm:grid-cols-12 gap-2.5">
                 <div className="sm:col-span-8">
-                  <label className="block text-[11px] text-slate-400 mb-1">ဆုရရှိသော ကစားသမား</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">ဆုရရှိသော ကစားသမား</label>
                   <select
                     required
                     value={winnerUserId}
@@ -916,7 +916,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                   </select>
                 </div>
                 <div className="sm:col-span-4">
-                  <label className="block text-[11px] text-slate-400 mb-1">အဆင့်</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">အဆင့်</label>
                   <select
                     value={placement}
                     onChange={(e) => setPlacement(e.target.value as any)}
@@ -948,7 +948,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                       <GiftTrophyIcon iconId={g.iconId} className="w-8 h-8 shrink-0" />
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-white truncate">{g.nameMy}</div>
-                        <div className="text-[10px] font-mono text-amber-300 uppercase">
+                        <div className="text-[11.5px] font-mono text-amber-300 uppercase">
                           {g.rarity} · +{g.defaultXp} XP
                         </div>
                       </div>
@@ -959,7 +959,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
 
               <div className="grid sm:grid-cols-12 gap-2.5">
                 <div className="sm:col-span-4">
-                  <label className="block text-[11px] text-slate-400 mb-1">Bonus XP</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">Bonus XP</label>
                   <input
                     type="number"
                     min={0}
@@ -969,7 +969,7 @@ export const AdminTournamentSection: React.FC<AdminTournamentSectionProps> = ({
                   />
                 </div>
                 <div className="sm:col-span-8">
-                  <label className="block text-[11px] text-slate-400 mb-1">ဂုဏ်ပြုမှတ်ချက်</label>
+                  <label className="block text-[12px] text-slate-400 mb-1">ဂုဏ်ပြုမှတ်ချက်</label>
                   <input
                     type="text"
                     value={giftNote}
